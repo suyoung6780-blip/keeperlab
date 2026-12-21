@@ -109,7 +109,11 @@
   const SHOP_VISIBLE = false;
   // FOR COACH(아카이브 · 대화방)도 잠시 닫아뒀어요 — 택티컬 패드만 메뉴에 있어요. 다시 열려면 COACH_VISIBLE을 true로, 메뉴(index.html)도 되돌려 주세요
   const COACH_VISIBLE = false;
-  const PAGES = ["home", "about", ...(SHOP_VISIBLE ? ["shop"] : []), "training", ...(COACH_VISIBLE ? ["coach", "archive", "talk"] : []), "tactics"];
+  // 보드만 모드 (?embed=pad): 메뉴·소개 글 없이 작전판만 — 코치룸 일지 안에 넣을 때
+  if (new URLSearchParams(location.search).get("embed") === "pad") document.documentElement.classList.add("embed-pad");
+  // 택티컬 패드는 코치룸(room.html) 안으로 옮김 (2026-12) — 공개 사이트 메뉴에서 뺌
+  const TACTICS_VISIBLE = false;
+  const PAGES = ["home", "about", ...(SHOP_VISIBLE ? ["shop"] : []), "training", ...(COACH_VISIBLE ? ["coach", "archive", "talk"] : []), ...(TACTICS_VISIBLE ? ["tactics"] : [])];
   const TITLES = { home: "", about: "소개", shop: "샵", training: "트레이닝", coach: "FOR COACH", archive: "아카이브", tactics: "택티컬 패드", talk: "GK 코치 대화방" };
   const COACH_PAGES = COACH_VISIBLE ? ["coach", "archive", "tactics", "talk"] : []; // 메뉴에서 FOR COACH 아래에 묶여요
   // FOR COACH 펼침 메뉴: 무언가 누르면 닫고, 마우스가 메뉴 밖으로 나가면 다시 열릴 수 있게
@@ -145,10 +149,11 @@
   }
   function route() {
     const h = location.hash;
-    if (h.startsWith("#b=")) { showPage("tactics"); openFromHash(); return; }
+    if (h.startsWith("#b=")) { if (TACTICS_VISIBLE) { showPage("tactics"); openFromHash(); } else location.replace("room.html" + h); return; } // 예전 공유 링크는 코치룸에서 열기
     if (h && h !== "#" && !h.startsWith("#/")) return; // in-page anchors like #main
     const [id = "home", sub] = h.slice(2).split(/[/?]/).filter(Boolean);
-    if (!COACH_VISIBLE && ["coach", "archive", "talk"].includes(id)) { showPage("tactics"); return; } // 예전 주소는 패드로
+    if (!COACH_VISIBLE && ["coach", "archive", "talk"].includes(id)) { showPage(TACTICS_VISIBLE ? "tactics" : "home"); return; } // 예전 주소
+    if (!TACTICS_VISIBLE && id === "tactics") { location.replace("room.html#board"); return; } // 예전 택티컬 주소 → 코치룸
     showPage(PAGES.includes(id) ? id : "home");
     if (id === "shop" && SHOP_VISIBLE) showShop(sub);
   }

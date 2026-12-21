@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>COACH ROOM — KEEPER LAB</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="description" content="KEEPER LAB 코치룸 — 초대받은 골키퍼 코치 전용" />
+  <meta name="theme-color" content="#08090b" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+  <link rel="icon" href="assets/favicon.png" />
+  <link rel="stylesheet" href="css/style.css?v=20261223e" />
+  <link rel="stylesheet" href="css/room.css?v=20261223e" />
+</head>
+<body class="room">
+  <!-- 넷플릭스처럼: 내 프로필 눌러서 들어가기 -->
+  <section class="gate" id="gate" aria-label="프로필 고르기"></section>
+
+  <div class="shell" id="app" hidden>
+    <aside class="side" aria-label="코치룸 메뉴">
+      <a class="brand" href="index.html" aria-label="KEEPER LAB 사이트"><img src="assets/logo-word.png" alt="KEEPER LAB" /><span>COACH ROOM</span></a>
+      <nav class="snav" id="snav"></nav>
+      <div class="foot"><button class="me" id="me" title="프로필 바꾸기"></button></div>
+    </aside>
+    <div>
+      <header class="topbar">
+        <div class="crumb" id="crumb"></div>
+        <span class="sp"></span>
+        <label class="search"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="q" placeholder="선수 이름 검색" aria-label="선수 검색" /><kbd>⌘K</kbd></label>
+        <span class="clock" id="clock"></span>
+      </header>
+      <main class="content" id="content"></main>
+    </div>
+  </div>
+  <nav class="bnav" id="bnav" aria-label="아래 메뉴"></nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="js/tactics3d.js?v=20261223e"></script>
+  <script src="js/lab.js?v=20261223e"></script>
+  <!-- 예시 데이터: 이 컴퓨터(로컬)에서만 · 사이트에는 없음 -->
+  <script>if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) document.write('<script src="js/room-local.js?v=20261223e"><\/script>');</script>
+  <script src="js/room.js?v=20261223e"></script>
+</body>
+</html>

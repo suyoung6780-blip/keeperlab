@@ -1193,3 +1193,54 @@ body.pad-full .float-social, body.pad-full .to-top { display: none; }
 .ftb .sw { min-width: 20px; width: 20px; height: 20px; margin: 0 3px; }
 .pk-pick { flex: none; display: inline-flex; width: 24px; height: 24px; margin-left: 4px; border-radius: 50%; overflow: hidden; border: 2px dashed rgba(255,255,255,.5); cursor: pointer; }
 .pk-pick input { width: 40px; height: 40px; margin: -8px; padding: 0; border: 0; background: none; cursor: pointer; }
+
+/* ===== 작전판 최신판 (싸카매니저 0.9.28 에서 가져옴 · 2026-12-20) ===== */
+.ftb:has(.ftb-br) { flex-wrap: wrap; max-width: min(500px, calc(100vw - 32px)); justify-content: flex-start; white-space: normal; row-gap: 4px; }
+.ftb-br { flex-basis: 100%; height: 0; }
+.ftb .ftb-part { width: 54px; padding: 0 4px 0 8px; }
+.ftb .sw { min-width: 20px; width: 20px; height: 20px; margin: 0 3px; }
+.pk-pick { flex: none; display: inline-flex; width: 24px; height: 24px; margin-left: 4px; border-radius: 50%; overflow: hidden; border: 2px dashed rgba(255,255,255,.5); cursor: pointer; }
+.pk-pick input { width: 40px; height: 40px; margin: -8px; padding: 0; border: 0; background: none; cursor: pointer; }
+/* 장면 줄 (장면마다 길이) */
+.gk-steps { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--line-2); background: var(--ink-2); font-size: 12.5px; color: #cfd3d1; overflow: hidden; }
+.gk-steps[hidden] { display: none; }
+.gs-lab { font-weight: 800; color: #fff; flex: none; }
+.gs-row { display: flex; gap: 6px; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: thin; }
+.gs-step { display: inline-flex; align-items: center; gap: 4px; flex: none; border: 1px solid var(--line-2); border-radius: 8px; padding: 3px 6px; background: rgba(255,255,255,.03); }
+.gs-step.man { border-color: #ffd23f; }
+.gs-step b { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 50%; background: #2a2e2c; color: #fff; font-size: 11px; }
+.gs-step em { font-style: normal; font-variant-numeric: tabular-nums; min-width: 34px; text-align: center; color: #fff; }
+.gs-step small { color: #8e9491; }
+.gs-step button { border: 0; background: #2a2e2c; color: #fff; width: 22px; height: 22px; border-radius: 6px; font: inherit; line-height: 1; cursor: pointer; }
+.gs-step button.gs-auto { width: auto; padding: 0 6px; font-size: 11px; color: #ffd23f; background: transparent; }
+.gs-tot { flex: none; color: #8e9491; font-variant-numeric: tabular-nums; }
+.gs-all { flex: none; border: 1px solid var(--line-2); background: transparent; color: #cfd3d1; border-radius: 8px; padding: 4px 8px; font: inherit; font-size: 12px; cursor: pointer; }
+.gs-step.on { border-color: #fff; background: rgba(255,255,255,.08); }
+.gs-step button.gs-go { width: 22px; border-radius: 50%; background: #2a2e2c; font-weight: 800; font-size: 11px; }
+.gs-step.on button.gs-go { background: #fff; color: #0b0b0b; }
+.gs-add, .gs-del { flex: none; border: 1px solid var(--line-2); background: transparent; color: #fff; border-radius: 8px; padding: 4px 10px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.gs-add { border-color: #ffd23f; color: #ffd23f; }
+.gs-del { color: #cfd3d1; font-weight: 500; }
+.gs-tip { flex: none; color: #8e9491; font-size: 12px; }
+@media (max-width: 600px) { .gs-tip { display: none; } }
+/* 글자 칸 (여러 줄) */
+.ftb textarea { width: 170px; min-height: 32px; padding: 6px 8px; font-size: 13px; line-height: 1.35; resize: none; background: #0b0b0b; color: #fff; border: 1px solid var(--line-2); border-radius: 7px; font-family: inherit; }
+/* 아래 도구 줄: 여러 줄로 밀려 내려가지 않게 한 줄 + 옆으로 넘기기 */
+.pal-row { flex-wrap: nowrap; }
+.pal-row .pal-note { flex: none; max-width: 240px; white-space: normal; }
+.pal-row > * { flex-shrink: 0; }
+/* 휴대폰: 고른 것 메뉴는 경기장 맨 위 한 줄 (선수 · 글자를 덮어서 안 눌리던 것) */
+@media (max-width: 700px) {
+  .ftb, .ftb:has(.ftb-br) { left: 6px !important; right: 6px; top: 6px !important; transform: none; max-width: none; flex-wrap: nowrap; justify-content: flex-start; white-space: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; row-gap: 0; }
+  .ftb::-webkit-scrollbar { display: none; }
+  .ftb > * { flex-shrink: 0; }
+  .ftb-br { flex-basis: auto; width: 1px; height: 26px; background: var(--line-2); margin: 0 4px; }
+  .ftb textarea { width: 140px; max-height: 64px; }
+  .pal-row .pal-note { display: none; }
+}
+
+/* ===== 보드만 모드 (?embed=pad) ===== */
+.embed-pad body::after, .embed-pad .nav, .embed-pad footer, .embed-pad .float-social, .embed-pad .to-top, .embed-pad .sec-head, .embed-pad .skip { display: none !important; }
+.embed-pad body { background: #070707; }
+.embed-pad main, .embed-pad .section.tactics { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+.embed-pad .pad { margin: 0 !important; border-radius: 0; border-left: 0; border-right: 0; }
