@@ -81,13 +81,70 @@
      프로필 (넷플릭스처럼) · 이 기기에 저장된 프로필만 보임
      ========================================================= */
   const PKEY = "kl_room_profiles", IKEY = "kl_room_invites";
-  let profiles = LS.get(PKEY, null);
-  if (!profiles) { profiles = [{ id: "demo", name: "예시 코치", color: "#e8ebee", pin: hashPin("0000"), demo: true }]; LS.set(PKEY, profiles); }
-  const saveProfiles = () => LS.set(PKEY, profiles);
+  // 코치룸 코치 (2026-12-24) — 로그인은 키퍼랩 Firebase 계정 · 비밀번호는 코치가 직접 바꿈 (코드엔 없음)
+  // 코치를 더할 땐: 여기 한 줄 + Firebase 계정 하나
+  const COACHES = [
+    { id: "c-yoo", name: "유수영", role: "KEEPER LAB 대표 · GK 코치", color: "#ffd23f", owner: true, email: "coach-yoo@coach.keeperlab.co.kr" },
+    { id: "c-bang", name: "방하승", role: "GK 코치", color: "#3fd0e0", email: "coach-bang@coach.keeperlab.co.kr" },
+    { id: "c-park", name: "박석민", role: "GK 코치", color: "#6fdc8c", email: "coach-park@coach.keeperlab.co.kr" },
+  ];
+  let profiles = COACHES;
+  const FB_SDK = "https://www.gstatic.com/firebasejs/10.12.5/";
+  const jsOnce = (src) => new Promise((ok, no) => { if ([...document.scripts].some((x) => x.src === src && x.dataset.ok)) return ok(); const sc = document.createElement("script"); sc.src = src; sc.onload = () => { sc.dataset.ok = 1; ok(); }; sc.onerror = no; document.head.append(sc); });
+  let AUTH = null;
+  const fbAuth = () => (AUTH ||= (async () => {
+    if (!window.firebase) await jsOnce(FB_SDK + "firebase-app-compat.js");
+    if (!window.firebase.auth) await jsOnce(FB_SDK + "firebase-auth-compat.js");
+    if (!window.firebase.firestore) await jsOnce(FB_SDK + "firebase-firestore-compat.js");
+    const app = firebase.apps.find((a) => a.name === "kl-room") || firebase.initializeApp(window.KL_FIREBASE, "kl-room");
+    const a = app.auth(); await new Promise((r) => { const off = a.onAuthStateChanged(() => { off(); r(); }); }); return a;
+  })().catch((e) => { AUTH = null; throw e; }));
+  const fbErr = (e) => { const c = (e && e.code) || ""; return /wrong-password|invalid-credential|invalid-login|user-not-found/.test(c) ? "비밀번호가 맞지 않아요" : /too-many-requests/.test(c) ? "여러 번 틀려서 잠시 막혔어요 · 몇 분 뒤에 다시" : /network/.test(c) ? "인터넷 연결을 확인해 주세요" : /weak-password/.test(c) ? "비밀번호가 너무 짧아요 (6자 이상)" : /requires-recent-login/.test(c) ? "다시 로그인한 뒤에 바꿔 주세요" : "문제가 생겼어요 · 잠시 후 다시"; };
+  const signedIn = () => (AUTH_USER && COACHES.find((c) => c.email === AUTH_USER.email)) || null;
+  let AUTH_USER = null;
+  const saveProfiles = () => {};
   const owner = () => profiles.find((p) => p.owner);
   let me = null, D = null;
   const dataKey = (p) => "kl_room2_" + p.id;
-  const save = () => { if (me) LS.set(dataKey(me), D); };
+  const save = () => { if (!me) return; D.updatedAt = Date.now(); LS.set(dataKey(me), D); Cloud.queue(); };
+  /* ---------- 온라인 저장: 로그인한 코치 계정에 (Firestore coachroom/{uid}) ----------
+     큰 그림(사진 · 작전판 그림)은 따로 한 번만 올리고, 나머지 기록은 조각으로 나눠 저장 · 어느 기기에서 로그인해도 같은 기록 */
+  const Cloud = (() => {
+    let tmr = null, busy = false, again = false, sent = new Set(), st = "";
+    const setSt = (t) => { st = t; const el = $("#sync"); if (el) { el.textContent = t; el.dataset.s = /실패|안 됨/.test(t) ? "err" : /중/.test(t) ? "busy" : "ok"; } };
+    const db = async () => { const a = await fbAuth(); return { a, db: firebase.app("kl-room").firestore(), uid: a.currentUser && a.currentUser.uid }; };
+    const hash = (str) => { let h1 = 0x811c9dc5, h2 = 0; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = (Math.imul(h2, 31) + c) | 0; } return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36) + str.length.toString(36); };
+    // 큰 그림을 꺼내서 따로 (같은 그림은 한 번만)
+    function strip(obj, imgs) { if (Array.isArray(obj)) return obj.map((x) => strip(x, imgs)); if (obj && typeof obj === "object") { const o = {}; for (const k in obj) o[k] = strip(obj[k], imgs); return o; } if (typeof obj === "string" && obj.length > 3000 && obj.startsWith("data:")) { const h = hash(obj); imgs[h] = obj; return "@img:" + h; } return obj; }
+    function fill(obj, imgs) { if (Array.isArray(obj)) return obj.map((x) => fill(x, imgs)); if (obj && typeof obj === "object") { const o = {}; for (const k in obj) o[k] = fill(obj[k], imgs); return o; } if (typeof obj === "string" && obj.startsWith("@img:")) return imgs[obj.slice(5)] || ""; return obj; }
+    const CH = 250000; // 조각 크기 (글자)
+    async function push() {
+      if (!me || busy) { again = true; return; }
+      busy = true; again = false; setSt("저장 중…");
+      try {
+        const { a, db: fs, uid } = await db(); if (!uid) throw new Error("login");
+        if (!me || a.currentUser.email !== me.email) { busy = false; return; } // 다른 코치 계정으로 바뀌었으면 올리지 않음
+        const imgs = {}, body = JSON.stringify(strip(D, imgs)), root = fs.collection("coachroom").doc(uid);
+        for (const [h, data] of Object.entries(imgs)) { if (sent.has(h)) continue; if (data.length > 900000) continue; await root.collection("imgs").doc(h).set({ d: data }); sent.add(h); }
+        const n = Math.ceil(body.length / CH) || 1, batch = fs.batch();
+        for (let i = 0; i < n; i++) batch.set(root.collection("parts").doc(String(i)), { d: body.slice(i * CH, (i + 1) * CH) });
+        batch.set(root, { n, at: D.updatedAt || Date.now(), name: me.name, imgs: Object.keys(imgs) });
+        await batch.commit(); setSt("저장됨 · 내 계정");
+      } catch (e) { console.warn(e); setSt(/permission/.test(String(e && e.code)) ? "온라인 저장 안 됨 · 권한" : "온라인 저장 실패 · 다시 시도"); }
+      busy = false; if (again) queue();
+    }
+    function queue() { clearTimeout(tmr); setSt("저장 대기…"); tmr = setTimeout(push, 1500); }
+    async function pull() {
+      const { db: fs, uid } = await db(); if (!uid) return null;
+      const root = fs.collection("coachroom").doc(uid), meta = await root.get(); if (!meta.exists) return { none: true };
+      const m = meta.data(), parts = await root.collection("parts").get(), arr = [];
+      parts.forEach((d) => { const i = +d.id; if (i < m.n) arr[i] = d.data().d; });
+      const obj = JSON.parse(arr.join("")), imgs = {};
+      await Promise.all((m.imgs || []).map(async (h) => { const x = await root.collection("imgs").doc(h).get(); if (x.exists) { imgs[h] = x.data().d; sent.add(h); } }));
+      return { data: fill(obj, imgs), at: m.at || 0 };
+    }
+    return { queue, push, pull, setSt, get st() { return st; }, reset() { sent = new Set(); clearTimeout(tmr); } };
+  })();
 
   function modal(html, onMount) {
     const m = document.createElement("div"); m.className = "rm-modal"; m.innerHTML = `<div class="rm-card" role="dialog" aria-modal="true">${html}</div>`;
@@ -110,21 +167,87 @@
   }
   const armDel = (btn, fn, label = "정말 지울까요?") => { btn.onclick = () => { if (!btn.dataset.arm) { btn.dataset.arm = 1; btn.textContent = label; setTimeout(() => { delete btn.dataset.arm; }, 3000); return; } fn(); }; };
 
+  // 잠금: 입장 코드를 아는 코치만 (코드는 저장하지 않고 지문(해시)만 비교 · 한 번 맞히면 이 기기는 기억)
+  const ROOM_HASH = "d6c0a9d7698887170beea1619e9d65e104e2655e4b5e95a3018e56c0610591a3", ROOM_SALT = "keeperlab-coach-room-v1|", KEY_LS = "kl_room_key";
+  const sha = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const unlocked = () => LS.get(KEY_LS, "") === ROOM_HASH;
+  function lockScreen() {
+    me = null; D = null; document.body.classList.remove("in");
+    $("#app").hidden = true; $("#gate").hidden = false;
+    $("#gate").innerHTML = `<div class="gate-box lock">
+      <img class="gate-logo" src="assets/logo-word.png" alt="KEEPER LAB" />
+      <div class="lock-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="15.4" r="1.4" fill="currentColor"/></svg></div>
+      <h1>Coach Room<small>KEEPER LAB 코치 전용 공간이에요 · 입장 코드를 넣어 주세요</small></h1>
+      <form class="lock-form" id="lockF" autocomplete="off"><input class="inp" id="lockIn" type="password" placeholder="입장 코드" aria-label="입장 코드" autocomplete="off" /><button class="b pri" type="submit">들어가기</button></form>
+      <p class="lock-msg" id="lockMsg"></p>
+      <div class="acts" style="justify-content:center"><a class="b ghost" href="index.html">KEEPER LAB 사이트로</a></div></div>`;
+    const inp = $("#lockIn"); setTimeout(() => inp.focus(), 50);
+    $("#lockF").onsubmit = async (e) => {
+      e.preventDefault(); const v = inp.value.trim(); if (!v) return;
+      if ((await sha(ROOM_SALT + v)) === ROOM_HASH) { LS.set(KEY_LS, ROOM_HASH); gate(); }
+      else { $("#lockMsg").textContent = "코드가 맞지 않아요"; const b = $(".lock-form"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); inp.select(); }
+    };
+  }
   function gate(managing = false) {
+    Cloud.reset();
+    if (!AUTH) fbAuth().then((a) => { AUTH_USER = a.currentUser; if (!me && $(".profiles")) gate(); }).catch(() => {});
     me = null; D = null; document.body.classList.remove("in");
     $("#app").hidden = true; $("#gate").hidden = false;
     $("#gate").innerHTML = `<div class="gate-box">
       <img class="gate-logo" src="assets/logo-word.png" alt="KEEPER LAB" />
-      <h1>${managing ? "Manage Profiles" : "Who's Coaching?"}<small>${managing ? "고칠 프로필을 누르세요" : "내 프로필을 눌러 코치룸에 들어가요"}</small></h1>
+      <h1>Who's Coaching?<small>내 이름을 누르고 비밀번호로 들어가요</small></h1>
       <div class="profiles ${managing ? "managing" : ""}">
-        ${profiles.map((p) => `<button class="pf" data-pf="${p.id}"><span class="pf-ava" style="--c:${p.color}">${esc(p.name.trim().slice(0, 1))}</span><b>${esc(p.name)}</b>${p.demo ? "<small>EXAMPLE</small>" : p.owner ? "<small>OWNER</small>" : "<small>COACH</small>"}</button>`).join("")}
-        ${managing ? "" : `<button class="pf add" id="pfAdd"><span class="pf-ava">+</span><b>프로필 만들기</b></button>`}
+        ${profiles.map((p) => `<button class="pf" data-pf="${p.id}"><span class="pf-ava" style="--c:${p.color}">${esc(p.name.trim().slice(0, 1))}</span><b>${esc(p.name)}</b><small>${p.owner ? "HEAD COACH" : "COACH"}</small>${signedIn() && signedIn().id === p.id ? `<em class="pf-keep">로그인 중</em>` : ""}</button>`).join("")}
       </div>
-      <div class="acts" style="justify-content:center"><button class="b ghost" id="pfManage">${managing ? "완료" : "프로필 관리"}</button><a class="b ghost" href="index.html">KEEPER LAB 사이트</a></div>
-      <p class="gate-note">이 기기에서 쓴 프로필만 보여요. 프로필은 각자 직접 만들고, 처음 한 번은 초대 코드가 필요해요. 들어갈 땐 4자리 PIN만 누르면 돼요.${profiles.some((p) => p.demo) ? " · 예시 코치 PIN 0000" : ""}</p></div>`;
-    $$("[data-pf]").forEach((b) => b.onclick = () => { const p = profiles.find((x) => x.id === b.dataset.pf); managing ? editProfile(p) : pinPrompt(p); });
-    $("#pfManage").onclick = () => gate(!managing);
-    const add = $("#pfAdd"); if (add) add.onclick = () => editProfile(null);
+      <div class="acts" style="justify-content:center"><a class="b ghost" href="index.html">KEEPER LAB 사이트로</a></div>
+      <p class="gate-note">KEEPER LAB 코치 전용 공간이에요.</p></div>`;
+    $$("[data-pf]").forEach((b) => b.onclick = () => { const p = profiles.find((x) => x.id === b.dataset.pf); signedIn() && signedIn().id === p.id ? enter(p) : login(p); });
+  }
+  function login(p) {
+    $("#gate").innerHTML = `<div class="login" style="--c:${p.color}">
+      <button class="login-back" id="lgBack">← 다른 코치</button>
+      <div class="login-card">
+        <div class="login-ava"><span>${esc(p.name.slice(0, 1))}</span></div>
+        <p class="login-kick">KEEPER LAB · COACH ROOM</p>
+        <h1>${esc(p.name)}</h1><p class="login-role">${esc(p.role || "")}</p>
+        <form id="lgF" autocomplete="on">
+          <input type="email" name="username" value="${esc(p.email)}" autocomplete="username" hidden />
+          <label class="login-field"><input id="lgPw" type="password" placeholder="비밀번호" aria-label="비밀번호" autocomplete="current-password" /><button type="button" class="login-eye" id="lgEye" aria-label="비밀번호 보기"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button></label>
+          <label class="login-keep"><input type="checkbox" id="lgKeep" checked /> 이 기기에서 로그인 유지</label>
+          <button class="login-go" type="submit"><span>로그인</span><svg viewBox="0 0 24 24"><path d="M5 12h13m-5-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <p class="login-msg" id="lgMsg"></p>
+        </form>
+      </div></div>`;
+    const pw = $("#lgPw"); setTimeout(() => pw.focus(), 60);
+    $("#lgBack").onclick = () => gate();
+    $("#lgEye").onclick = () => { pw.type = pw.type === "password" ? "text" : "password"; pw.focus(); };
+    const fail = (t) => { $("#lgMsg").textContent = t; const c = $(".login-card"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); pw.select(); };
+    $("#lgF").onsubmit = async (e) => {
+      e.preventDefault(); const v = pw.value; if (!v) return; const go = $(".login-go"); go.disabled = true; $("#lgMsg").textContent = "";
+      try {
+        const a = await fbAuth(); await a.setPersistence($("#lgKeep").checked ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION);
+        const r = await a.signInWithEmailAndPassword(p.email, v); AUTH_USER = r.user;
+        $(".login").classList.add("ok"); setTimeout(() => enter(p), 380);
+      } catch (err) { fail(fbErr(err)); } finally { go.disabled = false; }
+    };
+  }
+  // 비밀번호 바꾸기 (지금 비밀번호 확인 → 새 비밀번호) · 어느 기기에서나 바뀜
+  function pwChange() {
+    modal(`<h3>비밀번호 바꾸기</h3><p class="sub" style="margin:0 0 14px">${esc(me.name)} · 바꾸면 휴대폰 · 컴퓨터 어디서나 새 비밀번호로 들어가요</p>
+      <form id="pcF" style="display:grid;gap:10px" autocomplete="on"><input type="email" name="username" value="${esc(me.email)}" autocomplete="username" hidden />
+        <input class="inp" id="pc0" type="password" placeholder="지금 비밀번호" autocomplete="current-password" />
+        <input class="inp" id="pc1" type="password" placeholder="새 비밀번호 (8자 이상 추천)" autocomplete="new-password" />
+        <input class="inp" id="pc2" type="password" placeholder="새 비밀번호 한 번 더" autocomplete="new-password" />
+        <p class="login-msg" id="pcMsg" style="text-align:left"></p>
+        <div class="acts" style="justify-content:flex-end"><button type="button" class="b ghost" data-x>취소</button><button class="b pri" type="submit">바꾸기</button></div></form>`, (c, close) => {
+      $("[data-x]", c).onclick = close; setTimeout(() => $("#pc0", c).focus(), 50);
+      $("#pcF", c).onsubmit = async (e) => {
+        e.preventDefault(); const o = $("#pc0", c).value, n = $("#pc1", c).value, n2 = $("#pc2", c).value, msg = $("#pcMsg", c);
+        if (n.length < 6) return msg.textContent = "새 비밀번호는 6자 이상"; if (n !== n2) return msg.textContent = "새 비밀번호 두 개가 달라요"; if (n === o) return msg.textContent = "지금 비밀번호와 같아요";
+        try { const a = await fbAuth(); let u = a.currentUser; if (!u || u.email !== me.email) u = (await a.signInWithEmailAndPassword(me.email, o)).user; await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(me.email, o)); await u.updatePassword(n); close(); toast("비밀번호를 바꿨어요 · 다음부터 새 비밀번호로"); }
+        catch (err) { msg.textContent = fbErr(err).replace("비밀번호가 맞지 않아요", "지금 비밀번호가 맞지 않아요"); }
+      };
+    });
   }
   function pinPrompt(p) {
     let v = "";
@@ -347,11 +470,17 @@
   // 메뉴에 없는 화면은 어느 방에 속하는지
   const ROOM_OF = { p: "players", records: "players", video: "players", lab: "players", export: "room" };
   const CRUMB = { records: "선수 / 한꺼번에 기록", video: "선수 / 영상 분석", lab: "선수 / 측정", export: "설정 / 내보내기", p: "선수" };
-  const meHtml = () => `<i style="--c:${me.color}">${esc(me.name.slice(0, 1))}</i><span><b>${esc(me.name)}</b><small>${me.demo ? "EXAMPLE" : me.owner ? "OWNER" : "COACH"} · 바꾸기</small></span>`;
-  function enter(p) {
+  const meHtml = () => `<i style="--c:${me.color}">${esc(me.name.slice(0, 1))}</i><span><b>${esc(me.name)}</b><small>${me.owner ? "HEAD COACH" : "COACH"} · 바꾸기</small></span>`;
+  async function enter(p) {
+    Cloud.reset();
     let raw = LS.get(dataKey(p), null);
+    if (!p.demo) {
+      $("#gate").innerHTML = `<div class="gate-box"><div class="sync-load"><i></i><b>${esc(p.name)} 코치 기록 불러오는 중…</b><span>내 계정에 저장된 기록을 가져와요</span></div></div>`;
+      try { const r = await Cloud.pull(); if (r && r.data && (!raw || (r.at || 0) >= (raw.updatedAt || 0))) raw = r.data; else if (r && (r.none || (raw && (raw.updatedAt || 0) > (r.at || 0)))) setTimeout(() => Cloud.push(), 400); }
+      catch (e) { console.warn(e); toast("온라인 기록을 못 불러왔어요 · 이 기기 기록으로 열어요"); }
+    }
     if (p.demo && raw && (raw.demoV || 0) < DEMO_V) raw = null; // 예시 코치만: 경기·평가 예시가 없는 예전 예시는 새 예시로
-    me = p; D = upgrade(raw || (p.demo ? demoData() : emptyData())); save();
+    me = p; D = upgrade(raw || (p.demo ? demoData() : emptyData())); LS.set(dataKey(p), D);
     $("#gate").hidden = true; $("#app").hidden = false; document.body.classList.add("in");
     $("#me").innerHTML = meHtml();
     $("#snav").innerHTML = NAV.slice(0, 4).map(([k, n, i]) => `<a href="#${k}" data-nav="${k}">${ic(i)}${n}<em data-cnt="${k}"></em></a>`).join("") + `<div class="lab">바로가기</div><a href="#lab" data-nav2="lab">${ic("lab")}측정</a><a href="#video" data-nav2="video">${ic("video")}영상 분석</a><div class="lab"></div>` + `<a href="#room" data-nav="room">${ic("room")}설정</a>`;
@@ -1777,16 +1906,15 @@
   /* ---------- 설정 (프로필 · 초대 코드) ---------- */
   V.room = () => {
     const inv = LS.get(IKEY, []), isOwner = !!me.owner;
-    main().innerHTML = hd("Room", "설정", "프로필 · 초대 코드 · 파일 내보내기 · 백업", `<a class="b pri" href="#export">${ic("export")}파일 내보내기 · 백업</a>`) + `
+    main().innerHTML = hd("Room", "설정", "내 계정 · 파일 내보내기 · 백업", `<a class="b pri" href="#export">${ic("export")}파일 내보내기 · 백업</a>`) + `
       <div class="grid g2"><div class="panel"><div class="ph"><h3>내 프로필</h3></div><div class="pb"><div class="row"><span class="cell-p"><span class="ava" style="background:${me.color};color:#08090b">${esc(me.name.slice(0, 1))}</span><b>${esc(me.name)}</b></span><span class="sub mono">${me.demo ? "EXAMPLE" : me.owner ? "OWNER" : "COACH"}</span></div>
-        <div class="acts" style="margin-top:12px"><button class="b" id="sEdit">이름 · 색 · PIN</button><button class="b ghost" id="sSwitch">프로필 바꾸기</button></div></div></div>
-        <div class="panel"><div class="ph"><h3>초대 코드 <small>${isOwner ? "OWNER" : "주인만"}</small></h3></div><div class="pb">
-          ${isOwner ? `<div class="tbl"><table><tr><th>코드</th><th>메모</th><th>상태</th><th></th></tr>${inv.map((x, i) => `<tr><td class="num"><b>${esc(x.code)}</b></td><td>${esc(x.memo || "")}</td><td>${x.usedBy ? "사용 · " + esc(x.usedBy) : x.off ? "끔" : "대기"}</td><td class="r">${!x.usedBy && !x.off ? `<button class="b sm ghost" data-off="${i}">끄기</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="4" class="sub">아직 없어요</td></tr>`}</table></div><div class="row"><input class="inp" id="iMemo" placeholder="메모 (예: 서울 코치)" /><button class="b pri" id="iNew">코드 만들기</button></div>`
-            : `<p class="note">${me.demo ? "예시 코치는 초대 코드를 만들 수 없어요. 이 기기의 첫 프로필(OWNER)로 들어가면 만들 수 있어요." : "초대 코드는 코치룸 주인만 만들어요."}</p>`}</div></div>
+        <div class="acts" style="margin-top:12px"><button class="b pri" id="sPw">비밀번호 바꾸기</button><button class="b ghost" id="sSwitch">다른 코치로</button><button class="b ghost" id="sLock">로그아웃</button></div></div></div>
+        <div class="panel"><div class="ph"><h3>코치룸 코치</h3></div><div class="pb">${COACHES.map((c) => `<div class="row"><span class="cell-p"><span class="ava" style="background:${c.color};color:#08090b">${esc(c.name.slice(0, 1))}</span><b>${esc(c.name)}</b></span><span class="sub">${esc(c.role)}</span></div>`).join("")}<p class="note" style="margin-top:10px">이 세 명만 들어올 수 있어요. 코치를 더할 땐 관리자에게 말해 주세요.</p></div></div>
         <div class="panel span2"><div class="ph"><h3>저장 위치 <small>STORAGE</small></h3></div><div class="pb"><p class="note">지금은 이 브라우저에 저장돼요 (프로필마다 따로 · 파일은 브라우저 저장소). 다른 기기에서도 보려면 [내보내기 → 컴퓨터에 백업]으로 저장해서 불러오세요. 다음 단계에서 키퍼랩 계정으로 옮기면 어디서나 자동으로 같아져요.</p></div></div></div>`;
-    $("#sEdit").onclick = () => editProfile(me);
+    $("#sPw").onclick = () => pwChange();
+    $("#sLock").onclick = async () => { try { const a = await fbAuth(); await a.signOut(); } catch (e) {} AUTH_USER = null; toast("로그아웃했어요"); history.replaceState(null, "", location.pathname); gate(); };
     $("#sSwitch").onclick = () => $("#me").click();
-    if (isOwner) {
+    if (false) {
       $("#iNew").onclick = () => { const code = "KL-" + Math.random().toString(36).slice(2, 6).toUpperCase() + "-" + String(Math.floor(Math.random() * 90 + 10)); inv.push({ code, memo: $("#iMemo").value.trim(), made: today() }); LS.set(IKEY, inv); V.room(); toast("코드를 만들었어요 · " + code); };
       $$("[data-off]").forEach((b) => b.onclick = () => { inv[+b.dataset.off].off = true; LS.set(IKEY, inv); V.room(); });
     }

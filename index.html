@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
   <link rel="icon" href="assets/favicon.png" />
-  <link rel="stylesheet" href="css/style.css?v=20261220b" />
+  <link rel="stylesheet" href="css/style.css?v=20261224b" />
 </head>
 <body>
   <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -24,11 +24,14 @@
         <img class="logo-word" src="assets/logo-word.png" alt="KEEPER LAB" width="138" height="23" />
       </a>
       <div class="nav-actions">
+        <a class="coach-btn" href="room.html" aria-label="코치룸 (코치 전용 · 잠김)"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>COACH ROOM</span></a>
       </div>
     </div>
     <nav class="nav-links" id="navLinks" aria-label="주요 메뉴">
       <a href="#/" data-nav="home">MAIN</a>
       <a href="#/about" data-nav="about">ABOUT</a>
+      <a href="#/lab" data-nav="lab">LAB</a>
+      <a href="#/tactics" data-nav="tactics">TACTICAL</a>
       <a href="#/training" data-nav="training">TRAINING</a>
     </nav>
   </header>
@@ -41,7 +44,10 @@
     <nav class="side-links">
       <a href="#/"><b>MAIN</b><span>메인</span></a>
       <a href="#/about"><b>ABOUT</b><span>키퍼랩 소개</span></a>
+      <a href="#/lab"><b>LAB</b><span>연구 · 분석 영상</span></a>
+      <a href="#/tactics"><b>TACTICAL</b><span>택티컬 패드</span></a>
       <a href="#/training"><b>TRAINING</b><span>골키퍼 레슨</span></a>
+      <a href="room.html" class="side-coach"><b>COACH ROOM</b><span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7" fill="none" stroke="currentColor" stroke-width="2"/></svg> 코치 전용</span></a>
     </nav>
   </aside>
 
@@ -69,6 +75,22 @@
           <span>SAVE ✕ CATCH ✕ PARRY ✕ COMMAND ✕ DISTRIBUTE ✕ SET ✕ DIVE ✕ RECOVER ✕ </span>
         </div>
       </div>
+      <div class="lab-strip" id="labLatest"></div>
+    </section>
+
+    <!-- LAB · 연구 · 분석 영상 -->
+    <section class="section page lab" data-page="lab" id="lab" hidden>
+      <header class="sec-head">
+        <span class="sec-num">02</span>
+        <div>
+          <p class="sec-kicker">Keeper Lab · Study &amp; Analysis</p>
+          <h2 class="sec-title">연구하고, 분석하고,<br />기록합니다</h2>
+        </div>
+        <p class="sec-desc">논문과 연구(STUDY), 실제 경기 데이터(ANALYSIS)로 골키퍼를 들여다봅니다. 표지를 누르면 장면 그림과 함께 글로 읽을 수 있어요.</p>
+      </header>
+      <div class="lab-tabs" id="labTabs"></div>
+      <div id="labList"></div>
+      <article class="lab-article" id="labArticle" hidden></article>
     </section>
 
     <!-- 01 ABOUT -->
@@ -175,7 +197,7 @@
 
       <div id="shopList">
         <header class="sec-head">
-          <span class="sec-num">02</span>
+          <span class="sec-num">01</span>
           <div>
             <p class="sec-kicker">For Goalkeepers, By Goalkeepers</p>
             <h2 class="sec-title">골키퍼를 위한 SHOP</h2>
@@ -201,7 +223,7 @@
     <!-- 03 TRAINING -->
     <section class="section page training" data-page="training" id="training" hidden>
       <header class="sec-head">
-        <span class="sec-num">03</span>
+        <span class="sec-num">04</span>
         <div>
           <p class="sec-kicker">Keeper Training</p>
           <h2 class="sec-title">골키퍼 전문 코치의<br />트레이닝</h2>
@@ -224,14 +246,6 @@
         <button class="btn btn-ghost" data-apply="consult">상담 먼저 신청하기</button>
       </div>
 
-      <div class="fb-section" id="feedback">
-        <div class="fb-head">
-          <p class="sec-kicker">Training Feedback · 선수 전용</p>
-          <h3>트레이닝 피드백</h3>
-          <p>KEEPER LAB 트레이닝을 받는 선수 전용이에요. 내 이름 옆에 비밀번호(휴대폰 뒷자리 4자리)를 입력하면 코치의 피드백을 볼 수 있어요.</p>
-        </div>
-        <div id="fbPanel"></div>
-      </div>
     </section>
 
     <!-- FOR COACH -->
@@ -283,7 +297,7 @@
     <!-- 05 TACTICAL PAD -->
     <section class="section page tactics" data-page="tactics" id="tactics" hidden>
       <header class="sec-head">
-        <span class="sec-num">04</span>
+        <span class="sec-num">03</span>
         <div>
           <p class="sec-kicker">Coaches' Tactical Pad</p>
           <h2 class="sec-title">그리고, 공유하고,<br />서로 배우는 보드</h2>
@@ -358,7 +372,7 @@
           <div><dt>문의</dt><dd><a href="https://pf.kakao.com/_yPxaxiX/chat" target="_blank" rel="noopener noreferrer">카카오톡 채널</a> · 인스타그램 DM <a href="https://www.instagram.com/keeper1ab/" target="_blank" rel="noopener noreferrer">@keeper1ab</a></dd></div>
         </dl>
         <nav class="ft-links" aria-label="푸터 메뉴">
-          <a href="#/about">브랜드 소개</a><a href="#/training">트레이닝</a>
+          <a href="#/about">브랜드 소개</a><a href="#/lab">LAB</a><a href="#/tactics">택티컬</a><a href="#/training">트레이닝</a><a href="room.html">코치룸</a>
         </nav>
       </div>
       <div class="ft-contact">
@@ -403,12 +417,15 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <!-- 작전판(3D)은 코치룸(room.html)으로 옮김 — 공개 사이트에선 안 불러옴 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/tactics3d.js?v=20261223t"></script>
   <script src="js/firebase-config.js"></script>
   <script src="js/kl-firebase.js"></script>
-  <script src="js/app.js?v=20261220b"></script>
-  <script src="js/feedback.js"></script>
+  <script src="js/app.js?v=20261223u"></script>
+  <script src="js/lab-items.js?v=20261224a"></script>
+  <script src="js/lab-page.js?v=20261224a"></script>
   <script src="js/talk.js"></script>
 </body>
 </html>

@@ -125,6 +125,15 @@ service cloud.firestore {
         && request.resource.data.where is list && request.resource.data.where.size() > 0;
       allow delete: if isAdmin();
     }
+    // 코치룸: 로그인한 코치 본인 기록만 읽고 쓰기 (코치 계정 = coach-…@coach.keeperlab.co.kr)
+    match /coachroom/{uid}/{rest=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid
+        && request.auth.token.email.matches('^coach-[a-z0-9]+@coach[.]keeperlab[.]co[.]kr$');
+    }
+    match /coachroom/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid
+        && request.auth.token.email.matches('^coach-[a-z0-9]+@coach[.]keeperlab[.]co[.]kr$');
+    }
     match /{document=**} {
       allow read, write: if false;
     }

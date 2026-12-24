@@ -112,9 +112,9 @@
   // 보드만 모드 (?embed=pad): 메뉴·소개 글 없이 작전판만 — 코치룸 일지 안에 넣을 때
   if (new URLSearchParams(location.search).get("embed") === "pad") document.documentElement.classList.add("embed-pad");
   // 택티컬 패드는 코치룸(room.html) 안으로 옮김 (2026-12) — 공개 사이트 메뉴에서 뺌
-  const TACTICS_VISIBLE = false;
-  const PAGES = ["home", "about", ...(SHOP_VISIBLE ? ["shop"] : []), "training", ...(COACH_VISIBLE ? ["coach", "archive", "talk"] : []), ...(TACTICS_VISIBLE ? ["tactics"] : [])];
-  const TITLES = { home: "", about: "소개", shop: "샵", training: "트레이닝", coach: "FOR COACH", archive: "아카이브", tactics: "택티컬 패드", talk: "GK 코치 대화방" };
+  const TACTICS_VISIBLE = true; // 2026-12-22 사용자: 택티컬 다시 공개 (코치룸 안에도 그대로)
+  const PAGES = ["home", "about", "lab", ...(SHOP_VISIBLE ? ["shop"] : []), "training", ...(COACH_VISIBLE ? ["coach", "archive", "talk"] : []), ...(TACTICS_VISIBLE ? ["tactics"] : [])];
+  const TITLES = { home: "", about: "소개", lab: "LAB", shop: "샵", training: "트레이닝", coach: "FOR COACH", archive: "아카이브", tactics: "택티컬 패드", talk: "GK 코치 대화방" };
   const COACH_PAGES = COACH_VISIBLE ? ["coach", "archive", "tactics", "talk"] : []; // 메뉴에서 FOR COACH 아래에 묶여요
   // FOR COACH 펼침 메뉴: 무언가 누르면 닫고, 마우스가 메뉴 밖으로 나가면 다시 열릴 수 있게
   $$(".nav-drop").forEach((drop) => {
@@ -470,7 +470,7 @@
     { id: "bang", name: "방하승", role: "GK 코치", photo: "assets/coaches/bang.jpg", areas: ["서울 동남", "경기 서부", "경기 남부"] },
   ];
   const ALL_AREAS = REGIONS.flatMap((r) => r.areas);
-  window.KL_REGIONS = REGIONS; // 트레이닝 피드백(선수 지역)에서도 같은 지역 목록을 써요
+  window.KL_REGIONS = REGIONS;
 
   function renderLessonInfo() {
     $("#lessonInfo").innerHTML = `
@@ -487,15 +487,12 @@
       </div>
       <div class="li-block">
         <div class="li-head"><span class="li-num">COACH</span><h3>KEEPER LAB 코치</h3></div>
-        <div class="coach-grid">
+        <div class="coach-list">
           ${COACHES.map((c) => `
-            <article class="coach">
-              <div class="coach-photo" data-initial="${c.name.slice(1)}">${c.photo ? `<img src="${c.photo}" alt="${c.name} 코치" onerror="this.remove()" />` : ""}</div>
-              <div class="coach-body">
-                <h4>${c.name}<small>코치</small></h4>
-                <p>${c.role}</p>
-                ${c.areas && c.areas.length ? `<ul class="coach-areas" aria-label="담당 지역">${c.areas.map((a) => `<li>${a}</li>`).join("")}</ul>` : ""}
-              </div>
+            <article class="coach-row">
+              <h4>${c.name}<small>코치</small></h4>
+              <p>${c.role}</p>
+              ${c.areas && c.areas.length ? `<ul class="coach-areas" aria-label="담당 지역">${c.areas.map((a) => `<li>${a}</li>`).join("")}</ul>` : ""}
             </article>`).join("")}
         </div>
       </div>`;

@@ -12,8 +12,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
   <link rel="icon" href="assets/favicon.png" />
-  <link rel="stylesheet" href="css/style.css?v=20261223e" />
-  <link rel="stylesheet" href="css/room.css?v=20261223e" />
+  <link rel="stylesheet" href="css/style.css?v=20261224b" />
+  <link rel="stylesheet" href="css/room.css?v=20261224h" />
 </head>
 <body class="room">
   <!-- 넷플릭스처럼: 내 프로필 눌러서 들어가기 -->
@@ -30,7 +30,7 @@
         <div class="crumb" id="crumb"></div>
         <span class="sp"></span>
         <label class="search"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="q" placeholder="선수 이름 검색" aria-label="선수 검색" /><kbd>⌘K</kbd></label>
-        <span class="clock" id="clock"></span>
+        <span class="sync" id="sync" title="저장 상태"></span><span class="clock" id="clock"></span>
       </header>
       <main class="content" id="content"></main>
     </div>
@@ -40,10 +40,9 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="js/tactics3d.js?v=20261223e"></script>
-  <script src="js/lab.js?v=20261223e"></script>
-  <!-- 예시 데이터: 이 컴퓨터(로컬)에서만 · 사이트에는 없음 -->
-  <script>if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) document.write('<script src="js/room-local.js?v=20261223e"><\/script>');</script>
-  <script src="js/room.js?v=20261223e"></script>
+  <script src="js/tactics3d.js?v=20261223f"></script>
+  <script src="js/lab.js?v=20261223f"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/room.js?v=20261224h"></script>
 </body>
 </html>

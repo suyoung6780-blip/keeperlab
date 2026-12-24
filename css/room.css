@@ -714,3 +714,66 @@ table.ms.rp td.rp-up { color: #1d7a3a !important; font-weight: 800; } table.ms.r
 .pmk { height: 14px; vertical-align: -3px; margin-right: 6px; }
 .pbrand { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #0b3a5c; border-bottom: 2px solid #0b3a5c; padding-bottom: 6px; margin-bottom: 8px; } .pbrand .pmk { height: 18px; } .pbrand span { margin-left: auto; font-weight: 700; }
 .kc-co { display: flex; align-items: center; gap: 10px; } .kc-co b { color: #c4cad1; font-size: 12px; letter-spacing: 0; font-family: var(--sans); }
+
+/* 잠금 화면 */
+.lock-ic { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; background: color-mix(in srgb, var(--acc) 14%, transparent); color: var(--acc); }
+.lock-ic svg { width: 32px; height: 32px; }
+.lock-form { display: flex; gap: 8px; width: min(380px, 100%); } .lock-form .inp { flex: 1; height: 48px; font-size: 17px; text-align: center; letter-spacing: .12em; }
+.lock-form .b { height: 48px; padding: 0 20px; }
+.lock-msg { min-height: 20px; margin: -18px 0 0; color: var(--rd); font-weight: 700; }
+.shake { animation: shake .35s; } @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+
+/* ===== 코치 로그인 (2026-12-24) ===== */
+.pf small { letter-spacing: .14em; }
+.pf-keep { display: block; margin-top: 6px; font-style: normal; font-size: 11px; color: var(--gr); }
+.login { position: relative; width: 100%; min-height: calc(100vh - 96px); display: grid; place-items: center; }
+.login::before { content: ""; position: fixed; inset: 0; background: radial-gradient(600px 420px at 50% 38%, color-mix(in srgb, var(--c) 16%, transparent), transparent 70%); pointer-events: none; }
+.login-back { position: absolute; top: 0; left: 0; border: 0; background: none; color: var(--mu); font: 700 14px var(--sans); cursor: pointer; } .login-back:hover { color: #fff; }
+.login-card { position: relative; width: min(400px, 100%); display: grid; justify-items: center; gap: 4px; padding: 40px 34px 30px; border-radius: 22px; border: 1px solid var(--ln2); background: linear-gradient(170deg, rgba(255,255,255,.05), rgba(255,255,255,.01)); backdrop-filter: blur(10px); box-shadow: 0 30px 80px rgba(0,0,0,.55); animation: lgIn .45s cubic-bezier(.2,.8,.2,1); }
+@keyframes lgIn { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+.login-ava { width: 104px; height: 104px; border-radius: 30px; display: grid; place-items: center; margin-bottom: 14px; background: var(--c); color: #08090b; font: 900 46px var(--sans); box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 18%, transparent), 0 18px 40px color-mix(in srgb, var(--c) 30%, transparent); }
+.login-kick { margin: 0; font: 700 10.5px var(--mono); letter-spacing: .2em; color: var(--mu); }
+.login-card h1 { margin: 6px 0 0; font: 800 34px var(--sans); letter-spacing: -.02em; text-transform: none; }
+.login-role { margin: 2px 0 22px; color: var(--mu); font-size: 14px; }
+.login-card form { width: 100%; display: grid; gap: 12px; }
+.login-field { position: relative; display: block; }
+.login-field input { width: 100%; height: 54px; padding: 0 52px 0 18px; border-radius: 14px; border: 1px solid var(--ln2); background: rgba(0,0,0,.45); color: #fff; font: 600 17px var(--sans); letter-spacing: .04em; outline: none; transition: border-color .2s, box-shadow .2s; }
+.login-field input:focus { border-color: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent); }
+.login-eye { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border: 0; border-radius: 10px; background: none; color: var(--mu); cursor: pointer; } .login-eye svg { width: 20px; height: 20px; } .login-eye:hover { color: #fff; }
+.login-keep { display: flex; align-items: center; gap: 8px; justify-self: start; color: var(--mu); font-size: 13.5px; cursor: pointer; } .login-keep input { accent-color: var(--c); width: 16px; height: 16px; }
+.login-go { height: 54px; border: 0; border-radius: 14px; background: var(--c); color: #08090b; font: 800 17px var(--sans); display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; transition: transform .15s, filter .15s; }
+.login-go svg { width: 20px; height: 20px; transition: transform .2s; } .login-go:hover { filter: brightness(1.06); } .login-go:hover svg { transform: translateX(4px); } .login-go:active { transform: scale(.98); }
+.login-msg { min-height: 18px; margin: 0; text-align: center; color: var(--rd); font-weight: 700; font-size: 14px; }
+.login.ok .login-card { animation: lgOut .38s ease forwards; } @keyframes lgOut { to { opacity: 0; transform: scale(1.04); filter: blur(4px); } }
+
+/* ===== 휴대폰 (2026-12-24) ===== */
+.content, #cbody, .secl, .exgrid > * { min-width: 0; }
+.paper { max-width: 100%; }
+@media (max-width: 560px) {
+  .profiles { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px !important; width: 100%; }
+  .pf { width: auto !important; } .pf-ava { width: 100% !important; height: auto !important; aspect-ratio: 1; font-size: 40px !important; }
+  .gate h1 { font-size: 40px; }
+  .login-card { padding: 30px 22px 24px; } .login-card h1 { font-size: 28px; } .login-ava { width: 88px; height: 88px; font-size: 38px; }
+}
+.ptools { min-width: 0; max-width: 100%; }
+.ptools .seg, .ptools .chips { max-width: 100%; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+.ptools .seg::-webkit-scrollbar { display: none; }
+.ptools .seg button { flex: none; }
+#cbody > .paper, .exgrid .paper { overflow-x: auto; }
+@media (max-width: 760px) { .hd .acts { flex-wrap: wrap; } #cv { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; } }
+.shell > div { min-width: 0; }
+@media (max-width: 640px) {
+  .topbar .search, .topbar .clock { display: none !important; }
+  .secnav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -4px; margin-right: -4px; padding: 0 4px 4px; }
+  .secnav::-webkit-scrollbar { display: none; } .secnav > * { flex: none; }
+  .secnav #pShare { display: none; }
+  .bio2 { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } .bio2 > div { padding: 8px 6px !important; } .bio2 span { font-size: 15px !important; }
+}
+@media (max-width: 560px) { .profiles { align-items: start; } .profiles .pf { width: 100% !important; min-width: 0; } .profiles .pf-ava { width: 100% !important; } }
+/* 저장 상태 (내 계정) */
+.sync { font: 600 11.5px var(--sans); color: var(--mu); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.sync:not(:empty)::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--gr); }
+.sync[data-s="busy"]::before { background: var(--acc); } .sync[data-s="err"] { color: var(--rd); } .sync[data-s="err"]::before { background: var(--rd); }
+.sync-load { display: grid; justify-items: center; gap: 10px; color: var(--mu); } .sync-load b { color: #fff; font-size: 18px; }
+.sync-load i { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--ln2); border-top-color: var(--acc); animation: spin .8s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
+@media (max-width: 640px) { .topbar .sync { font-size: 0; } }
