@@ -133,6 +133,57 @@ em.hid{color:var(--dim);font-family:var(--sans);font-weight:400;font-size:12px}
 .help b{color:var(--txt);font-weight:500}
 .fld select{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-family:var(--sans);font-size:13px;color:var(--txt);max-width:180px}
 .brand small{display:none}
+/* 원하는 시간으로 · 상황 구간 */
+.seek{display:grid;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.seekbar{position:relative;height:30px}
+.seekbar .segs{position:absolute;left:8px;right:8px;top:4px;height:22px;pointer-events:none}
+.seekbar .segs i{position:absolute;top:0;bottom:0;border-radius:4px;opacity:.55;background:var(--c)}
+.seekbar .segs i.on{opacity:.95;outline:2px solid #fff}
+.seekbar .segs i.pend{background:repeating-linear-gradient(45deg,var(--acc) 0 6px,transparent 6px 12px);opacity:.8}
+.seekbar input{position:absolute;inset:0;width:100%;margin:0;background:transparent;-webkit-appearance:none;appearance:none;height:30px;cursor:pointer}
+.seekbar input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#2a313c}
+.seekbar input::-moz-range-track{height:6px;border-radius:3px;background:#2a313c}
+.seekbar input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:26px;border-radius:4px;background:#fff;margin-top:-10px;box-shadow:0 0 0 2px #090b0e}
+.seekbar input::-moz-range-thumb{width:14px;height:26px;border-radius:4px;background:#fff;border:0}
+.seekrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.seekrow button{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:13px;cursor:pointer}
+.seekrow button.rec{border-color:var(--com);color:var(--com)}
+.seekrow.main{padding-top:6px;border-top:1px solid var(--line)}
+.seekrow button.acc{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.seekrow button.sm2{padding:6px 9px;font-size:12px;color:var(--sub)}
+.seekrow button.go{border-color:var(--acc);color:#fff;background:var(--acc);font-weight:600}
+.seekrow button:disabled{opacity:.35}
+.seekrow input{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 8px;width:86px;font-family:var(--mono);font-size:13px}
+.seekrow .t{font-family:var(--mono);font-size:12.5px;color:var(--sub);margin-right:auto;min-width:120px}
+.seekrow .sep{width:1px;align-self:stretch;background:var(--line);margin:0 2px}
+.sitlab{font-size:11px;color:var(--sub);font-family:var(--mono);letter-spacing:.08em;margin-right:4px}
+.sits{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.sits button{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:12.5px;cursor:pointer;color:#c9d0d8}
+.sits button i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:6px}
+.sits button.on{border-color:var(--c);color:#fff;background:#1a2029}
+.seghelp{margin:0;color:var(--dim);font-size:11.5px;line-height:1.6}
+.seglist{display:grid;gap:8px}
+.segc{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;background:var(--card);padding:10px 12px;display:grid;gap:6px}
+.segc.on{border-color:var(--c)}
+.segc .sh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.segc .sh b{font-size:14px}
+.segc .sh span{font-family:var(--mono);font-size:11.5px;color:var(--sub)}
+.segc .sh select{margin-left:auto;background:#0f1217;border:1px solid var(--line);border-radius:6px;color:var(--txt);font-size:12px;padding:3px 5px}
+.segc .ai{font-size:12px;color:var(--com);font-family:var(--mono)}
+.segc .vals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-radius:6px;overflow:hidden}
+.segc .vals div{background:#11151b;padding:6px 8px;min-width:0}
+.segc .vals small{display:block;font-size:10px;color:var(--sub)}
+.segc .vals b{font-family:var(--mono);font-size:14px;font-weight:600;white-space:nowrap}
+.segc .vals b u{text-decoration:none;font-size:10.5px;color:var(--sub);margin-left:2px;font-weight:400}
+.segc .sum{margin:0;font-size:13px;line-height:1.6;color:#dfe4ea;border-left:2px solid var(--c);padding-left:9px}
+.segc .sum b{color:#fff}
+.segc .sum em{font-style:normal;color:var(--warn)}
+.segc .sum strong{color:var(--ok);font-weight:600}
+.segc .sa{display:flex;gap:6px;flex-wrap:wrap}
+.segc .sa button{background:transparent;border:1px solid var(--line);border-radius:6px;padding:4px 9px;font-size:12px;cursor:pointer;color:#c9d0d8}
+.segc .sa button.x{margin-left:auto;color:var(--sub)}
+.segc .busy{font-size:12px;color:var(--warn)}
+@media (max-width:640px){.seekrow .sep{display:none}.seekrow .t{width:100%}}
 `;
   const HTML = `<div class="top">
   <div class="brand">GK <b>MOTION</b> LAB<small>v2 · 2D 동작 분석</small></div>
@@ -162,23 +213,28 @@ em.hid{color:var(--dim);font-family:var(--sans);font-weight:400;font-size:12px}
       <video id="vid" playsinline muted hidden></video>
       <canvas id="ov" hidden></canvas>
     </div>
-    <canvas id="phase" aria-label="단계 막대: 준비, 반응, 밀기, 체공, 착지"></canvas>
-    <div class="ctrl">
-      <button id="bCone" class="rec" disabled>콘 보정</button>
-      <span class="sep"></span>
-      <button id="bPlay" disabled>재생</button>
-      <button id="bPrev" disabled aria-label="1프레임 뒤로">◀</button>
-      <button id="bNext" disabled aria-label="1프레임 앞으로">▶</button>
-      <button id="bRate" disabled>0.25x</button>
-      <span class="sep"></span>
-      <button id="bShot" class="acc" disabled>슈팅 순간</button>
-      <button id="bAll" disabled>분석</button>
-      <button id="bTake" disabled>도약</button>
-      <button id="bLand" disabled>착지</button>
-      <span class="sep"></span>
-      <button id="bRec" class="rec" disabled hidden>분석 영상 저장</button>
-      <span class="t" id="time">F —  ·  0.000 s</span>
+    <div class="seek" id="seekBox" hidden>
+      <div class="seekbar"><div class="segs" id="segLayer"></div><input id="seekR" type="range" min="0" max="10000" value="0" step="1" aria-label="영상 시간 — 끌어서 원하는 곳으로"></div>
+      <div class="seekrow">
+        <span class="t" id="seekT">0:00.0 / 0:00.0</span>
+        <button id="bPlay" disabled>재생</button><button id="bPrev" disabled aria-label="1프레임 뒤로">◀</button><button id="bNext" disabled aria-label="1프레임 앞으로">▶</button><button id="bRate" disabled>0.25x</button>
+        <span class="sep"></span>
+        <input id="goT" type="text" inputmode="decimal" placeholder="1:23.5" aria-label="이 시간으로 가기 (분:초)"><button id="bGo">이 시간으로</button>
+      </div>
+      <div class="seekrow main">
+        <button id="bSegA" class="rec">[ 구간 시작</button><button id="bSegB" class="go" disabled>구간 끝 ]</button>
+        <button id="bShot" class="acc" disabled>슈팅 순간</button>
+        <span class="sep"></span>
+        <button id="bTake" class="sm2" disabled title="자동 판단이 틀릴 때 · 이 프레임을 도약으로">도약 고정</button><button id="bLand" class="sm2" disabled title="자동 판단이 틀릴 때 · 이 프레임을 착지로">착지 고정</button>
+        <button id="bCone" class="sm2" disabled>콘 보정</button>
+        <button id="bRec" class="sm2" disabled hidden>분석 영상 저장</button>
+        <button id="bAll" hidden>분석</button>
+        <span class="t" id="time" hidden>F —  ·  0.000 s</span>
+      </div>
+      <div class="sits" id="cSit" role="group" aria-label="상황"><span class="sitlab">상황</span></div>
+      <p class="seghelp"><b>[ 구간 시작</b> → 상황이 끝나는 곳에서 <b>구간 끝 ]</b> 을 누르면 그 구간만 AI가 훑어서 값과 정리를 만들어요 · 공이 발을 떠나는 프레임에서 <b>[슈팅 순간]</b>을 누르면 그 앞뒤가 바로 한 구간이 돼요(반응 시간까지) · 단축키 <b>[</b> <b>]</b> <b>K</b></p>
     </div>
+    <canvas id="phase" aria-label="단계 막대: 준비, 반응, 밀기, 체공, 착지"></canvas>
     <div>
       <canvas id="graph"></canvas>
       <div class="legend"><span><i style="background:var(--acc)"></i>몸 중심 속도 m/s</span><span><i style="background:var(--com)"></i>몸 중심 높이 m</span><span><i style="background:var(--ang)"></i>무릎 각도 °</span><span>그래프 누르면 그 순간으로</span></div>
@@ -186,6 +242,15 @@ em.hid{color:var(--dim);font-family:var(--sans);font-weight:400;font-size:12px}
   </section>
 
   <aside>
+    <div class="sec logbox" id="segSec">
+      <h3><span>Record · 기록하기</span><span id="segCount">구간을 찍으면 여기 쌓여요</span></h3>
+      <div class="seglist" id="segList"></div>
+      <div class="lrow"><input id="lDate" type="date" aria-label="측정 날짜"><input id="lPlace" type="text" list="lPlaces" placeholder="어디서 (예: 팀 훈련장 · 비시즌 트레이닝 · 레슨)" aria-label="측정 장소"><datalist id="lPlaces"></datalist></div>
+      <input id="note" type="text" placeholder="메모 (예: 낮은 공 · 2세트 · 피곤함)">
+      <button id="bSegSave" class="savebtn" disabled>기록하기</button>
+      <span id="saveState" hidden></span><button id="bSave" hidden></button>
+      <div id="cType" hidden><button data-v="기타" class="on"></button></div><div id="cSide" hidden></div>
+    </div>
     <div class="kpi">
       <div class="hl"><small id="lReact">Reaction<span>반응</span></small><b id="mReact">—<u>s</u></b></div>
       <div><small>Peak COM<span>최고 속도</span></small><b id="mPeak">—<u>m/s</u></b></div>
@@ -198,19 +263,6 @@ em.hid{color:var(--dim);font-family:var(--sans);font-weight:400;font-size:12px}
       <label class="fld showc" for="showC"><input id="showC" type="checkbox"> 정확도 낮은(C) 값도 보기</label>
     </div>
     <div class="tip" id="tip">영상을 찍거나 열어 주세요</div>
-    <div class="sec logbox">
-      <h3><span>Log · 기록에 추가</span><span id="saveState">분석 뒤에 저장할 수 있어요</span></h3>
-      <div class="chips" id="cType" role="group" aria-label="종류">
-        <button data-v="다이빙" class="on">다이빙</button><button data-v="하이볼 점프">하이볼 점프</button><button data-v="근거리 반응">근거리 반응</button><button data-v="1대1">1대1</button><button data-v="기타">기타</button>
-      </div>
-      <div class="chips" id="cSide" role="group" aria-label="방향">
-        <button data-v="왼쪽">키퍼 왼쪽</button><button data-v="가운데">가운데</button><button data-v="오른쪽">키퍼 오른쪽</button>
-      </div>
-      <div class="lrow"><input id="lDate" type="date" aria-label="측정 날짜"><input id="lPlace" type="text" list="lPlaces" placeholder="어디서 (예: 팀 훈련장 · 비시즌 트레이닝 · 레슨)" aria-label="측정 장소"><datalist id="lPlaces"></datalist></div>
-      <input id="note" type="text" placeholder="메모 (예: 낮은 공 · 2세트 · 피곤함)">
-      <button id="bSave" class="savebtn" disabled>이 동작 기록하기</button>
-    </div>
-
     <div class="sec">
       <h3><span>Temporal · 시간</span><span>슈팅 = 0</span></h3>
       <div class="row"><span>슈팅 → 첫 움직임</span><em id="tReact">—</em></div>
@@ -259,7 +311,7 @@ em.hid{color:var(--dim);font-family:var(--sans);font-weight:400;font-size:12px}
     <div class="filters">
       <label class="fld" for="fPlayer">선수 <select id="fPlayer"><option value="">전체</option></select></label>
       <label class="fld" for="fPeriod">기간 <select id="fPeriod"><option value="0">전체</option><option value="1">오늘</option><option value="7">최근 7일</option><option value="30">최근 30일</option></select></label>
-      <label class="fld" for="fType">종류 <select id="fType"><option value="">전체</option><option>다이빙</option><option>하이볼 점프</option><option>근거리 반응</option><option>1대1</option><option>기타</option></select></label>
+      <label class="fld" for="fType">종류 <select id="fType"><option value="">전체</option><option>다이빙</option><option>하이볼 점프</option><option>근거리 반응</option><option>1대1</option><option>기타</option><option>세이빙</option><option>크로스 · 공중볼</option><option>슈팅 순간</option><option>포지셔닝</option><option>빌드업 · 발</option></select></label>
       <button id="bCsv" class="ghost">CSV 저장</button>
     </div>
   </div>
@@ -314,11 +366,12 @@ for (const id of ['cam', 'lib']) $(id).onchange = e => { const f = e.target.file
 function load(f) {
   frames.clear(); shotT = moveT = null; target = null; crop = null; dts = []; lastMT = null; lastSeen = null; takeOv = landOv = null; calib = null; coneMode = 0; coneA = null; $('bCone').textContent = '콘 보정';
   if (vid.src) URL.revokeObjectURL(vid.src);
+  if (typeof resetSegs === 'function') resetSegs();
   vid.src = URL.createObjectURL(f); vid.playbackRate = RATES[rateI];
   $('empty').hidden = true; vid.hidden = false; ov.hidden = false;
   status('영상 여는 중…');
   vid.onloadeddata = () => {
-    for (const b of SR.querySelectorAll('.ctrl button')) b.disabled = false;
+    for (const b of SR.querySelectorAll('.seek button')) b.disabled = b.id === 'bSegB';
     status(pose ? '키퍼를 탭(멀면 드래그) → 공이 떠나는 프레임에서 [슈팅 순간]' : 'AI 준비되면 바로 분석돼요');
     resize(); detectNow();
   };
@@ -853,7 +906,7 @@ const step = n => { vid.pause(); $('bPlay').textContent = '재생'; vid.currentT
 function togglePlay() { if (vid.paused) { vid.play(); $('bPlay').textContent = '멈춤'; } else { vid.pause(); $('bPlay').textContent = '재생'; analyse(); render(); } }
 $('bPlay').onclick = togglePlay; $('bPrev').onclick = () => step(-1); $('bNext').onclick = () => step(1);
 $('bRate').onclick = () => { rateI = (rateI + 1) % RATES.length; vid.playbackRate = RATES[rateI]; $('bRate').textContent = RATES[rateI] + 'x'; };
-$('bShot').onclick = () => { shotT = vid.currentTime; detectNow(); status('슈팅 순간 ' + shotT.toFixed(3) + ' s · 이제 [분석]'); };
+$('bShot').onclick = () => { shotT = vid.currentTime; detectNow(); status('슈팅 순간 ' + shotT.toFixed(3) + ' s'); if (typeof shotSeg === 'function') shotSeg(shotT); };
 function sweep(from, to, rate = .25) {
   return new Promise(res => {
     vid.playbackRate = rate;
@@ -934,6 +987,221 @@ $('bRec').onclick = async () => {
   } catch (e) { status(e && e.code === 'declined' ? '저장을 취소했어요' : '저장하지 못했어요: ' + (e && e.message || e)); }
   window.__lastExport = blob; $('bRec').disabled = false;
 };
+
+// =====================================================================
+// 원하는 시간으로 · 상황 구간 (구간을 찍으면 그 구간만 AI가 훑고 값 + 정리)
+// =====================================================================
+const SIT = [['auto', 'AI가 고르기', '#e8ecf1'], ['세이빙', '세이빙', '#ff6a3d'], ['크로스 · 공중볼', '크로스 · 공중볼', '#3fd0e0'], ['1대1', '1대1', '#b49cff'], ['슈팅 순간', '슈팅 순간', '#ffd23f'],
+  ['근거리 반응', '근거리 반응', '#ff9f43'], ['포지셔닝', '포지셔닝', '#6fdc8c'], ['빌드업 · 발', '빌드업 · 발', '#4ea1ff'], ['기타', '기타', '#9aa4b1']];
+const sitC = k => (SIT.find(x => x[0] === k) || SIT[SIT.length - 1])[2];
+let segs = [], segA = null, segSel = null, sitPick = 'auto', segBusy = false;
+// 슈팅 순간을 누르면: 진행 중인 구간이 없고 이 순간을 품은 구간도 없으면 → 0.5초 앞 ~ 2초 뒤를 한 구간으로 바로 분석
+function shotSeg(t) {
+  if (segA !== null) { status('슈팅 순간 ' + tfm(t) + ' · 구간 끝 ] 을 누르면 반응 시간까지 같이 재요'); return; }
+  const has = segs.find(x => t >= x.a && t <= x.b);
+  if (has) { status('슈팅 순간을 넣었어요 · 이 구간을 다시 분석해요'); segSel = has.id; runSeg(has); return; }
+  const sg = {id: 's' + Date.now().toString(36), a: Math.max(0, t - .5), b: Math.min(vid.duration || t + 2, t + 2), type: sitPick === 'auto' ? null : sitPick, auto: sitPick === 'auto', v: null, sum: ''};
+  segs.push(sg); segs.sort((x, y) => x.a - y.a); segSel = sg.id; drawSegs(); seekUI(); runSeg(sg);
+}
+function resetSegs() { segs = []; segA = null; segSel = null; $('bSegB').disabled = true; $('bSegA').textContent = '[ 구간 시작'; drawSegs(); }
+const tfm = t => { if (!isFinite(t)) return '—'; const m = Math.floor(t / 60), sec = t - m * 60; return m + ':' + (sec < 10 ? '0' : '') + sec.toFixed(1); };
+const tparse = v => { v = String(v || '').trim().replace(/[^\d:.]/g, ''); if (!v) return null; const p = v.split(':').map(Number); if (p.some(x => !isFinite(x))) return null; return p.length === 1 ? p[0] : p.length === 2 ? p[0] * 60 + p[1] : p[0] * 3600 + p[1] * 60 + p[2]; };
+$('cSit').insertAdjacentHTML('beforeend', SIT.map(([k, n, c]) => `<button data-sit="${k}" style="--c:${c}" class="${k === sitPick ? 'on' : ''}"><i></i>${n}</button>`).join(''));
+$('cSit').addEventListener('click', e => { const b = e.target.closest('[data-sit]'); if (!b) return; sitPick = b.dataset.sit; for (const x of $('cSit').querySelectorAll('button')) x.classList.toggle('on', x === b);
+  if (segSel) { const sg = segs.find(x => x.id === segSel); if (sg && sitPick !== 'auto') { sg.type = sitPick; sg.sum = segSummary(sg); drawSegs(); } } });
+const seekR = $('seekR');
+function seekUI() {
+  const D0 = vid.duration || 0; $('seekBox').hidden = !vid.src;
+  if (!D0) return; if (document.activeElement !== seekR || !seekR.matches(':active')) seekR.value = Math.round(vid.currentTime / D0 * 10000);
+  $('seekT').textContent = tfm(vid.currentTime) + ' / ' + tfm(D0) + (segA !== null ? '  ·  구간 시작 ' + tfm(segA) : '');
+  drawSegLayer();
+}
+function drawSegLayer() {
+  const D0 = vid.duration || 0; if (!D0) return; const pc = t => (t / D0 * 100).toFixed(3) + '%';
+  $('segLayer').innerHTML = segs.map(sg => `<i style="--c:${sitC(sg.type)};left:${pc(sg.a)};width:calc(${pc(sg.b - sg.a)} + 2px)" class="${sg.id === segSel ? 'on' : ''}"></i>`).join('')
+    + (segA !== null ? `<i class="pend" style="left:${pc(Math.min(segA, vid.currentTime))};width:calc(${pc(Math.abs(vid.currentTime - segA))} + 2px)"></i>` : '');
+}
+seekR.addEventListener('input', () => { if (!vid.duration) return; vid.pause(); $('bPlay').textContent = '재생'; vid.currentTime = seekR.value / 10000 * vid.duration; seekUI(); });
+vid.addEventListener('timeupdate', seekUI); vid.addEventListener('seeked', seekUI); vid.addEventListener('loadedmetadata', seekUI);
+const goTime = () => { const t = tparse($('goT').value); if (t === null || !vid.duration) { status('시간을 1:23.5 처럼 적어 주세요'); return; } vid.pause(); $('bPlay').textContent = '재생'; vid.currentTime = Math.max(0, Math.min(vid.duration - .01, t)); status(tfm(t) + ' 로 옮겼어요 · 여기서 [ 구간 시작 을 누르거나 재생하세요'); };
+$('bGo').onclick = goTime; $('goT').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); goTime(); } });
+$('bSegA').onclick = () => {
+  if (!vid.src) return;
+  if (segA !== null && Math.abs(segA - vid.currentTime) < .02) { segA = null; $('bSegB').disabled = true; $('bSegA').textContent = '[ 구간 시작'; status('구간 시작을 취소했어요'); seekUI(); return; }
+  segA = vid.currentTime; $('bSegB').disabled = false; $('bSegA').textContent = '[ 다시 시작'; status('구간 시작 ' + tfm(segA) + ' · 상황이 끝나는 곳으로 옮기고(재생 · 끌기) [구간 끝 ] 을 누르세요'); seekUI();
+};
+$('bSegB').onclick = async () => {
+  if (segA === null) return; let a = Math.min(segA, vid.currentTime), b = Math.max(segA, vid.currentTime);
+  if (b - a < .3) { status('구간이 너무 짧아요 (0.3초 이상)'); return; }
+  if (b - a > 20) { b = a + 20; status('구간은 20초까지만 — 앞 20초로 잘랐어요'); }
+  segA = null; $('bSegB').disabled = true; $('bSegA').textContent = '[ 구간 시작';
+  const sg = {id: 's' + Date.now().toString(36), a, b, type: sitPick === 'auto' ? null : sitPick, auto: sitPick === 'auto', v: null, sum: ''};
+  segs.push(sg); segs.sort((x, y) => x.a - y.a); segSel = sg.id; drawSegs(); seekUI(); await runSeg(sg);
+};
+async function runSeg(sg) {
+  if (segBusy) { status('다른 구간을 분석하는 중이에요 · 끝나면 다시 눌러 주세요'); return; }
+  if (!pose) { status('AI 준비가 끝나면 [다시 분석]을 눌러 주세요'); sg.busy = false; drawSegs(); return; }
+  segBusy = true; sg.busy = true; drawSegs();
+  const len = sg.b - sg.a, rate = len <= 3 ? .25 : len <= 8 ? .5 : 1;
+  status(`${tfm(sg.a)} ~ ${tfm(sg.b)} 구간을 AI가 훑는 중… (${rate}배속)`);
+  analyzing = true; try { await sweep(Math.max(0, sg.a - .15), Math.min(vid.duration, sg.b + .05), rate); } finally { analyzing = false; }
+  sg.v = segCalc(sg.a, sg.b); sg.busy = false; segBusy = false;
+  if (!sg.v) { sg.sum = '키퍼를 찾지 못했어요 — 화면에서 키퍼를 <b>탭</b>(멀면 드래그)한 뒤 [다시 분석]'; status('키퍼를 못 찾았어요 · 키퍼를 탭하고 다시 분석'); }
+  else { sg.guess = guessSit(sg.v); if (sg.auto || !sg.type) sg.type = sg.guess; sg.sum = segSummary(sg); status('구간 분석 끝 · 오른쪽 [상황 구간]에 값과 정리가 있어요'); }
+  analyse(); render(); drawSegs(); seekUI();
+}
+// 구간 값: 몸 중심 · 손 · 발 · 무릎 (2D 추정 · 선수 키로 환산, 콘 보정하면 더 정확)
+function segCalc(a, b) {
+  const all = sorted(), arr = all.filter(f => f.t >= a - 1e-3 && f.t <= b + 1e-3);
+  if (arr.length < 5) return null;
+  const ppm = pxPerM(all), ppmB = bodyPpm(all) || ppm; if (!ppm) return null;
+  const hip = f => mid(f.lm[23], f.lm[24]), H = (+$('height').value || 178) / 100;
+  const fl = arr.map(f => footLow(f.lm)).sort((x, y) => x - y), ground = fl[Math.floor(fl.length * .9)];
+  const sp = arr.map((f, i) => { const p = arr[Math.max(0, i - 2)], q = arr[Math.min(arr.length - 1, i + 2)]; return p === q ? 0 : dist(hip(p), hip(q)) / ppm / (q.t - p.t); });
+  const v = {dur: b - a, n: arr.length, fps};
+  v.peak = Math.max(...sp); v.avg = sp.reduce((x, y) => x + y, 0) / sp.length;
+  const nb = Math.max(2, Math.min(arr.length >> 2, Math.round(.15 * fps))), base = arr.slice(0, nb).reduce((o, f) => { const h = hip(f); o.x += h.x / nb; o.y += h.y / nb; return o; }, {x: 0, y: 0});
+  v.move = null; for (let i = nb; i < arr.length - 1; i++) if (dist(hip(arr[i]), base) / ppmB > .06 && dist(hip(arr[i + 1]), base) / ppmB > .06) { v.move = arr[i].t - a; break; }
+  let lat = 0, latS = 0; for (const f of arr) { const d = (hip(f).x - base.x) / ppm; if (Math.abs(d) > Math.abs(lat)) lat = d; }
+  v.lateral = Math.abs(lat); v.dir = lat > .15 ? '화면 오른쪽' : lat < -.15 ? '화면 왼쪽' : '제자리';
+  v.rise = Math.max(0, ...arr.map(f => (base.y - hip(f).y) / ppm)); v.drop = Math.max(0, ...arr.map(f => (hip(f).y - base.y) / ppm));
+  v.hipLow = Math.min(...arr.map(f => (ground - hip(f).y) / ppm));
+  v.handTop = Math.max(...arr.flatMap(f => [15, 16, 19, 20].map(i => (ground - f.lm[i].y) / ppm)));
+  v.reach = Math.max(...arr.flatMap(f => [15, 16, 19, 20].map(i => Math.abs(f.lm[i].x - base.x) / ppm)));
+  const peakT = arr[sp.indexOf(v.peak)].t, kn = arr.filter(f => f.t <= peakT).map(f => { const m = metrics(f.lm); return (m.kneeL + m.kneeR) / 2; }).filter(k => k >= 45);
+  v.kneeMin = kn.length ? Math.min(...kn) : null;
+  // 뜬 시간: 두 발이 땅에서 8cm 넘게 떨어진 가장 긴 구간
+  let best = 0, st0 = null; for (const f of arr) { const up = (ground - footLow(f.lm)) / ppm > .08; if (up && st0 === null) st0 = f.t; if (!up && st0 !== null) { best = Math.max(best, f.t - st0); st0 = null; } } if (st0 !== null) best = Math.max(best, arr[arr.length - 1].t - st0);
+  v.flight = best >= 2 / fps ? best : 0;
+  // 카메라 쪽으로 다가옴(몸이 커짐) = 앞으로 나감
+  const segLen = l => Math.max(dist(l[11], l[23]) + dist(l[23], l[25]) + dist(l[25], l[27]), dist(l[12], l[24]) + dist(l[24], l[26]) + dist(l[26], l[28]));
+  const p90 = xs => { const s2 = [...xs].sort((x, y) => x - y); return s2[Math.floor(s2.length * .9)]; };
+  const k3 = Math.max(2, arr.length / 3 | 0), l0 = p90(arr.slice(0, k3).map(f => segLen(f.lm))), l1 = p90(arr.slice(-k3).map(f => segLen(f.lm)));
+  v.grow = l0 ? l1 / l0 - 1 : 0;
+  const m0 = metrics(arr[Math.min(arr.length - 1, nb >> 1)].lm); v.knee0 = (m0.kneeL + m0.kneeR) / 2; v.torso0 = m0.torso; v.stance0 = m0.stance; v.hands0 = m0.handsUp;
+  v.shot = shotT !== null && shotT >= a && shotT <= b ? shotT - a : null;
+  if (v.shot !== null) { v.react = null; const after = arr.filter(f => f.t > shotT), b0 = arr.filter(f => f.t <= shotT && f.t >= shotT - .25); if (b0.length) { const bb = b0.reduce((o, f) => { const h = hip(f); o.x += h.x / b0.length; o.y += h.y / b0.length; return o; }, {x: 0, y: 0}); for (let i = 0; i < after.length - 1; i++) if (dist(hip(after[i]), bb) / ppmB > .05 && dist(hip(after[i + 1]), bb) / ppmB > .05) { v.react = after[i].t - shotT; break; } } }
+  v.H = H; v.q = calib ? 'cone' : 'height';
+  return v;
+}
+function guessSit(v) {
+  if (v.flight >= .15 && v.lateral >= .5) return '세이빙';
+  if (v.hipLow < .45 && v.lateral >= .6) return '세이빙';
+  if (v.handTop >= v.H * 1.15 && (v.rise >= .1 || v.flight >= .1)) return '크로스 · 공중볼';
+  if (v.grow > .15 && v.peak > 2) return '1대1';
+  if (v.shot !== null) return '슈팅 순간';
+  if (v.peak < 1.2 && v.lateral < .4) return v.dur > 1.5 ? '포지셔닝' : '슈팅 순간';
+  if (v.dur > 2 && v.lateral < 2.5) return '포지셔닝';
+  return '근거리 반응';
+}
+const f2 = (x, d = 2) => x == null || !isFinite(x) ? '—' : x.toFixed(d);
+const msf = x => x == null || !isFinite(x) ? '—' : Math.round(x * 1000) + 'ms';
+// 지난 같은 상황 평균 (같은 선수)
+function pastAvg(type, key) {
+  const pid = $('lpick').value; const xs = (OPTS.reps() || []).filter(r => r.pid === pid && r.seg && r.type === type).map(r => r.seg.v && r.seg.v[key]).filter(x => typeof x === 'number' && isFinite(x));
+  return xs.length ? {m: xs.reduce((a, b) => a + b, 0) / xs.length, n: xs.length} : null;
+}
+const cmpTxt = (type, key, cur, unit, d, lowGood) => { const p = pastAvg(type, key); if (!p || cur == null || !isFinite(cur)) return ''; const diff = cur - p.m, good = lowGood ? diff < 0 : diff > 0;
+  if (Math.abs(diff) < (unit === 'ms' ? .02 : .05) * (unit === 'ms' ? 1 : Math.max(1, p.m))) return ` (지난 ${p.n}번 평균과 비슷)`;
+  const t = unit === 'ms' ? Math.round(Math.abs(diff) * 1000) + 'ms' : Math.abs(diff).toFixed(d) + unit; return good ? ` <strong>지난 평균보다 ${t} ${lowGood ? '빠름' : '더'}</strong>` : ` <em>지난 평균보다 ${t} ${lowGood ? '느림' : '덜'}</em>`; };
+// AI 정리 (규칙으로 · 무료) — 무엇이 일어났는지 → 좋은 점 → 고칠 점
+function segSummary(sg) {
+  const v = sg.v; if (!v) return sg.sum || '';
+  const T = sg.type, out = [], good = [], fix = [];
+  const setOk = v.knee0 >= 110 && v.knee0 <= 150 && v.torso0 >= 10 && v.torso0 <= 35;
+  if (T === '세이빙') {
+    out.push(`<b>${v.dir === '제자리' ? '' : v.dir + '으로 '}${f2(v.lateral, 1)}m 다이빙</b> · 체공 ${msf(v.flight)}${cmpTxt(T, 'flight', v.flight, 's', 2)} · 손 도달 ${f2(v.reach, 1)}m${cmpTxt(T, 'reach', v.reach, 'm', 2)}`);
+    if (v.react != null) out.push(`슈팅 → 첫 움직임 ${msf(v.react)}${cmpTxt(T, 'react', v.react, 'ms', 0, true)}`); else if (v.move != null) out.push(`구간 시작 → 첫 움직임 ${msf(v.move)}`);
+    if (v.flight >= .25) good.push('몸이 충분히 떠서 날아감'); else fix.push('체공이 짧아요 — 디딤발로 옆으로 더 길게 밀어내기');
+    if (v.kneeMin == null) {} else if (v.kneeMin < 100) good.push('밀기 전 무릎을 깊게 접어 힘을 모음'); else fix.push('밀기 전 무릎 굽힘이 얕아요 (' + Math.round(v.kneeMin) + '°) — 낮게 앉았다 밀기');
+    if (v.react != null && v.react > .35) fix.push('반응이 늦어요 — 슈팅 순간 앞꿈치에 무게');
+  } else if (T === '크로스 · 공중볼') {
+    out.push(`<b>손 최고 ${f2(v.handTop, 2)}m</b> (키의 ${Math.round(v.handTop / v.H * 100)}%)${cmpTxt(T, 'handTop', v.handTop, 'm', 2)} · 몸 중심 ${f2(v.rise, 2)}m 상승 · 체공 ${msf(v.flight)}`);
+    out.push(`옆 이동 ${f2(v.lateral, 1)}m · 최고 속도 ${f2(v.peak, 1)}m/s`);
+    if (v.handTop >= v.H * 1.25) good.push('가장 높은 지점에서 잡을 만큼 손이 올라감'); else fix.push('손이 낮아요 — 한 발 도약 · 반대 무릎을 끌어올려 더 높이');
+    if (v.rise < .2) fix.push('점프가 낮아요 — 마지막 걸음을 짧게 · 위로 밀기'); else good.push('도약 높이 좋음');
+    if (v.lateral > 1.5) good.push('공 쪽으로 적극적으로 나감');
+  } else if (T === '1대1') {
+    out.push(`<b>앞으로 나감 ${v.grow > .05 ? '(몸 크기 +' + Math.round(v.grow * 100) + '%)' : '거의 없음'}</b> · 최고 속도 ${f2(v.peak, 1)}m/s${cmpTxt(T, 'peak', v.peak, 'm/s', 1)}`);
+    out.push(`가장 낮은 엉덩이 높이 ${f2(v.hipLow, 2)}m · 옆 이동 ${f2(v.lateral, 1)}m`);
+    if (v.grow > .1) good.push('각을 좁히러 빠르게 전진'); else fix.push('전진이 적어요 — 공이 발에서 멀어질 때 거리 좁히기');
+    if (v.hipLow < .55) good.push('마지막에 몸을 낮춰 넓게 막음 (블록)'); else fix.push('마지막 순간 자세가 높아요 — 낮추고 넓게 (K-블록 · 스프레드)');
+  } else if (T === '슈팅 순간') {
+    out.push(`<b>준비 자세</b> · 무릎 ${Math.round(v.knee0)}° · 상체 숙임 ${Math.round(v.torso0)}° · 발 너비 어깨의 ${f2(v.stance0, 1)}배 · 손 ${v.hands0}/2 앞`);
+    if (v.react != null) out.push(`슈팅 → 첫 움직임 ${msf(v.react)}${cmpTxt(T, 'react', v.react, 'ms', 0, true)}`); else if (v.move != null) out.push(`첫 움직임 ${msf(v.move)} (슈팅 순간을 찍으면 반응 시간으로 바뀌어요)`);
+    if (setOk) good.push('무릎 · 상체 준비 자세 좋음'); else fix.push('준비 자세 확인 — 무릎 110–150° · 상체 10–35° 앞으로');
+    if (v.hands0 < 2) fix.push('두 손을 허리 위 · 앞으로');
+    if (v.react != null && v.react > .35) fix.push('반응이 늦어요 — 슈팅 직전 작은 셋 스텝');
+  } else if (T === '포지셔닝') {
+    out.push(`<b>${f2(v.dur, 1)}초 동안 옆으로 ${f2(v.lateral, 1)}m 이동</b> · 평균 ${f2(v.avg, 1)}m/s · 최고 ${f2(v.peak, 1)}m/s`);
+    out.push(`무릎 평균 굽힘 시작 ${Math.round(v.knee0)}° · 이동 중 가장 깊은 무릎 ${v.kneeMin == null ? '—' : Math.round(v.kneeMin)}°`);
+    if (v.flight > .12) fix.push('이동 중 몸이 떠요 — 발을 끌듯 짧게 (사이드 스텝)'); else good.push('발이 땅에서 크게 안 떨어지고 이동');
+    if (v.peak > 3.5) fix.push('이동이 급해요 — 미리 움직여 슈팅 때 멈춰 있기');
+    if (setOk) good.push('이동 뒤 준비 자세 유지');
+  } else if (T === '근거리 반응') {
+    out.push(`<b>첫 움직임 ${msf(v.react != null ? v.react : v.move)}</b>${v.react != null ? cmpTxt(T, 'react', v.react, 'ms', 0, true) : ''} · 최고 속도 ${f2(v.peak, 1)}m/s · 손 도달 ${f2(v.reach, 1)}m`);
+    if ((v.react ?? v.move ?? 1) < .25) good.push('빠른 반응'); else fix.push('반응이 늦어요 — 체중을 앞으로 · 손을 몸 앞에');
+    if (v.reach < .8) fix.push('손이 몸에서 멀리 안 나가요 — 손을 먼저 뻗기');
+  } else {
+    out.push(`<b>${f2(v.dur, 1)}초</b> · 옆 이동 ${f2(v.lateral, 1)}m · 최고 속도 ${f2(v.peak, 1)}m/s · 손 최고 ${f2(v.handTop, 2)}m · 체공 ${msf(v.flight)}`);
+  }
+  const g = good.length ? `<br>좋은 점 · ${good.join(' · ')}` : '', fx2 = fix.length ? `<br>고칠 점 · ${fix.join(' · ')}` : '';
+  return out.join('<br>') + g + fx2 + (sg.guess && sg.guess !== T && sg.auto === false ? `` : '');
+}
+function segVals(sg) {
+  const v = sg.v; if (!v) return '';
+  const T = sg.type, cell = (n, x, u) => `<div><small>${n}</small><b>${x}<u>${u}</u></b></div>`;
+  const first = v.react != null ? cell('반응', msf(v.react).replace('ms', ''), 'ms') : cell('첫 움직임', msf(v.move).replace('ms', ''), 'ms');
+  const L = T === '크로스 · 공중볼' ? [cell('손 최고', f2(v.handTop), 'm'), cell('몸 상승', f2(v.rise), 'm'), cell('체공', msf(v.flight).replace('ms', ''), 'ms'), cell('옆 이동', f2(v.lateral, 1), 'm'), cell('최고 속도', f2(v.peak, 1), 'm/s'), first]
+    : T === '1대1' ? [cell('전진', (v.grow > 0 ? '+' : '') + Math.round(v.grow * 100), '%'), cell('최고 속도', f2(v.peak, 1), 'm/s'), cell('낮은 자세', f2(v.hipLow), 'm'), cell('옆 이동', f2(v.lateral, 1), 'm'), cell('손 도달', f2(v.reach, 1), 'm'), first]
+    : T === '슈팅 순간' ? [first, cell('무릎', Math.round(v.knee0), '°'), cell('상체', Math.round(v.torso0), '°'), cell('발 너비', f2(v.stance0, 1), '배'), cell('손', v.hands0, '/2'), cell('최고 속도', f2(v.peak, 1), 'm/s')]
+    : T === '포지셔닝' ? [cell('이동', f2(v.lateral, 1), 'm'), cell('평균 속도', f2(v.avg, 1), 'm/s'), cell('최고 속도', f2(v.peak, 1), 'm/s'), cell('시간', f2(v.dur, 1), 's'), cell('깊은 무릎', v.kneeMin == null ? '—' : Math.round(v.kneeMin), '°'), cell('체공', msf(v.flight).replace('ms', ''), 'ms')]
+    : [first, cell('체공', msf(v.flight).replace('ms', ''), 'ms'), cell('옆 이동', f2(v.lateral, 1), 'm'), cell('손 도달', f2(v.reach, 1), 'm'), cell('최고 속도', f2(v.peak, 1), 'm/s'), cell('깊은 무릎', v.kneeMin == null ? '—' : Math.round(v.kneeMin), '°')];
+  return `<div class="vals">${L.join('')}</div>`;
+}
+function drawSegs() {
+  $('segCount').textContent = segs.length ? segs.length + '개 · 누르면 그 장면' : '구간을 찍으면 여기 쌓여요';
+  const left = segs.filter(x => x.v && !x.saved).length; $('bSegSave').textContent = left ? `기록하기 · ${left}개` : segs.length ? '모두 기록했어요' : '기록하기';
+  $('bSegSave').disabled = !segs.some(x => x.v && !x.saved);
+  $('segList').innerHTML = segs.map((sg, i) => `<div class="segc ${sg.id === segSel ? 'on' : ''}" data-sg="${sg.id}" style="--c:${sitC(sg.type)}">
+    <div class="sh"><b>${i + 1}. ${sg.type || '분석 중'}</b><span>${tfm(sg.a)} ~ ${tfm(sg.b)} · ${f2(sg.b - sg.a, 1)}s</span>${sg.saved ? '<span>· 기록됨</span>' : ''}
+      <select data-sgt="${sg.id}" aria-label="상황 바꾸기">${SIT.slice(1).map(([k]) => `<option ${k === sg.type ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
+    ${sg.guess ? `<span class="ai">AI 판단: ${sg.guess}${sg.type !== sg.guess ? ' · 코치가 ' + sg.type + '로 바꿈' : ''}</span>` : ''}
+    ${sg.busy ? '<span class="busy">AI가 이 구간을 훑는 중…</span>' : segVals(sg)}
+    ${sg.sum && !sg.busy ? `<p class="sum">${sg.sum}</p>` : ''}
+    <div class="sa"><button data-sgp="${sg.id}">▶ 구간 보기</button><button data-sgr="${sg.id}">다시 분석</button><button class="x" data-sgx="${sg.id}">지우기</button></div></div>`).join('');
+  drawSegLayer();
+}
+$('segList').addEventListener('click', async e => {
+  const t = e.target; const get = k => segs.find(x => x.id === t.dataset[k]);
+  if (t.dataset.sgp) { const sg = get('sgp'); segSel = sg.id; drawSegs(); await sweep(sg.a, sg.b, RATES[rateI] >= 1 ? 1 : .5); return; }
+  if (t.dataset.sgr) { const sg = get('sgr'); segSel = sg.id; runSeg(sg); return; }
+  if (t.dataset.sgx) { segs = segs.filter(x => x.id !== t.dataset.sgx); if (segSel === t.dataset.sgx) segSel = null; drawSegs(); return; }
+  if (t.closest('select')) return;
+  const c = t.closest('[data-sg]'); if (c) { const sg = segs.find(x => x.id === c.dataset.sg); segSel = sg.id; vid.pause(); $('bPlay').textContent = '재생'; vid.currentTime = sg.a; drawSegs(); }
+});
+$('segList').addEventListener('change', e => { const s0 = e.target.dataset.sgt; if (!s0) return; const sg = segs.find(x => x.id === s0); sg.type = e.target.value; sg.auto = false; sg.saved = false; sg.sum = segSummary(sg); drawSegs(); });
+$('bSegSave').onclick = async () => {
+  const todo = segs.filter(x => x.v && !x.saved); if (!todo.length) return;
+  if (!$('lpick').value) { status('선수를 먼저 골라 주세요'); return; }
+  for (const sg of todo) {
+    const v = sg.v, plain = sg.sum.replace(/<br>/g, '\n').replace(/<[^>]+>/g, '');
+    const rep = {pid: $('lpick').value, player: $('pname').value.trim() || '이름 없음', date: $('lDate').value || today(), place: $('lPlace').value.trim().slice(0, 60), type: sg.type, side: v.dir === '제자리' ? '가운데' : v.dir, note: ($('note').value.trim() + '').slice(0, 120),
+      react: num(v.react), accel: null, setOff: false, preSpd: null, peak: num(v.peak), push: null, flight: v.flight ? num(v.flight) : null, total: null,
+      vx: null, vy: null, angle: null, load: num(v.kneeMin), comDist: num(v.lateral), comRise: num(v.rise), footH: null, handTop: num(v.handTop), reach: num(v.reach),
+      knee: num(v.knee0), torso: num(v.torso0), stance: num(v.stance0), heightCm: +$('height').value || null, fps, createdAt: Date.now(),
+      seg: {a: num(sg.a), b: num(sg.b), auto: !!sg.auto, guess: sg.guess || null, sum: plain, v: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typeof x === 'number' ? num(x) : x]))},
+      quality: {overall: cache.Q ? cache.Q.overall : null, fps, scale: calib ? 'cone' : 'height'}};
+    if (shotT !== null && shotT >= sg.a && shotT <= sg.b && (moveT !== null || (cache.J && cache.J.takeoff !== null))) {
+      const base = cleanRep(currentRep());
+      for (const k of ['react', 'accel', 'setOff', 'preSpd', 'push', 'flight', 'total', 'vx', 'vy', 'angle', 'load', 'comDist', 'comRise', 'footH', 'handTop', 'reach', 'peak', 'knee', 'torso', 'stance']) if (base[k] != null) rep[k] = base[k];
+      rep.grades = base.grades; if (base.quality) rep.quality = base.quality;
+    }
+    try { await Store.add(rep); sg.saved = true; } catch (e) { status('저장하지 못했어요: ' + (e && e.message || e)); break; }
+  }
+  $('note').value = ''; drawSegs(); status(todo.filter(x => x.saved).length + '개를 기록했어요 · 선수 화면 [측정]에 정리와 함께 붙어요');
+};
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || !vid.src) return; if (e.key === '[') $('bSegA').click(); else if (e.key === ']' && !$('bSegB').disabled) $('bSegB').click(); });
 
 // 탭 = 키퍼 고르기 · 드래그 = 확대 영역 · 두 번 탭 = 확대 풀기
 let drag = null, lastTap = 0;

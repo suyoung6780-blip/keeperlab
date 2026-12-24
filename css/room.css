@@ -777,3 +777,51 @@ table.ms.rp td.rp-up { color: #1d7a3a !important; font-weight: 800; } table.ms.r
 .sync-load { display: grid; justify-items: center; gap: 10px; color: var(--mu); } .sync-load b { color: #fff; font-size: 18px; }
 .sync-load i { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--ln2); border-top-color: var(--acc); animation: spin .8s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 640px) { .topbar .sync { font-size: 0; } }
+
+/* ---------- 임시 저장 (2026-12-24) ---------- */
+.fdbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; padding: 8px 12px; margin-bottom: 12px; border: 1px solid var(--acc-d); background: #1c1809; border-radius: 8px; font-size: 13px; color: var(--acc); }
+.resume { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 14px; border: 1px dashed var(--acc); border-radius: 10px; background: #15130a; color: var(--tx); text-decoration: none; }
+.resume .k { font-size: 11px; letter-spacing: .08em; color: var(--acc); width: 100%; }
+.resume b { font-size: 15px; } .resume .sp { flex: 1; }
+/* ---------- 싸카매니저 가져오기 ---------- */
+.ssl { display: grid; gap: 10px; } .ssl .small { font-size: 12px; margin: 0; }
+.sshead { display: flex; align-items: center; gap: 8px; justify-content: space-between; margin-bottom: 10px; }
+.sslist { display: grid; gap: 8px; margin-top: 12px; }
+.ssrow { display: flex; align-items: center; gap: 12px; text-align: left; padding: 8px; border: 1px solid var(--ln); border-radius: 10px; background: var(--p1); color: var(--tx); cursor: pointer; font: inherit; width: 100%; }
+.ssrow:hover { background: var(--p2); } .ssrow.on { border-color: var(--acc); background: #1a170b; }
+.ssrow img, .ssrow .noimg { width: 96px; height: 54px; object-fit: cover; border-radius: 6px; flex: none; background: var(--p3); display: grid; place-items: center; font-size: 11px; color: var(--mu); }
+.ssrow .tx { display: grid; gap: 3px; min-width: 0; flex: 1; } .ssrow .tx b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ssrow .tx .sub { font-size: 12px; }
+.ssrow em { font-style: normal; font-size: 11px; color: var(--gr); border: 1px solid var(--gr); border-radius: 999px; padding: 2px 8px; flex: none; }
+.sspick { position: sticky; bottom: -16px; margin-top: 14px; padding: 12px; border: 1px solid var(--acc); border-radius: 10px; background: var(--p2); display: grid; gap: 8px; }
+.sspick .k { margin: 0; font-size: 11px; letter-spacing: .08em; color: var(--acc); } .sspick .sub { margin: 0; font-size: 12px; }
+.ssbox { display: flex; gap: 14px; align-items: flex-start; padding: 12px; margin: 16px 0 4px; border: 1px solid var(--ln2); border-left: 3px solid var(--cy); border-radius: 10px; background: var(--p1); }
+.ssbox img { width: 180px; max-width: 38%; border-radius: 6px; flex: none; }
+.ssbox > div { display: grid; gap: 6px; min-width: 0; } .ssbox .k { margin: 0; font-size: 11px; letter-spacing: .08em; color: var(--cy); } .ssbox .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 640px) { .ssbox { flex-direction: column; } .ssbox img { width: 100%; max-width: none; } .ssrow img, .ssrow .noimg { width: 72px; height: 42px; } }
+/* ---------- 측정 · 상황 구간 정리 ---------- */
+.segl { display: grid; gap: 10px; }
+.segr { padding: 10px 12px; border: 1px solid var(--ln); border-radius: 8px; background: var(--p1); }
+.segr .h { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.segr p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--tx2); }
+.segr .g { color: var(--gr); } .segr .r { color: var(--or); }
+/* ---------- 영상 편집기 (싸카매니저 영상룸 편집기) ---------- */
+.stbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 16px; margin-bottom: 14px; border: 1px solid var(--acc-d); border-left: 3px solid var(--acc); border-radius: 10px; background: linear-gradient(90deg, #17150b, var(--p1)); }
+.stbar > div { display: grid; gap: 4px; flex: 1; min-width: 220px; } .stbar .k { margin: 0; font-size: 11px; letter-spacing: .08em; color: var(--acc); } .stbar b { font-size: 14px; line-height: 1.5; } .stbar .sub { font-size: 12px; }
+.stbar img { width: 150px; border-radius: 6px; flex: none; } .stbar .b.pri { padding: 12px 18px; font-size: 15px; }
+.stov { position: fixed; inset: 0; z-index: 300; background: #08090a; } .stov iframe { width: 100%; height: 100%; border: 0; display: block; }
+body.st-open { overflow: hidden; }
+.vnc .vnth { display: block; width: 100%; max-width: 260px; border-radius: 6px; margin: 4px 0 8px; }
+@media (max-width: 640px) { .stbar img { width: 100%; } .stbar .b.pri { width: 100%; justify-content: center; } }
+/* ---------- 영상 분석: 도구가 화면 안에 바로 (2026-12-25) ---------- */
+.vnhead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+body.vwide .main { padding-top: 14px; }
+.vnhead h1 { margin: 0; font-size: 22px; } .vnhead .sp { flex: 1; } .vnhead #vnActs { display: flex; gap: 8px; }
+.sthost { border: 1px solid var(--ln2); border-radius: 12px; overflow: hidden; background: #08090a; height: calc(100vh - var(--top) - 84px); min-height: 640px; }
+.sthost iframe { width: 100%; height: 100%; border: 0; display: block; }
+.vninfo { margin-top: 14px; } .vninfo .pb { display: grid; gap: 12px; }
+.form3 { display: grid; grid-template-columns: 2fr 1fr auto 1.5fr; gap: 10px; align-items: end; }
+.sech2 { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 18px; } .sech2 .sech { margin: 0; } .sech2 .sp { flex: 1; } .sech2 .sub { font-size: 12px; }
+@media (max-width: 900px) { .form3 { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { .sthost { height: 82vh; min-height: 480px; border-radius: 8px; } .form3 { grid-template-columns: 1fr; } .vnhead h1 { font-size: 18px; width: 100%; order: 2; } }
+/* 영상 분석 도구 화면: 왼쪽 메뉴 접고 넓게 */
+@media (min-width: 900px) { body.vwide .shell { grid-template-columns: minmax(0, 1fr); } body.vwide .shell > .side { display: none; } }

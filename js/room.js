@@ -84,9 +84,9 @@
   // 코치룸 코치 (2026-12-24) — 로그인은 키퍼랩 Firebase 계정 · 비밀번호는 코치가 직접 바꿈 (코드엔 없음)
   // 코치를 더할 땐: 여기 한 줄 + Firebase 계정 하나
   const COACHES = [
-    { id: "c-yoo", name: "유수영", role: "KEEPER LAB 대표 · GK 코치", color: "#ffd23f", owner: true, email: "coach-yoo@coach.keeperlab.co.kr" },
-    { id: "c-bang", name: "방하승", role: "GK 코치", color: "#3fd0e0", email: "coach-bang@coach.keeperlab.co.kr" },
-    { id: "c-park", name: "박석민", role: "GK 코치", color: "#6fdc8c", email: "coach-park@coach.keeperlab.co.kr" },
+    { id: "c-yoo", name: "YOO", role: "KEEPER LAB 대표 · GK 코치", color: "#ffd23f", owner: true, email: "coach-yoo@coach.keeperlab.co.kr" },
+    { id: "c-bang", name: "BANG", role: "GK 코치", color: "#3fd0e0", email: "coach-bang@coach.keeperlab.co.kr" },
+    { id: "c-park", name: "PARK", role: "GK 코치", color: "#6fdc8c", email: "coach-park@coach.keeperlab.co.kr" },
   ];
   let profiles = COACHES;
   const FB_SDK = "https://www.gstatic.com/firebasejs/10.12.5/";
@@ -106,7 +106,10 @@
   const owner = () => profiles.find((p) => p.owner);
   let me = null, D = null;
   const dataKey = (p) => "kl_room2_" + p.id;
-  const save = () => { if (!me) return; D.updatedAt = Date.now(); LS.set(dataKey(me), D); Cloud.queue(); };
+  // persist = 그냥 저장(이 기기 + 내 계정) · save = 진짜 저장 (방금 [저장]을 누른 칸의 임시 저장은 지움)
+  const persist = () => { if (!me || !D) return; D.updatedAt = Date.now(); LS.set(dataKey(me), D); Cloud.queue(); };
+  const FD = { clicked: null, restored: {} };
+  const save = () => { if (!me) return; if (FD.clicked && Date.now() - FD.clicked.at < 2500) { if (D.fdrafts) delete D.fdrafts[FD.clicked.key]; FD.clicked = null; } persist(); };
   /* ---------- 온라인 저장: 로그인한 코치 계정에 (Firestore coachroom/{uid}) ----------
      큰 그림(사진 · 작전판 그림)은 따로 한 번만 올리고, 나머지 기록은 조각으로 나눠 저장 · 어느 기기에서 로그인해도 같은 기록 */
   const Cloud = (() => {
@@ -163,7 +166,7 @@
     const close = () => { bg.remove(); d.remove(); document.removeEventListener("keydown", k); };
     const k = (e) => { if (e.key === "Escape") close(); };
     bg.onclick = close; $("[data-close]", d).onclick = close; document.addEventListener("keydown", k);
-    onMount && onMount(d, close); return close;
+    onMount && onMount(d, close); fdAttach(d, title); return close;
   }
   const armDel = (btn, fn, label = "정말 지울까요?") => { btn.onclick = () => { if (!btn.dataset.arm) { btn.dataset.arm = 1; btn.textContent = label; setTimeout(() => { delete btn.dataset.arm; }, 3000); return; } fn(); }; };
 
@@ -499,6 +502,7 @@
     if (h.startsWith("b=")) return openShared(h.slice(2));
     const [r, ...rest] = h.split("/"), arg = rest.join("/");
     const navKey = ROOM_OF[r] || (V[r] ? r : "home");
+    document.body.classList.toggle("vwide", r === "video" && !!arg); // 영상 분석 도구는 넓게 (왼쪽 메뉴 접기)
     $$("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === navKey));
     $$("[data-nav2]").forEach((a) => a.classList.toggle("on", a.dataset.nav2 === r));
     if (PAD) { PAD.onChange = null; if (PAD.setFull) PAD.setFull(false); }
@@ -835,8 +839,50 @@
     if (!FORM_HOST) return drawer(title, body, foot, onMount);
     const host = FORM_HOST; FORM_HOST = null;
     host.innerHTML = `<div class="iform"><header><h3>${title}</h3></header><div class="db">${body}</div><footer>${foot}</footer></div>`;
-    const d = host.firstElementChild; onMount && onMount(d, () => {}); return () => {};
+    const d = host.firstElementChild; onMount && onMount(d, () => {}); fdAttach(d, title); return () => {};
   }
+  /* ---------- 임시 저장: 쓰다가 나가도 그대로 (이 기기 + 내 계정) ----------
+     칸에 쓰는 대로 0.7초 뒤 저장 · 다시 열면 이어서 · [저장]을 누르면 임시 저장은 지움 */
+  const fdFields = (el) => [...el.querySelectorAll("input,select,textarea")].filter((i) => !["file", "button", "submit", "hidden", "range", "password", "email"].includes(i.type));
+  const fdRead = (el) => fdFields(el).map((i) => i.type === "checkbox" || i.type === "radio" ? (i.checked ? 1 : 0) : i.value);
+  const fdHash = (str) => { let h = 0; for (let i = 0; i < str.length; i++) h = (Math.imul(h, 31) + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+  const agoTxt = (at) => { const m = Math.round((Date.now() - at) / 60000); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; };
+  function fdPut(el, vals) {
+    fdFields(el).forEach((i, n) => { const x = vals[n]; if (x === undefined) return;
+      if (i.type === "checkbox" || i.type === "radio") { if (!!x !== i.checked) { i.checked = !!x; i.dispatchEvent(new Event("change", { bubbles: true })); } }
+      else if (String(x) !== i.value) { i.value = x; i.dispatchEvent(new Event("input", { bubbles: true })); i.dispatchEvent(new Event("change", { bubbles: true })); } });
+  }
+  function fdAttach(el, title) {
+    if (!el || !D || !fdFields(el).length) return;
+    const init = fdRead(el), key = (location.hash.split("?")[0] || "#") + "|" + String(title).replace(/<[^>]+>/g, "").trim() + "|" + fdHash(JSON.stringify(init));
+    D.fdrafts ||= {};
+    const dr = D.fdrafts[key];
+    if (dr && Array.isArray(dr.vals) && dr.vals.length === init.length && JSON.stringify(dr.vals) !== JSON.stringify(init) && !(FD.restored[key] > Date.now() - 1500)) {
+      FD.restored[key] = Date.now(); fdPut(el, dr.vals);
+      const db = el.querySelector(".db") || el; const bar = document.createElement("div"); bar.className = "fdbar";
+      bar.innerHTML = `<span>쓰던 내용을 불러왔어요 · ${agoTxt(dr.at)} 임시 저장</span><button type="button" class="b ghost sm">처음 상태로</button>`;
+      db.prepend(bar); bar.querySelector("button").onclick = () => { delete D.fdrafts[key]; persist(); fdPut(el, init); bar.remove(); };
+    }
+    let t = null;
+    const store = () => { clearTimeout(t); if (!el.isConnected || !D) return; const vals = fdRead(el); if (vals.length !== init.length) return;
+      if (JSON.stringify(vals) === JSON.stringify(init)) { if (!D.fdrafts[key]) return; delete D.fdrafts[key]; } else D.fdrafts[key] = { vals, at: Date.now() };
+      // 오래된 임시 저장 (30일) · 너무 많으면 정리
+      const ks = Object.keys(D.fdrafts); if (ks.length > 40) ks.sort((a, b) => D.fdrafts[a].at - D.fdrafts[b].at).slice(0, ks.length - 40).forEach((k) => delete D.fdrafts[k]);
+      persist(); };
+    el.addEventListener("input", () => { clearTimeout(t); t = setTimeout(store, 700); });
+    el.addEventListener("change", () => { clearTimeout(t); t = setTimeout(store, 300); });
+    el.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || b.closest(".fdbar")) return; store(); FD.clicked = { key, at: Date.now() }; }, true);
+  }
+  // 쓰던 화면(영상 분석 · 훈련 만들기)도 통째로 임시 저장
+  const PD = (() => { const tm = {};
+    return {
+      get: (k) => (D && D.pdrafts && D.pdrafts[k]) || null,
+      queue(k, obj, savedCopy) { clearTimeout(tm[k]); tm[k] = setTimeout(() => { if (!D) return; D.pdrafts ||= {}; const c = JSON.parse(JSON.stringify(obj));
+        if (savedCopy && JSON.stringify(savedCopy) === JSON.stringify(c)) { if (!D.pdrafts[k]) return; delete D.pdrafts[k]; } else D.pdrafts[k] = { ...c, _at: Date.now() };
+        persist(); }, 600); },
+      clear(k) { clearTimeout(tm[k]); if (D && D.pdrafts && D.pdrafts[k]) delete D.pdrafts[k]; },
+      take(k, id) { const d = PD.get(k); if (!d || d.id !== id) return null; const c = JSON.parse(JSON.stringify(d)); delete c._at; return c; },
+    }; })();
   const inlineForm = (host, fn) => { FORM_HOST = host; try { fn(); } finally { FORM_HOST = null; } };
 
   function pSection(X, sec) {
@@ -857,7 +903,8 @@
     } else if (sec === "lab") {
       const labBad = labMets.filter((c) => c.m.b && (c.st === "low" || c.st === "down")), labUp = labMets.filter((c) => c.m.b && c.st === "up");
       kpis = kp("측정", labs.length, "회", labs[0] ? `마지막 ${fmtD(labs[0].date)}` : "") + kp("어디서", labs[0] && labs[0].place ? esc(labs[0].place.split(" · ").pop()) : "—", "", labs[0] && labs[0].place ? esc(labs[0].place) : "") + kp("좋아짐", labUp.length, "개", "", "var(--gr)") + kp("나빠짐 · 평균 아래", labBad.length, "개", "", labBad.length ? "var(--rd)" : "");
-      left = (alS(labMets.map((c) => c.m.n)).length ? `<div class="panel"><div class="ph"><h3>자동 분석</h3></div><div class="pb">${alertsHtml(alS(labMets.map((c) => c.m.n)))}</div></div>` : "") + (labMets.length ? `<h4 class="dh">지난번 · 내 평균과 비교 <small>줄을 누르면 그래프</small></h4>${cmpTable(labMets)}<div id="mdet" style="margin-top:12px"></div>` + (labs.length ? `<h4 class="dh">측정한 동작 ${labs.length}</h4><div class="panel tbl"><table><tr><th>날짜</th><th>어디서</th><th>종류</th><th>방향</th><th class="r">반응</th><th class="r">밀기</th><th class="r">체공</th><th class="r">손 도달</th><th class="r">최고 속도</th></tr>${labs.map((r) => `<tr><td class="num">${fmtD(r.date)}</td><td>${esc(r.place || "—")}</td><td>${esc(r.type)}</td><td>${esc(r.side || "")}</td><td class="r num">${r.react != null ? Math.round(r.react * 1000) + "ms" : "—"}</td><td class="r num">${r.push != null ? Math.round(r.push * 1000) + "ms" : "—"}</td><td class="r num">${r.flight != null ? Math.round(r.flight * 1000) + "ms" : "—"}</td><td class="r num">${r.reach != null ? r.reach.toFixed(2) + "m" : "—"}</td><td class="r num">${r.peak != null ? r.peak.toFixed(1) : "—"}</td></tr>`).join("")}</table></div>` : "") : `<div class="empty"><b>측정 기록이 없어요</b></div>`);
+      const segR = labs.filter((r) => r.seg && r.seg.sum).slice(0, 12);
+      left = (segR.length ? `<div class="panel"><div class="ph"><h3>상황 구간 · AI 정리 <small>${segR.length}</small></h3></div><div class="pb segl">${segR.map((r) => `<div class="segr"><div class="h"><span class="pill"><i style="--c:${SEGC[r.type] || "var(--mu)"}"></i>${esc(r.type)}</span><b class="num">${fmtD(r.date)}</b><span class="sub">${esc(r.place || "")}${r.seg.a != null ? ` · 영상 ${Math.floor(r.seg.a / 60)}:${String(Math.floor(r.seg.a % 60)).padStart(2, "0")}` : ""}</span></div><p>${esc(r.seg.sum).replace(/\n/g, "<br>").replace(/(좋은 점 ·[^<]*)/g, '<span class="g">$1</span>').replace(/(고칠 점 ·[^<]*)/g, '<span class="r">$1</span>')}</p></div>`).join("")}</div></div>` : "") + (alS(labMets.map((c) => c.m.n)).length ? `<div class="panel"><div class="ph"><h3>자동 분석</h3></div><div class="pb">${alertsHtml(alS(labMets.map((c) => c.m.n)))}</div></div>` : "") + (labMets.length ? `<h4 class="dh">지난번 · 내 평균과 비교 <small>줄을 누르면 그래프</small></h4>${cmpTable(labMets)}<div id="mdet" style="margin-top:12px"></div>` + (labs.length ? `<h4 class="dh">측정한 동작 ${labs.length}</h4><div class="panel tbl"><table><tr><th>날짜</th><th>어디서</th><th>종류</th><th>방향</th><th class="r">반응</th><th class="r">밀기</th><th class="r">체공</th><th class="r">손 도달</th><th class="r">최고 속도</th></tr>${labs.map((r) => `<tr><td class="num">${fmtD(r.date)}</td><td>${esc(r.place || "—")}</td><td>${esc(r.type)}</td><td>${esc(r.side || "")}</td><td class="r num">${r.react != null ? Math.round(r.react * 1000) + "ms" : "—"}</td><td class="r num">${r.push != null ? Math.round(r.push * 1000) + "ms" : "—"}</td><td class="r num">${r.flight != null ? Math.round(r.flight * 1000) + "ms" : "—"}</td><td class="r num">${r.reach != null ? r.reach.toFixed(2) + "m" : "—"}</td><td class="r num">${r.peak != null ? r.peak.toFixed(1) : "—"}</td></tr>`).join("")}</table></div>` : "") : `<div class="empty"><b>측정 기록이 없어요</b></div>`);
       right = `<div class="iform"><header><h3>측정하기</h3></header><div class="db"><p class="sub" style="margin:0">영상을 찍거나 열어서 반응 · 밀기 · 체공 · 손 도달 · 최고 속도를 재요. 저장하면 여기 비교표에 바로 들어와요.</p>
         <label class="fld"><span>날짜</span><input class="inp mono" type="date" id="lbD" value="${today()}" /></label>
         <ol class="howto"><li>휴대폰 고정 · 키퍼가 화면의 1/3 이상</li><li>콘 2개를 2m 간격으로 (정확도 올라감)</li><li>슬로모션 240fps가 가장 좋아요</li></ol></div><footer><span class="sp"></span><button class="b pri" id="lbGo">${ic("lab")}${esc(p.n)} 측정 시작</button></footer></div>`;
@@ -1262,7 +1309,7 @@
     $$("[data-ev]").forEach((t) => t.addEventListener("input", () => { setMonthEval(t.dataset.ev, mm, { text: t.value }); save(); $("#msheet").innerHTML = monthSheet(mteam, mm); }));
   }
   // 날짜는 늘 한 모양: 2026. 12. 1 (화)
-  const coachName = () => (me ? (/코치$/.test(me.name) ? me.name : me.name + " 코치") : "");
+  const coachName = () => (me ? (/^[A-Za-z .]+$/.test(me.name) ? "COACH " + me.name : /코치$/.test(me.name) ? me.name : me.name + " 코치") : "");
   const kd = (s, wd) => { if (!s) return ""; const [y, m, d] = s.split("-").map(Number); return `${y}. ${m}. ${d}${wd ? ` (${WD[new Date(y, m - 1, d).getDay()]})` : ""}`; };
   const kym = (s) => { const [y, m] = s.split("-").map(Number); return `${y}년 ${m}월`; };
   function monthSheet(team, ym) {
@@ -1424,57 +1471,188 @@
   /* =========================================================
      영상 분석 메모: 어느 장면(시간) · 무엇 · 안 좋은 점 · 고칠 점
      ========================================================= */
+  const SEGC = { "세이빙": "#ff6a3d", "크로스 · 공중볼": "#3fd0e0", "1대1": "#b49cff", "슈팅 순간": "#ffd23f", "근거리 반응": "#ff9f43", "포지셔닝": "#6fdc8c", "빌드업 · 발": "#4ea1ff" };
   const VTAGS = ["실점", "선방", "1대1", "공중볼 · 크로스", "포지셔닝", "셋 · 스텝", "빌드업 · 발", "소통", "기타"];
-  const vnCard = (v) => { const p = PL(v.pid), bad = (v.scenes || []).filter((s) => s.bad); return `<div class="vnc" data-vn="${v.id}"><div class="h"><span class="pill"><i style="--c:${v.kind === "경기" ? "var(--or)" : "var(--acc)"}"></i>${esc(v.kind || "영상")}</span><b class="num">${fmtD(v.date)}</b><b>${esc(v.title || "")}</b><span style="flex:1"></span><span class="sub">${p ? esc(p.n) + " · " : ""}장면 ${(v.scenes || []).length} · 안 좋음 ${bad.length}</span></div>
+  const vnCard = (v) => { const p = PL(v.pid), bad = (v.scenes || []).filter((s) => s.bad); return `<div class="vnc" data-vn="${v.id}"><div class="h"><span class="pill"><i style="--c:${v.kind === "경기" ? "var(--or)" : "var(--acc)"}"></i>${esc(v.kind || "영상")}</span><b class="num">${fmtD(v.date)}</b><b>${esc(v.title || "")}</b><span style="flex:1"></span><span class="sub">${p ? esc(p.n) + " · " : ""}${v.tele ? `그림 ${(v.tele.items || []).length} · ` : ""}장면 ${(v.scenes || []).length} · 안 좋음 ${bad.length}</span></div>${v.thumb ? `<img class="vnth" src="${esc(v.thumb)}" alt="" loading="lazy" />` : ""}
     ${(v.scenes || []).slice(0, 3).map((s) => `<div class="scn ${s.bad ? "bad" : "ok"}"><b class="num">${esc(s.t || "--:--")}</b><span class="tg">${esc(s.tag || "")}</span><span>${esc(s.what || "")}${s.bad ? ` — <em>${esc(s.bad)}</em>` : ""}${s.fix ? ` → ${esc(s.fix)}` : ""}</span></div>`).join("")}${v.sum ? `<p class="sub" style="margin:8px 0 0">${esc(v.sum)}</p>` : ""}</div>`; };
-  let VN = null, vurl = "";
+  let VN = null, vurl = "", vfile = null;
   const tfmt = (s) => `${pad2(Math.floor(s / 60))}:${pad2(Math.floor(s % 60))}`;
   const tsec = (t) => { const m = String(t || "").match(/(\d+):(\d+)/); return m ? +m[1] * 60 + +m[2] : null; };
   V.video = (arg) => {
     if (arg && arg.startsWith("new")) { const pid = arg.split("/")[1] || ""; VN = { id: uid(), pid, date: today(), kind: "경기", title: "", matchId: "", scenes: [], sum: "" }; history.replaceState(null, "", "#video/" + VN.id); return vnEdit(); }
-    if (arg) { const v = (D.vnotes || []).find((x) => x.id === arg); if (v) { if (!VN || VN.id !== arg) VN = JSON.parse(JSON.stringify(v)); return vnEdit(); } if (VN && VN.id === arg) return vnEdit(); }
-    const list = (D.vnotes || []).slice().sort((a, b) => b.date.localeCompare(a.date));
-    main().innerHTML = hd("Video Analysis", "분석영상", "영상을 보며 장면마다 시간 · 무엇을 봤는지 · 안 좋은 점 · 고칠 점 · 선수 화면과 리포트에 같이 들어가요", `<a class="b pri" href="#video/new">${ic("plus")}영상 분석 쓰기</a>`) +
-      (list.length ? `<div class="vnl">${list.map(vnCard).join("")}</div>` : `<div class="empty"><b>아직 영상 분석이 없어요</b><span>[영상 분석 쓰기] → 영상 열기 → 장면에서 [지금 시간] → 안 좋은 점 · 고칠 점</span></div>`);
+    if (arg) {
+      const v = (D.vnotes || []).find((x) => x.id === arg), dr = PD.take("vn", arg);
+      if (!VN || VN.id !== arg) { if (dr) { VN = dr; setTimeout(() => toast(v ? "저장 안 한 고친 내용을 불러왔어요" : "쓰던 영상 분석을 불러왔어요"), 50); } else if (v) VN = JSON.parse(JSON.stringify(v)); else { location.hash = "#video"; return; } }
+      return vnEdit();
+    }
+    const list = (D.vnotes || []).slice().sort((a, b) => b.date.localeCompare(a.date)), dr = PD.get("vn"), drSaved = dr && (D.vnotes || []).find((x) => x.id === dr.id);
+    main().innerHTML = hd("Video Analysis", "분석영상", "영상을 보며 장면마다 시간 · 무엇을 봤는지 · 안 좋은 점 · 고칠 점 · 선수 화면과 리포트에 같이 들어가요", `<a class="b pri" href="#video/new">${ic("plus")}새 영상 분석</a>`) +
+      (dr ? `<a class="resume" href="#video/${dr.id}"><span class="k">이어 쓰기 · ${agoTxt(dr._at || Date.now())} 임시 저장</span><b>${esc(dr.title || "제목 없는 영상 분석")}</b><span class="sub">${drSaved ? "저장한 뒤 고친 내용이 있어요" : "아직 저장 안 함"} · 장면 ${(dr.scenes || []).length}</span><span class="sp"></span><button class="b ghost sm" id="drX">버리기</button></a>` : "") +
+      (list.length ? `<div class="vnl">${list.map(vnCard).join("")}</div>` : `<div class="empty"><b>아직 영상 분석이 없어요</b><span>[새 영상 분석] → 영상 열기 → 선수 표시 · 화살표 · 스포트라이트로 그리고 → 장면마다 안 좋은 점 · 고칠 점</span></div>`);
     $$("[data-vn]").forEach((c) => c.onclick = () => { location.hash = "#video/" + c.dataset.vn; });
+    const dx = $("#drX"); if (dx) dx.onclick = (e) => { e.preventDefault(); e.stopPropagation(); PD.clear("vn"); persist(); V.video(); };
   };
+  // 영상 분석 = 들어가면 바로 편집기(그림 · AI 추적 · 효과)가 이 화면 안에 · 아래는 장면별 안 좋은 점 · 고칠 점 · 총평
+  const stVid = () => { const fr = $("#stHost iframe"); try { const vs = [...fr.contentDocument.querySelectorAll("video")]; return vs.sort((a, b) => b.clientWidth - a.clientWidth)[0] || null; } catch { return null; } };
   function vnEdit() {
-    const v = VN, saved = (D.vnotes || []).some((x) => x.id === v.id), rows = v.pid ? gkRows(v.pid) : [];
-    main().innerHTML = `<div class="hd"><div><a href="#video" class="b ghost sm" style="margin-bottom:10px">${ic("back")}분석영상</a><p class="k">${saved ? "Edit" : "New"} Analysis</p><h1>${esc(v.title || "영상 분석")}</h1></div><div class="acts">${saved ? `<button class="b ghost danger" id="vDel">지우기</button>` : ""}<button class="b pri" id="vSave">저장</button></div></div>
-      <div class="vgrid"><div class="panel"><div class="pb">
-          <div class="vplayer">${vurl ? `<video id="vid" src="${vurl}" controls playsinline></video>` : `<label class="vopen">영상 열기 <span class="sub">이 컴퓨터에서 바로 재생 · 어디에도 올리지 않음</span><input type="file" accept="video/*" id="vIn" hidden /></label>`}</div>
-          ${vurl ? `<div class="acts" style="margin-top:8px"><button class="b sm" data-rate="0.5">0.5배</button><button class="b sm" data-rate="0.25">0.25배</button><button class="b sm" data-rate="1">1배</button><label class="b sm ghost">다른 영상<input type="file" accept="video/*" id="vIn" hidden /></label><span style="flex:1"></span><button class="b pri" id="vNow">${ic("plus")}지금 장면 추가</button></div>` : ""}
-        </div></div>
-        <div class="panel"><div class="pb" style="display:grid;gap:12px">
-          <div class="fld"><span>선수</span><div class="chips" id="vP">${D.players.map((p) => `<button data-p="${p.id}" class="${v.pid === p.id ? "on" : ""}">${avaHtml(p)}${esc(p.n)}</button>`).join("")}</div></div>
-          <div class="form2"><label class="fld"><span>날짜</span><input class="inp mono" type="date" data-v="date" value="${v.date}" /></label><div class="fld"><span>영상 종류</span><div class="seg" id="vK">${["경기", "훈련", "측정"].map((k) => `<button data-k="${k}" class="${v.kind === k ? "on" : ""}">${k}</button>`).join("")}</div></div>
-            <label class="fld" style="grid-column:1/-1"><span>제목</span><input class="inp" data-v="title" value="${esc(v.title)}" placeholder="예) vs 인천 현대제철 후반 · 크로스 상황" /></label>
-            ${v.kind === "경기" ? `<label class="fld" style="grid-column:1/-1"><span>어느 경기</span><select class="inp" data-v="matchId"><option value="">고르기</option>${rows.map((r) => `<option value="${r.m.id}" ${v.matchId === r.m.id ? "selected" : ""}>${fmtD(r.m.date)} vs ${esc(r.m.opp)} ${r.m.gf}:${r.m.ga}</option>`).join("")}</select></label>` : ""}</div>
-        </div></div></div>
-      <h2 class="sech">Scenes <b>분석한 장면 ${v.scenes.length}</b></h2>
+    const v = VN, host = $("#stHost");
+    if (host && host.dataset.id === v.id) return vnLow();
+    main().innerHTML = `<div class="vnhead"><a href="#video" class="b ghost sm">${ic("back")}분석영상</a><h1 id="vnTitle">${esc(v.title || "새 영상 분석")}</h1><span class="sp"></span><span class="sub" id="vnState"></span><span id="vnActs"></span></div>
+      <div class="sthost" id="stHost" data-id="${esc(v.id)}"><iframe src="studio.html?v=20261225h&inline=1#/analysis/${encodeURIComponent(v.id)}/edit" title="영상 분석 도구" allow="fullscreen; clipboard-write"></iframe></div>
+      <div id="vnLow"></div>`;
+    vnLow();
+  }
+  function vnLow() {
+    const v = VN, savedV = (D.vnotes || []).find((x) => x.id === v.id), saved = !!savedV, rows = v.pid ? gkRows(v.pid) : [];
+    PD.queue("vn", v, savedV);
+    const t = $("#vnTitle"); if (t) t.textContent = v.title || "새 영상 분석";
+    $("#vnState").textContent = v.tele ? `그림 ${(v.tele.items || []).length} · 추적 선수 ${(v.tele.trackers || []).length}${v.video && v.video.name ? " · " + v.video.name : ""}` : v.video && v.video.name ? v.video.name : "";
+    $("#vnActs").innerHTML = `${saved ? `<button class="b ghost danger sm" id="vDel">지우기</button>` : ""}<button class="b pri" id="vSave">저장</button>`;
+    $("#vnLow").innerHTML = `<div class="vninfo panel"><div class="pb">
+        <div class="fld"><span>선수</span><div class="chips" id="vP">${D.players.map((p) => `<button data-p="${p.id}" class="${v.pid === p.id ? "on" : ""}">${avaHtml(p)}${esc(p.n)}</button>`).join("")}</div></div>
+        <div class="form3"><label class="fld"><span>제목</span><input class="inp" data-v="title" value="${esc(v.title)}" placeholder="예) vs 인천 현대제철 후반 · 크로스 상황" /></label>
+          <label class="fld"><span>날짜</span><input class="inp mono" type="date" data-v="date" value="${v.date}" /></label>
+          <div class="fld"><span>영상 종류</span><div class="seg" id="vK">${["경기", "훈련", "측정"].map((k) => `<button data-k="${k}" class="${v.kind === k ? "on" : ""}">${k}</button>`).join("")}</div></div>
+          ${v.kind === "경기" ? `<label class="fld"><span>어느 경기</span><select class="inp" data-v="matchId"><option value="">고르기</option>${rows.map((r) => `<option value="${r.m.id}" ${v.matchId === r.m.id ? "selected" : ""}>${fmtD(r.m.date)} vs ${esc(r.m.opp)} ${r.m.gf}:${r.m.ga}</option>`).join("")}</select></label>` : ""}</div>
+      </div></div>
+      <div class="sech2"><h2 class="sech">Scenes <b>장면별 피드백 ${v.scenes.length}</b></h2><span class="sub">위 도구에서 그리고 저장하면 그린 시간이 장면으로 들어와요 · [보기]를 누르면 그 장면으로 가요</span><span class="sp"></span><button class="b pri sm" id="vNow">${ic("plus")}지금 장면 추가</button></div>
       <div class="scenes">${v.scenes.map((s, i) => `<div class="scrow ${s.bad ? "bad" : ""}">
-          <div class="t"><input class="inp mono" data-s="${i}" data-f="t" value="${esc(s.t || "")}" placeholder="12:40" />${vurl ? `<button class="b sm ghost" data-seek="${i}">보기</button>` : ""}</div>
+          <div class="t"><input class="inp mono" data-s="${i}" data-f="t" value="${esc(s.t || "")}" placeholder="12:40" ${s.tools ? `title="그림: ${esc(s.tools)}"` : ""} /><button class="b sm ghost" data-seek="${i}">보기</button></div>
           <select class="inp" data-s="${i}" data-f="tag">${VTAGS.map((t) => `<option ${s.tag === t ? "selected" : ""}>${t}</option>`).join("")}</select>
           <input class="inp" data-s="${i}" data-f="what" value="${esc(s.what || "")}" placeholder="어떤 장면 (예: 오른쪽 크로스 · 니어 쇄도)" />
           <input class="inp bad" data-s="${i}" data-f="bad" value="${esc(s.bad || "")}" placeholder="안 좋은 점 (비우면 좋은 장면)" />
           <input class="inp" data-s="${i}" data-f="fix" value="${esc(s.fix || "")}" placeholder="고칠 점 · 다음 훈련" />
-          <button class="b sm ghost" data-rm="${i}" aria-label="장면 빼기">${ic("x")}</button></div>`).join("") || `<div class="sub">${vurl ? "영상을 보다가 [지금 장면 추가]" : "영상을 열거나 [+ 장면]으로 시간을 직접 적어요"}</div>`}</div>
-      <button class="b sm" id="vAdd" style="margin-top:10px">${ic("plus")}장면</button>
+          <button class="b sm ghost" data-rm="${i}" aria-label="장면 빼기">${ic("x")}</button></div>`).join("") || `<div class="sub">영상을 보다가 [지금 장면 추가] · 또는 위 도구에서 그림을 그리고 저장</div>`}</div>
       <label class="fld" style="margin-top:16px"><span>총평 · 선수에게 줄 말</span><textarea class="inp" data-v="sum" rows="3">${esc(v.sum || "")}</textarea></label>`;
-    const vid = $("#vid");
-    const vin = $("#vIn"); if (vin) vin.onchange = (e) => { const f = e.target.files[0]; if (!f) return; if (vurl) URL.revokeObjectURL(vurl); vurl = URL.createObjectURL(f); if (!v.title) v.title = f.name.replace(/\.[^.]+$/, ""); vnEdit(); };
-    $$("[data-rate]").forEach((b) => b.onclick = () => { if (vid) vid.playbackRate = +b.dataset.rate; });
-    const now = $("#vNow"); if (now) now.onclick = () => { vid.pause(); v.scenes.push({ t: tfmt(vid.currentTime), tag: "기타", what: "", bad: "", fix: "" }); vnEdit(); const last = $$(".scrow").pop(); if (last) { last.scrollIntoView({ block: "center" }); $("[data-f=what]", last).focus(); } };
-    $$("[data-seek]").forEach((b) => b.onclick = () => { const s = tsec(v.scenes[+b.dataset.seek].t); if (vid && s != null) { vid.currentTime = s; vid.play(); } });
-    $$("#vP button").forEach((b) => b.onclick = () => { v.pid = b.dataset.p; vnEdit(); });
-    $$("#vK button").forEach((b) => b.onclick = () => { v.kind = b.dataset.k; vnEdit(); });
-    $$("[data-v]").forEach((i) => i.addEventListener("input", () => { v[i.dataset.v] = i.value; }));
-    $$("[data-v]").forEach((i) => i.addEventListener("change", () => { v[i.dataset.v] = i.value; }));
-    $$("[data-s]").forEach((i) => i.addEventListener("input", () => { v.scenes[+i.dataset.s][i.dataset.f] = i.value; if (i.dataset.f === "bad") i.closest(".scrow").classList.toggle("bad", !!i.value); }));
-    $$("[data-rm]").forEach((b) => b.onclick = () => { v.scenes.splice(+b.dataset.rm, 1); vnEdit(); });
-    $("#vAdd").onclick = () => { v.scenes.push({ t: vid ? tfmt(vid.currentTime) : "", tag: "기타", what: "", bad: "", fix: "" }); vnEdit(); };
-    $("#vSave").onclick = () => { if (!v.pid) return toast("선수를 골라 주세요"); D.vnotes ||= []; const i = D.vnotes.findIndex((x) => x.id === v.id); const c = JSON.parse(JSON.stringify(v)); if (i >= 0) D.vnotes[i] = c; else D.vnotes.push(c); save(); toast("영상 분석을 저장했어요 · 선수 화면에도 붙었어요"); vnEdit(); };
-    const del = $("#vDel"); if (del) armDel(del, () => { D.vnotes = D.vnotes.filter((x) => x.id !== v.id); VN = null; save(); location.hash = "#video"; });
+    const q = () => PD.queue("vn", v, (D.vnotes || []).find((x) => x.id === v.id));
+    $$("#vP button").forEach((b) => b.onclick = () => { v.pid = b.dataset.p; vnLow(); });
+    $$("#vK button").forEach((b) => b.onclick = () => { v.kind = b.dataset.k; vnLow(); });
+    $$("#vnLow [data-v]").forEach((i) => { const up = () => { v[i.dataset.v] = i.value; if (i.dataset.v === "title") $("#vnTitle").textContent = i.value || "새 영상 분석"; q(); }; i.addEventListener("input", up); i.addEventListener("change", up); });
+    $$("[data-s]").forEach((i) => { const up = () => { v.scenes[+i.dataset.s][i.dataset.f] = i.value; if (i.dataset.f === "bad") i.closest(".scrow").classList.toggle("bad", !!i.value); q(); }; i.addEventListener("input", up); i.addEventListener("change", up); });
+    $("#vNow").onclick = () => { const vd = stVid(); if (vd) vd.pause(); v.scenes.push({ t: tfmt(vd ? vd.currentTime : 0), tag: "기타", what: "", bad: "", fix: "" }); v.scenes.sort((a, b) => (tsec(a.t) ?? 0) - (tsec(b.t) ?? 0)); vnLow(); };
+    $$("[data-seek]").forEach((b) => b.onclick = () => { const sec = tsec(v.scenes[+b.dataset.seek].t), vd = stVid(); if (vd && sec != null) { vd.currentTime = sec; $("#stHost").scrollIntoView({ behavior: "smooth", block: "start" }); } else toast("위 도구에서 영상을 먼저 열어 주세요"); });
+    $$("[data-rm]").forEach((b) => b.onclick = () => { v.scenes.splice(+b.dataset.rm, 1); vnLow(); });
+    $("#vSave").onclick = () => { if (!v.pid) return toast("선수를 골라 주세요"); D.vnotes ||= []; const i = D.vnotes.findIndex((x) => x.id === v.id); const c = JSON.parse(JSON.stringify(v)); if (i >= 0) D.vnotes[i] = c; else D.vnotes.push(c); PD.clear("vn"); save(); toast("영상 분석을 저장했어요 · 선수 화면에도 붙었어요"); vnLow(); };
+    const del = $("#vDel"); if (del) armDel(del, () => { D.vnotes = D.vnotes.filter((x) => x.id !== v.id); VN = null; PD.clear("vn"); save(); location.hash = "#video"; });
+  }
+
+  /* ---------- 영상 편집기 (싸카매니저 영상룸 편집기를 그대로 · studio.html 을 큰 창으로) ----------
+     편집기는 Firestore 대신 KLStudioHost 로 읽고 저장 → 이 영상 분석(D.vnotes)의 tele · thumb 에 */
+  const vnById = (id) => (VN && VN.id === id ? VN : null) || (D.vnotes || []).find((x) => x.id === id) || null;
+  const idOfPath = (p) => String(p || "").split("/").pop();
+  window.KLStudioHost = {
+    me: () => (me ? { uid: me.id, name: coachName() } : null),
+    file: (id) => (VN && VN.id === id ? vfile : null),
+    setFile(id, f) {
+      if (!f) return; if (VN && VN.id === id) vfile = f;
+      const meta = { local: true, name: f.name, size: f.size, type: f.type };
+      [VN && VN.id === id ? VN : null, (D.vnotes || []).find((x) => x.id === id)].filter(Boolean).forEach((v) => { v.video = meta; if (!v.title) v.title = f.name.replace(/\.[^.]+$/, ""); });
+      if (VN && VN.id === id && $("#vnLow")) vnLow();
+    },
+    get(path) {
+      if (!/\/posts\//.test(path)) return null;
+      const v = vnById(idOfPath(path)); if (!v) return null;
+      return { type: "analysis", mode: "clip", title: v.title || "영상 분석", opponent: v.opp || "", date: v.date, tele: v.tele || undefined, thumb: v.thumb || "", shareUrl: v.shareUrl || "",
+        video: v.video || { local: true, name: (vfile && vfile.name) || "", size: vfile ? vfile.size : 0, type: vfile ? vfile.type : "video/mp4" }, authorUid: me.id, authorName: coachName(), createdAt: { toMillis: () => Date.now(), toDate: () => new Date() } };
+    },
+    list(path) { if (/members$/.test(path)) return D.players.map((p) => ({ id: p.id, name: p.n, number: p.no || "", role: "player", approved: true })); return []; },
+    add() { return { id: uid() }; },
+    update(path, data) {
+      const id = idOfPath(path);
+      if (VN && VN.id === id && !(D.vnotes || []).some((x) => x.id === id)) { D.vnotes ||= []; D.vnotes.push(JSON.parse(JSON.stringify(VN))); } // 그림을 저장하면 영상 분석도 같이 생김
+      const targets = [VN && VN.id === id ? VN : null, (D.vnotes || []).find((x) => x.id === id)].filter(Boolean);
+      if (!targets.length) return;
+      for (const v of targets) {
+        if (data.tele) v.tele = data.tele; if (data.thumb) v.thumb = data.thumb; if ("shareUrl" in data) v.shareUrl = data.shareUrl || ""; if (data.title) v.title = data.title;
+        if (data.tele) { // 그림 시간 → 장면 칸 (없는 시간만 더함, 내가 쓴 칸은 그대로)
+          const have = new Set((v.scenes || []).map((x) => x.t)); v.scenes ||= [];
+          ssScenes(data.tele).forEach((x) => { if (!have.has(x.t)) v.scenes.push(x); });
+          v.scenes.sort((a, b) => (tsec(a.t) ?? 0) - (tsec(b.t) ?? 0));
+        }
+      }
+      PD.clear("vn"); save(); toast("그림을 저장했어요 · 그린 시간은 아래 장면 칸에"); if (VN && VN.id === id && $("#vnLow")) vnLow();
+    },
+    del(path) { const id = idOfPath(path); D.vnotes = (D.vnotes || []).filter((x) => x.id !== id); if (VN && VN.id === id) VN = null; save(); this.close(true); },
+    close() { location.hash = "#video"; },
+  };
+  /* ---------- 싸카매니저 영상룸 → 영상 분석 (내 싸카매니저 계정으로 읽기만) ---------- */
+  const SSAKA = { apiKey: "AIzaSyCgfjnUtcy6iicv9rFaYuVzjlm0BOFWBxs", authDomain: "ssaka-manager.firebaseapp.com", projectId: "ssaka-manager" }, SSAKA_URL = "https://www.ssakamanager.co.kr";
+  const SS_TOOL = { track: "선수 표시", arrow: "화살표", link: "선수 연결", shape: "영역", measure: "거리", speed: "스프린트", xg: "xG", vision: "시야", move: "선수 옮기기", zoom: "돋보기", light: "스포트라이트", beam: "스포트라이트", spot: "스포트라이트", offside: "오프사이드", timer: "스톱워치", freeze: "멈춤", slow: "천천히", disc: "선수 표시" };
+  const ssTag = (t) => /실점|먹|골 ?허용/.test(t) ? "실점" : /선방|세이브|막/.test(t) ? "선방" : /1 ?대 ?1|일대일|1v1/i.test(t) ? "1대1" : /크로스|공중|하이볼|코너|헤더|펀칭/.test(t) ? "공중볼 · 크로스" : /위치|포지션|각도|각 좁|라인|뒷공간|스위퍼/.test(t) ? "포지셔닝" : /스텝|셋|준비|자세/.test(t) ? "셋 · 스텝" : /패스|빌드업|킥|발|롱볼|전개/.test(t) ? "빌드업 · 발" : /콜|소통|말|지시|외치/.test(t) ? "소통" : "기타";
+  async function ssApp() {
+    await fbAuth(); const nm = "ssaka-" + (me ? me.id : "x");
+    const app = firebase.apps.find((a) => a.name === nm) || firebase.initializeApp(SSAKA, nm);
+    await new Promise((r) => { const off = app.auth().onAuthStateChanged(() => { off(); r(); }); }); return app;
+  }
+  async function ssPosts(app) {
+    const u = app.auth().currentUser, fs = app.firestore(), pr = await fs.collection("users").doc(u.uid).get(), tid = pr.exists && pr.data().teamId;
+    if (!tid) { const e = new Error("팀이 없는 계정이에요"); e.code = "noteam"; throw e; }
+    const [tm, q] = await Promise.all([fs.collection("teams").doc(tid).get().catch(() => null), fs.collection("teams").doc(tid).collection("posts").where("type", "==", "analysis").orderBy("createdAt", "desc").limit(60).get()]);
+    return { team: { id: tid, name: tm && tm.exists ? tm.data().name || "" : "" }, posts: q.docs.map((d) => ({ id: d.id, ...d.data() })) };
+  }
+  // 그림을 시간으로 묶어 장면으로 (0.8초 안 = 한 장면) · 글자 그림은 '어떤 장면' 칸에
+  function ssScenes(tele) {
+    const all = [...((tele && tele.items) || [])].filter((x) => typeof x.t0 === "number" && isFinite(x.t0)).sort((a, b) => a.t0 - b.t0), g = [];
+    for (const it of all) { const last = g[g.length - 1]; if (last && it.t0 - last.t0 <= 0.8) last.items.push(it); else g.push({ t0: it.t0, items: [it] }); }
+    return g.map((sc) => {
+      const texts = sc.items.filter((x) => x.k === "text" && x.t).map((x) => String(x.t).replace(/\s+/g, " ").trim()), cnt = {};
+      sc.items.filter((x) => x.k !== "text" && x.k !== "freeze").forEach((x) => { const n = SS_TOOL[x.k] || x.k; cnt[n] = (cnt[n] || 0) + 1; });
+      const hold = Math.max(0, ...sc.items.map((x) => +x.hold || 0)), tools = [...Object.entries(cnt).map(([n, c]) => (c > 1 ? `${n} ${c}` : n)), ...(hold ? [`멈춤 ${hold}초`] : [])].join(" · "), txt = texts.join(" / ");
+      return { t: tfmt(sc.t0), tag: ssTag(txt), what: (txt || tools).slice(0, 200), bad: "", fix: "", tools, ss: +sc.t0.toFixed(2) };
+    });
+  }
+  function ssToVn(post, team, pid, old) {
+    const scenes = ssScenes(post.tele), prev = old ? old.scenes || [] : [];
+    // 다시 가져오기: 같은 시간 장면에 내가 쓴 안 좋은 점 · 고칠 점은 그대로
+    scenes.forEach((x) => { const o = prev.find((y) => y.t === x.t); if (o) { x.bad = o.bad || ""; x.fix = o.fix || ""; if (o.tag && o.tag !== "기타") x.tag = o.tag; if (o.what && o.what !== x.what && !o.tools) x.what = o.what; } });
+    const kept = prev.filter((y) => !y.tools && !scenes.some((x) => x.t === y.t));
+    return { ...(old || {}), id: old ? old.id : uid(), pid: pid || (old && old.pid) || "", date: (old && old.date) || post.date || today(), kind: (old && old.kind) || (post.mode === "match" ? "경기" : "훈련"), title: (old && old.title) || post.title || "싸카매니저 영상",
+      matchId: (old && old.matchId) || "", scenes: [...scenes, ...kept].sort((a, b) => (tsec(a.t) ?? 0) - (tsec(b.t) ?? 0)), sum: (old && old.sum) || "",
+      tele: post.tele ? JSON.parse(JSON.stringify(post.tele)) : (old && old.tele) || undefined, thumb: post.thumb || (old && old.thumb) || "", video: post.video && post.video.local ? { local: true, name: post.video.name || "", size: post.video.size || 0, type: post.video.type || "" } : (old && old.video) || undefined,
+      src: { app: "ssaka", id: post.id, team: team.id, teamName: team.name, at: Date.now(), items: ((post.tele && post.tele.items) || []).length, scenes: scenes.length, video: (post.video && post.video.name) || "", link: (post.video && post.video.link && post.video.link.url) || post.videoUrl || "", thumb: post.thumb || "", opp: post.opponent || "" } };
+  }
+  async function ssImport(reVn) {
+    let app = null, data = null, tab = "clip", pick = null, pid = reVn ? reVn.pid : "";
+    const close = drawer("싸카매니저 영상룸에서 가져오기", `<div id="ssB"><div class="sync-load"><i></i><b>싸카매니저 연결 중…</b></div></div>`, `<span class="sub" id="ssF"></span><span class="sp"></span><button class="b ghost" data-close>닫기</button>`, (d, c) => { $("[data-close]", $("footer", d)).onclick = c; });
+    const B = () => $("#ssB");
+    const loginView = (msg = "") => {
+      B().innerHTML = `<p class="sub" style="margin-top:0">싸카매니저 <b>코치 계정</b>으로 한 번 로그인하면, 영상룸에서 만든 선수 영상 분석(그림 · 글자 · 장면 시간)을 가져와요. 싸카매니저 기록은 <b>읽기만</b> 하고 바꾸지 않아요.</p>
+        <form id="ssL" class="ssl"><label class="fld"><span>싸카매니저 이메일</span><input class="inp" type="email" id="ssE" autocomplete="username" required /></label>
+        <label class="fld"><span>비밀번호</span><input class="inp" type="password" id="ssP" autocomplete="current-password" required /></label>
+        <button class="b pri" type="submit">로그인하고 영상 목록 보기</button><button class="b ghost" type="button" id="ssG">구글 계정으로</button>
+        <p class="login-msg" id="ssM">${esc(msg)}</p><p class="sub small">카카오로만 로그인하는 계정은 아직 여기서 연결이 안 돼요 · 이메일 계정이나 구글 계정으로 해 주세요</p></form>`;
+      $("#ssL").onsubmit = async (e) => { e.preventDefault(); $("#ssM").textContent = "로그인 중…"; try { await app.auth().signInWithEmailAndPassword($("#ssE").value.trim(), $("#ssP").value); await load(); } catch (er) { $("#ssM").textContent = fbErr(er); } };
+      $("#ssG").onclick = async () => { $("#ssM").textContent = "구글 창에서 로그인해 주세요…"; try { await app.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()); await load(); } catch (er) { $("#ssM").textContent = /unauthorized-domain/.test(er && er.code) ? "구글 로그인은 아직 이 사이트에서 막혀 있어요 · 이메일로 해 주세요" : /popup-closed|cancelled/.test(er && er.code) ? "" : fbErr(er); } };
+    };
+    const card = (p) => { const done = (D.vnotes || []).find((v) => v.src && v.src.id === p.id), n = ((p.tele && p.tele.items) || []).length;
+      return `<button class="ssrow ${pick && pick.id === p.id ? "on" : ""}" data-ss="${p.id}">${p.thumb ? `<img src="${esc(p.thumb)}" alt="" loading="lazy" />` : `<span class="noimg">영상</span>`}<span class="tx"><b>${esc(p.title || "제목 없음")}</b><span class="sub">${esc(p.date || "")}${p.opponent ? " · vs " + esc(p.opponent) : ""} · 그림 ${n} · 장면 ${ssScenes(p.tele).length}${p.authorName ? " · " + esc(p.authorName) : ""}</span></span>${done ? `<em>가져옴</em>` : ""}</button>`; };
+    const listView = () => {
+      const ps = data.posts.filter((p) => (tab === "match" ? p.mode === "match" : p.mode !== "match"));
+      const guess = (p) => { const names = [p.title || "", ...(((p.tele && p.tele.trackers) || []).map((t) => t.name || ""))].join(" "); const f = D.players.find((x) => x.n && names.includes(x.n)) || D.players.find((x) => x.n && x.n.length >= 2 && names.includes(x.n.slice(1))); return f ? f.id : ""; };
+      if (pick && !pid) pid = guess(pick);
+      B().innerHTML = `<div class="sshead"><span class="sub">${esc(app.auth().currentUser.email || "")} · ${esc(data.team.name || "내 팀")}</span><button class="b ghost sm" id="ssOut">다른 계정</button></div>
+        <div class="seg" id="ssT"><button data-t="clip" class="${tab === "clip" ? "on" : ""}">선수 영상 ${data.posts.filter((p) => p.mode !== "match").length}</button><button data-t="match" class="${tab === "match" ? "on" : ""}">경기 영상 ${data.posts.filter((p) => p.mode === "match").length}</button></div>
+        <div class="sslist">${ps.map(card).join("") || `<div class="sub">${tab === "match" ? "경기 영상" : "선수 영상"} 분석이 없어요</div>`}</div>
+        ${pick ? `<div class="sspick"><p class="k">가져올 선수</p><div class="chips" id="ssPl">${D.players.map((p) => `<button data-p="${p.id}" class="${pid === p.id ? "on" : ""}">${avaHtml(p)}${esc(p.n)}</button>`).join("")}</div>
+          <p class="sub">장면 ${ssScenes(pick.tele).length}개가 들어가요 · 글자 그림은 [어떤 장면] 칸으로 · 안 좋은 점 · 고칠 점은 가져온 뒤 적어요</p>
+          <button class="b pri" id="ssDo">${ic("export")}${esc(pick.title || "이 영상")} 가져오기</button></div>` : ""}`;
+      $("#ssOut").onclick = async () => { await app.auth().signOut(); data = null; pick = null; loginView(); };
+      $$("#ssT button").forEach((b) => b.onclick = () => { tab = b.dataset.t; pick = null; listView(); });
+      $$("[data-ss]").forEach((b) => b.onclick = () => { pick = data.posts.find((p) => p.id === b.dataset.ss); pid = reVn ? reVn.pid : ""; listView(); const sp = $(".sspick"); if (sp) sp.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
+      $$("#ssPl button").forEach((b) => b.onclick = () => { pid = b.dataset.p; listView(); });
+      const go = $("#ssDo"); if (go) go.onclick = () => {
+        if (!pid) return toast("선수를 골라 주세요");
+        const old = reVn || (D.vnotes || []).find((v) => v.src && v.src.id === pick.id) || null, vn = ssToVn(pick, data.team, pid, old && old.src && old.src.id === pick.id ? old : reVn ? { ...reVn, title: "" } : null);
+        D.vnotes ||= []; const i = D.vnotes.findIndex((x) => x.id === vn.id); if (i >= 0) D.vnotes[i] = vn; else D.vnotes.push(vn); PD.clear("vn"); save();
+        VN = JSON.parse(JSON.stringify(vn)); close(); toast(`가져왔어요 · 장면 ${vn.scenes.length}개 · 안 좋은 점 · 고칠 점을 적어 주세요`);
+        if (location.hash === "#video/" + vn.id) vnEdit(); else location.hash = "#video/" + vn.id;
+      };
+    };
+    const load = async () => { B().innerHTML = `<div class="sync-load"><i></i><b>영상룸 목록 불러오는 중…</b></div>`;
+      try { data = await ssPosts(app); if (reVn && reVn.src) { pick = data.posts.find((p) => p.id === reVn.src.id) || null; tab = pick && pick.mode === "match" ? "match" : "clip"; } listView(); }
+      catch (er) { console.warn(er); if (er && er.code === "noteam") loginView("이 계정엔 싸카매니저 팀이 없어요 · 코치 계정으로 로그인해 주세요"); else if (/permission/.test(er && er.code)) loginView("이 계정으로는 영상룸을 볼 수 없어요 (권한)"); else B().innerHTML = `<div class="empty"><b>불러오지 못했어요</b><span>${esc(er && er.message || er)}</span></div>`; } };
+    try { app = await ssApp(); } catch (er) { B().innerHTML = `<div class="empty"><b>싸카매니저에 연결하지 못했어요</b><span>인터넷 연결을 확인해 주세요</span></div>`; return; }
+    if (app.auth().currentUser) load(); else loginView();
   }
 
   /* =========================================================
@@ -1555,6 +1733,7 @@
   function drillsView() {
     const list = (D.drills || []).slice().sort((a, b) => (b.upd || 0) - (a.upd || 0));
     $("#jbody").innerHTML = `<div class="ptools"><div class="seg" id="dth"><button data-t="" class="${!jth ? "on" : ""}">전체</button>${THEMES.map((t) => `<button data-t="${t.k}" class="${jth === t.k ? "on" : ""}">${t.ko}</button>`).join("")}</div><span style="flex:1"></span>${dpick.length ? `<span class="sub">${dpick.length}개 고름</span><button class="b ghost sm" id="dClr">고르기 취소</button><button class="b pri" id="dLog">고른 훈련으로 일지 쓰기</button>` : `<span class="sub">카드의 [+]로 골라 일지를 바로 써요</span>`}<a class="b" href="#log/drill/new">${ic("plus")}새 훈련 (작전판)</a></div>
+      ${PD.get("dr") ? `<a class="resume" href="#log/drill/${PD.get("dr").id}"><span class="k">이어 만들기 · ${agoTxt(PD.get("dr")._at || Date.now())} 임시 저장</span><b>${esc(PD.get("dr").t || "제목 없는 훈련")}</b><span class="sub">${(D.drills || []).some((x) => x.id === PD.get("dr").id) ? "저장한 뒤 고친 내용이 있어요" : "아직 저장 안 함"}</span></a>` : ""}
       ${list.length ? `<div class="drills">${list.filter((d) => !jth || d.theme === jth).map(drCard).join("")}</div>` : `<div class="empty"><b>아직 만든 훈련이 없어요</b><span>[새 훈련]에서 작전판으로 그리고 순서를 적어 저장 → 일지 쓸 때 골라 넣어요</span></div>`}`;
     $$("#dth button").forEach((b) => b.onclick = () => { jth = b.dataset.t; drillsView(); });
     fillThumbs();
@@ -1582,8 +1761,9 @@
   }
   function drillEdit(id) {
     if (id === "new") { DR = { id: uid(), t: "", theme: jth || "G", m: 20, steps: [], warn: "", state: null, img: "" }; history.replaceState(null, "", "#log/drill/" + DR.id); }
-    else if (!DR || DR.id !== id) { const d = (D.drills || []).find((x) => x.id === id); if (!d) { location.hash = "#log/drills"; return; } DR = JSON.parse(JSON.stringify(d)); }
-    const d = DR, saved = (D.drills || []).some((x) => x.id === d.id);
+    else if (!DR || DR.id !== id) { const d = (D.drills || []).find((x) => x.id === id), dr = PD.take("dr", id); if (dr) { DR = dr; setTimeout(() => toast(d ? "저장 안 한 고친 내용을 불러왔어요" : "만들던 훈련을 불러왔어요"), 50); } else if (!d) { location.hash = "#log/drills"; return; } else DR = JSON.parse(JSON.stringify(d)); }
+    const d = DR, savedD = (D.drills || []).find((x) => x.id === d.id), saved = !!savedD, qd = () => PD.queue("dr", d, (D.drills || []).find((x) => x.id === d.id));
+    qd();
     main().innerHTML = `<div class="hd"><div><a href="#log/drills" class="b ghost sm" style="margin-bottom:10px">${ic("back")}훈련 만들기</a><p class="k">${saved ? "Edit Drill" : "New Drill"}</p><h1>${esc(d.t || "새 훈련")}</h1><p>작전판에 그리고 · 순서를 적고 · 저장하면 일지에서 골라 써요</p></div>
       <div class="acts">${saved ? `<button class="b ghost danger" id="drDel">지우기</button><button class="b" id="drCopy">복사본</button>` : ""}<button class="b pri" id="drSave">저장</button></div></div>
       <div class="panel" style="margin-bottom:14px"><div class="pb"><div class="pad-host" id="padHost"></div></div></div>
@@ -1593,12 +1773,12 @@
         <label class="fld"><span>시간 (분)</span><input class="inp mono" data-dk="m" value="${esc(d.m)}" /></label>
         <label class="fld" style="grid-column:1/-1"><span>순서 (한 줄에 하나)</span><textarea class="inp" data-dk="steps" rows="5">${esc((d.steps || []).join("\n"))}</textarea></label>
         <label class="fld" style="grid-column:1/-1"><span>주의 (빨간 글씨)</span><input class="inp" data-dk="warn" value="${esc(d.warn || "")}" /></label></div></div></div>`;
-    let tmr; mountPad($("#padHost"), d.state, () => { clearTimeout(tmr); tmr = setTimeout(() => { d.state = PAD.pad.getState(); d.img = ""; }, 300); });
-    $$("[data-dk]").forEach((i) => i.addEventListener("input", () => { const k = i.dataset.dk; d[k] = k === "steps" ? i.value.split("\n").map((x) => x.trim()).filter(Boolean) : k === "m" ? +i.value || 0 : i.value; }));
-    $$("#drTh button").forEach((b) => b.onclick = () => { d.theme = b.dataset.t; $$("#drTh button").forEach((x) => x.classList.toggle("on", x === b)); });
-    $("#drSave").onclick = async () => { if (PAD) { d.state = PAD.pad.getState(); d.img = await padThumb(); } if (!d.t) return toast("제목을 적어 주세요"); d.upd = Date.now(); D.drills ||= []; const i = D.drills.findIndex((x) => x.id === d.id), c = JSON.parse(JSON.stringify(d)); if (i >= 0) D.drills[i] = c; else D.drills.push(c); save(); toast("훈련을 저장했어요 · 일지에서 골라 쓸 수 있어요"); drillEdit(d.id); };
+    let tmr; mountPad($("#padHost"), d.state, () => { clearTimeout(tmr); tmr = setTimeout(() => { d.state = PAD.pad.getState(); d.img = ""; qd(); }, 300); });
+    $$("[data-dk]").forEach((i) => i.addEventListener("input", () => { const k = i.dataset.dk; d[k] = k === "steps" ? i.value.split("\n").map((x) => x.trim()).filter(Boolean) : k === "m" ? +i.value || 0 : i.value; qd(); }));
+    $$("#drTh button").forEach((b) => b.onclick = () => { d.theme = b.dataset.t; $$("#drTh button").forEach((x) => x.classList.toggle("on", x === b)); qd(); });
+    $("#drSave").onclick = async () => { if (PAD) { d.state = PAD.pad.getState(); d.img = await padThumb(); } if (!d.t) return toast("제목을 적어 주세요"); d.upd = Date.now(); D.drills ||= []; const i = D.drills.findIndex((x) => x.id === d.id), c = JSON.parse(JSON.stringify(d)); if (i >= 0) D.drills[i] = c; else D.drills.push(c); PD.clear("dr"); save(); toast("훈련을 저장했어요 · 일지에서 골라 쓸 수 있어요"); drillEdit(d.id); };
     const cp = $("#drCopy"); if (cp) cp.onclick = () => { DR = { ...JSON.parse(JSON.stringify(d)), id: uid(), t: d.t + " (복사)" }; history.replaceState(null, "", "#log/drill/" + DR.id); drillEdit(DR.id); };
-    const del = $("#drDel"); if (del) armDel(del, () => { D.drills = D.drills.filter((x) => x.id !== d.id); DR = null; save(); location.hash = "#log/drills"; });
+    const del = $("#drDel"); if (del) armDel(del, () => { D.drills = D.drills.filter((x) => x.id !== d.id); DR = null; PD.clear("dr"); save(); location.hash = "#log/drills"; });
   }
 
   /* ---------- 측정 (GK 모션 체크 · lab.js) ---------- */

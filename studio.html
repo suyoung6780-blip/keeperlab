@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex" />
+  <title>영상 편집기 — KEEPER LAB 코치룸</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="css/studio.css?v=20261225h" />
+  <style>
+    /* 코치룸 안 편집기: 싸카매니저 왼쪽 메뉴 없이 넓게 */
+    .shell, .shell.wide, .shell.focus { grid-template-columns: minmax(0, 1fr) !important; }
+    .main-col { padding: 14px 18px 40px !important; max-width: none !important; }
+    .kl-back { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; font-size: 13px; color: #b7bec7; background: none; border: 1px solid #2d333b; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+    .kl-back:hover { color: #fff; border-color: #59616b; }
+    html.inline .main-col { padding: 0 !important; }
+    html.inline .kl-back { display: none; }
+    .kl-pick { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+    .kl-drop { width: min(720px, 100%); display: grid; gap: 10px; justify-items: center; text-align: center; padding: 64px 24px; border: 2px dashed #3a414b; border-radius: 16px; cursor: pointer; background: #0f1114; }
+    .kl-drop:hover, .kl-drop.on { border-color: #ffd23f; background: #17150b; }
+    .kl-drop b { font-size: 26px; color: #fff; } .kl-drop span { color: #c9d0d8; font-size: 15px; } .kl-drop small { color: #7d8691; font-size: 12.5px; line-height: 1.6; max-width: 520px; }
+    html.inline body { background: #08090a; }
+  </style>
+</head>
+<body>
+  <div id="app"><div class="shell wide focus"><main class="main-col"><button class="kl-back" id="klBack">← 코치룸 영상 분석으로</button><div id="view"></div></main></div></div>
+  <div id="toast" role="status"></div>
+  <script type="module" src="js/studio/boot.js?v=20261225h"></script>
+</body>
+</html>
