@@ -38,10 +38,27 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
 .wrap{display:grid;gap:14px;margin-top:10px}
 @media (min-width:960px){.wrap{grid-template-columns:minmax(0,1fr) 380px;align-items:start}}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.pick label{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
-.pick label.main{background:var(--acc);border-color:var(--acc);color:#fff}
-.pick label b{font-size:16px;font-weight:700}
-.pick label small{font-size:12px;opacity:.8}
+.pick label,.pick button{font:inherit;color:inherit;display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.pick .main{background:var(--acc);border-color:var(--acc);color:#fff}
+.pick b{font-size:16px;font-weight:700}
+.pick small{font-size:12px;opacity:.8}
+/* 촬영 전 안내 */
+.cg{position:fixed;inset:0;z-index:2000;background:rgba(4,6,8,.82);display:grid;place-items:center;padding:16px;overflow:auto}
+.cg-card{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;display:grid;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.cg-card .k{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--acc)}
+.cg-card h2{margin:2px 0 0;font-size:19px}
+.cg-fig{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}
+.cg-fig svg{width:100%;height:auto;display:block;background:#0c1013;border:1px solid var(--line);border-radius:10px}
+.cg-list{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.cg-list li{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;font-size:14px;line-height:1.5}
+.cg-list li i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;font:700 13px/26px var(--mono);text-align:center}
+.cg-list li b{color:#fff}
+.cg-list li small{display:block;color:var(--sub);font-size:12px}
+.cg-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cg-acts label{display:flex;gap:6px;align-items:center;color:var(--sub);font-size:12.5px;margin-right:auto;cursor:pointer}
+.cg-acts button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 14px;font-size:14px;cursor:pointer}
+.cg-acts button.go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;padding:10px 18px}
+@media (max-width:520px){.cg-fig{grid-template-columns:1fr}}
 .pick input{position:absolute;width:1px;height:1px;opacity:0}
 .stage{position:relative;background:#000;border-radius:10px;overflow:hidden;border:1px solid var(--line);touch-action:none}
 .stage video{display:block;width:100%;max-height:62vh;object-fit:contain}
@@ -151,6 +168,8 @@ em.hid{color:var(--dim);font-family:var(--sans);font-weight:400;font-size:12px}
 .seekrow.main{padding-top:6px;border-top:1px solid var(--line)}
 .seekrow button.acc{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 .seekrow button.sm2{padding:6px 9px;font-size:12px;color:var(--sub)}
+.seekrow button.pick{color:var(--com);border-color:#1f4b52}
+.seekrow button.pick.on{background:var(--com);color:#06191c;border-color:var(--com);font-weight:700}
 .seekrow button.go{border-color:var(--acc);color:#fff;background:var(--acc);font-weight:600}
 .seekrow button:disabled{opacity:.35}
 .seekrow input{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 8px;width:86px;font-family:var(--mono);font-size:13px}
@@ -196,7 +215,7 @@ em.hid{color:var(--dim);font-family:var(--sans);font-weight:400;font-size:12px}
 <div class="wrap">
   <section style="display:grid;gap:8px;min-width:0">
     <div class="pick">
-      <label class="main" for="cam"><b>촬영</b><small>카메라로 바로 찍기</small><input id="cam" type="file" accept="video/*" capture="environment"></label>
+      <button type="button" class="main" id="bCam"><b>촬영</b><small>슬로모션으로 찍기</small></button><input id="cam" type="file" accept="video/*" capture="environment" hidden>
       <label for="lib"><b>앨범</b><small>찍어 둔 영상 열기</small><input id="lib" type="file" accept="video/*"></label>
     </div>
     <div class="stage" id="stage">
@@ -226,6 +245,7 @@ em.hid{color:var(--dim);font-family:var(--sans);font-weight:400;font-size:12px}
         <button id="bShot" class="acc" disabled>슈팅 순간</button>
         <span class="sep"></span>
         <button id="bTake" class="sm2" disabled title="자동 판단이 틀릴 때 · 이 프레임을 도약으로">도약 고정</button><button id="bLand" class="sm2" disabled title="자동 판단이 틀릴 때 · 이 프레임을 착지로">착지 고정</button>
+        <button id="bPick" class="sm2 pick" disabled>키퍼 다시 잡기</button>
         <button id="bCone" class="sm2" disabled>콘 보정</button>
         <button id="bRec" class="sm2" disabled hidden>분석 영상 저장</button>
         <button id="bAll" hidden>분석</button>
@@ -305,6 +325,44 @@ em.hid{color:var(--dim);font-family:var(--sans);font-weight:400;font-size:12px}
   </aside>
 </div>
 
+<div class="cg" id="camGuide" hidden role="dialog" aria-label="촬영 안내">
+  <div class="cg-card">
+    <div><span class="k">BEFORE YOU SHOOT · 찍기 전에</span><h2>이렇게 찍으면 숫자가 정확해요</h2></div>
+    <div class="cg-fig">
+      <svg viewBox="0 0 300 200" aria-label="위에서 본 촬영 자리">
+        <text x="12" y="20" fill="#7f8a98" font-size="11" font-family="monospace">위에서 본 모습</text>
+        <rect x="80" y="34" width="140" height="10" fill="none" stroke="#e8ecf1" stroke-width="2"/>
+        <text x="150" y="30" fill="#7f8a98" font-size="10" text-anchor="middle">골대</text>
+        <line x1="40" y1="70" x2="260" y2="70" stroke="#3fd0e0" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <path d="M96 78 l7 -14 l7 14 z" fill="#ff9f43"/><path d="M190 78 l7 -14 l7 14 z" fill="#ff9f43"/>
+        <line x1="103" y1="86" x2="197" y2="86" stroke="#ff9f43" stroke-width="1.2"/><text x="150" y="98" fill="#ff9f43" font-size="11" text-anchor="middle">콘 2m</text>
+        <circle cx="150" cy="70" r="9" fill="#ff6a3d"/><text x="150" y="58" fill="#ff6a3d" font-size="10" text-anchor="middle">키퍼</text>
+        <path d="M128 70 h-28 m6 -5 l-6 5 l6 5 M172 70 h28 m-6 -5 l6 5 l-6 5" stroke="#ff6a3d" stroke-width="1.6" fill="none"/>
+        <rect x="138" y="160" width="24" height="34" rx="4" fill="#151920" stroke="#e8ecf1" stroke-width="2"/>
+        <line x1="150" y1="156" x2="150" y2="106" stroke="#e8ecf1" stroke-width="1.5" stroke-dasharray="3 4"/>
+        <text x="172" y="176" fill="#e8ecf1" font-size="10">휴대폰 고정</text><text x="172" y="189" fill="#7f8a98" font-size="9.5">다이빙 방향과 직각</text>
+      </svg>
+      <svg viewBox="0 0 160 200" aria-label="휴대폰 화면 속 키퍼 크기">
+        <rect x="20" y="8" width="120" height="184" rx="14" fill="#151920" stroke="#e8ecf1" stroke-width="2"/>
+        <rect x="28" y="22" width="104" height="156" rx="4" fill="#123018"/>
+        <line x1="28" y1="150" x2="132" y2="150" stroke="#e8ecf1" stroke-width="1" opacity=".5"/>
+        <circle cx="80" cy="92" r="6" fill="#ff6a3d"/><path d="M80 98 v26 m0 0 l-9 24 m9 -24 l9 24 M80 104 l-12 10 m12 -10 l12 10" stroke="#ff6a3d" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <line x1="120" y1="86" x2="120" y2="148" stroke="#3fd0e0" stroke-width="1.5"/><path d="M116 90 l4 -4 l4 4 M116 144 l4 4 l4 -4" stroke="#3fd0e0" fill="none"/>
+        <text x="122" y="40" fill="#3fd0e0" font-size="10" text-anchor="end">키퍼 키</text><text x="122" y="52" fill="#3fd0e0" font-size="10" text-anchor="end">화면 1/3 이상</text>
+        <path d="M56 152 l4 -7 l4 7 z M96 152 l4 -7 l4 7 z" fill="#ff9f43"/>
+      </svg>
+    </div>
+    <ol class="cg-list">
+      <li><i>1</i><div><b>슬로모션</b>으로 찍기<small>카메라 앱에서 '슬로모션' (240fps · 안 되면 120fps) — 반응 시간이 0.004초 단위로 정확해져요</small></div></li>
+      <li><i>2</i><div>휴대폰을 <b>고정</b> · 다이빙 방향과 <b>직각</b>(정면)<small>삼각대나 가방 위에 · 찍는 동안 움직이지 않게</small></div></li>
+      <li><i>3</i><div>키퍼 키가 화면의 <b>1/3 이상</b> · 머리부터 발까지 다 보이게<small>작게 찍혀도 열면 AI가 키퍼 주변을 확대해 맞춰요</small></div></li>
+      <li><i>4</i><div>키퍼가 서는 선 위에 <b>콘 2개를 2m 간격</b>으로<small>찍은 뒤 [콘 보정]을 하면 거리 · 속도가 정확해져요</small></div></li>
+      <li><i>5</i><div>공이 발을 떠나는 순간이 보이게<small>슈팅하는 사람도 화면 안에 · 그래야 [슈팅 순간]을 찍을 수 있어요</small></div></li>
+    </ol>
+    <div class="cg-acts"><label><input type="checkbox" id="cgSkip"> 다음부터 안 보기</label><button type="button" id="cgClose">닫기</button><button type="button" class="go" id="cgGo">카메라 열기</button></div>
+  </div>
+</div>
+
 <section class="stats" id="stats">
   <div class="shead">
     <h2>SESSION<span>기록과 평균</span></h2>
@@ -352,7 +410,7 @@ const cc = document.createElement('canvas'), cctx = cc.getContext('2d');
     const mk = delegate => PoseLandmarker.createFromOptions(vision, {baseOptions: {modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task', delegate}, runningMode: 'VIDEO', numPoses: 3, minPoseDetectionConfidence: .4, minTrackingConfidence: .4});
     try { pose = await mk('GPU'); } catch { pose = await mk('CPU'); }
     status(vid.src ? '준비됨' : '준비됨 · 촬영하거나 앨범에서 영상을 여세요');
-    if (vid.videoWidth) detectNow();
+    if (vid.videoWidth) autoFit();
   } catch (e) { status('AI를 불러오지 못했어요: ' + (e && e.message || e)); }
 })();
 
@@ -363,6 +421,13 @@ let dl = null;
 
 // ---------- 영상 열기 ----------
 for (const id of ['cam', 'lib']) $(id).onchange = e => { const f = e.target.files[0]; if (f) load(f); e.target.value = ''; };
+// 촬영: 먼저 안내 한 장 → [카메라 열기] 로 휴대폰 기본 카메라 (슬로모션 쓰려고 기본 카메라 그대로)
+const CG_K = 'kl_lab_camguide_off';
+const cgOff = () => { try { return localStorage.getItem(CG_K) === '1'; } catch { return false; } };
+$('bCam').onclick = () => { if (cgOff()) { $('cam').click(); return; } $('cgSkip').checked = false; $('camGuide').hidden = false; };
+$('cgClose').onclick = () => { $('camGuide').hidden = true; };
+$('camGuide').addEventListener('click', e => { if (e.target === $('camGuide')) $('camGuide').hidden = true; });
+$('cgGo').onclick = () => { try { if ($('cgSkip').checked) localStorage.setItem(CG_K, '1'); } catch { /* */ } $('camGuide').hidden = true; $('cam').click(); };
 function load(f) {
   frames.clear(); shotT = moveT = null; target = null; crop = null; dts = []; lastMT = null; lastSeen = null; takeOv = landOv = null; calib = null; coneMode = 0; coneA = null; $('bCone').textContent = '콘 보정';
   if (vid.src) URL.revokeObjectURL(vid.src);
@@ -372,9 +437,42 @@ function load(f) {
   status('영상 여는 중…');
   vid.onloadeddata = () => {
     for (const b of SR.querySelectorAll('.seek button')) b.disabled = b.id === 'bSegB';
-    status(pose ? '키퍼를 탭(멀면 드래그) → 공이 떠나는 프레임에서 [슈팅 순간]' : 'AI 준비되면 바로 분석돼요');
-    resize(); detectNow();
+    resize();
+    if (pose) setTimeout(() => autoFit(), 120); else { status('AI 준비되면 키퍼를 자동으로 찾아 맞춰요'); detectNow(); }
   };
+}
+
+// ---------- 키퍼 자동 맞춤: 화면 전체에서 사람을 찾고 → 키퍼(가장 크고 가운데 가까운 사람, 또는 누른 사람)를 골라 → 작으면 주변을 확대 ----------
+let pickMode = false;
+function autoFit(pt = null) {
+  if (!pose || !vid.videoWidth) return false;
+  const W = vid.videoWidth, H = vid.videoHeight, ts = Math.max(tsLast + 1, performance.now()); tsLast = ts;
+  let res; try { res = pose.detectForVideo(vid, ts); } catch { return false; }
+  const list = (res.landmarks || []).map(l => l.map(p => ({x: p.x * W, y: p.y * H, v: p.visibility ?? 1})));
+  const box = l => { const ps = l.filter(p => p.v > .3); const xs = (ps.length ? ps : l).map(p => p.x), ys = (ps.length ? ps : l).map(p => p.y); return {x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys)}; };
+  const hipOf = l => ({x: (l[23].x + l[24].x) / 2, y: (l[23].y + l[24].y) / 2});
+  let best = null;
+  if (pt) {  // 누른 곳: 그 사람의 몸 네모 안이거나 가장 가까운 사람
+    const inside = list.filter(l => { const b = box(l), m = (b.y1 - b.y0) * .15; return pt.x >= b.x0 - m && pt.x <= b.x1 + m && pt.y >= b.y0 - m && pt.y <= b.y1 + m; });
+    const pool = inside.length ? inside : list;
+    best = pool.length ? pool.reduce((a, b) => (Math.hypot(hipOf(a).x - pt.x, hipOf(a).y - pt.y) <= Math.hypot(hipOf(b).x - pt.x, hipOf(b).y - pt.y) ? a : b)) : null;
+    if (best && !inside.length && Math.hypot(hipOf(best).x - pt.x, hipOf(best).y - pt.y) > H * .25) best = null;
+  } else if (list.length) {
+    const score = l => { const b = box(l); return (b.x1 - b.x0) * (b.y1 - b.y0) * (1 - .6 * Math.abs((b.x0 + b.x1) / 2 - W / 2) / W); };
+    best = list.reduce((a, b) => score(a) >= score(b) ? a : b);
+  }
+  if (!best) {
+    if (pt) { target = {x: pt.x, y: pt.y}; lastSeen = null; frames.clear(); const sz = Math.min(W, H) * .45; crop = {w: sz, h: sz, x: Math.max(0, Math.min(W - sz, pt.x - sz / 2)), y: Math.max(0, Math.min(H - sz, pt.y - sz / 2))}; zoomView = true; detectNow(); status('누른 곳 주변을 확대했어요 · 키퍼가 안 잡히면 키퍼 둘레를 끌어서 네모로'); return true; }
+    status('키퍼를 자동으로 못 찾았어요 · 화면에서 키퍼를 누르거나, 멀면 키퍼 둘레를 끌어서 네모로'); detectNow(); return false;
+  }
+  const b = box(best), bh = b.y1 - b.y0, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+  target = hipOf(best); lastSeen = null; frames.clear(); pickMode = false; $('bPick').classList.remove('on'); zoomView = true;
+  const pct = Math.round(bh / H * 100);
+  if (bh < H * .45) { const sz = Math.min(Math.max(bh * 2.4, Math.min(W, H) * .25), Math.min(W, H)); crop = {w: sz, h: sz, x: Math.max(0, Math.min(W - sz, cx - sz / 2)), y: Math.max(0, Math.min(H - sz, cy - sz / 2))}; }
+  else crop = null;
+  detectNow();
+  status(`${pt ? '이 선수를 키퍼로 잡았어요' : 'AI가 키퍼를 찾아 맞췄어요'} · 키퍼 키 화면의 ${pct}%${crop ? ' → 주변을 확대해서 봐요' : ''}${pct < 20 ? ' (작아요 · 다음엔 더 가까이서 찍으면 정확해요)' : ''} · 아니면 [키퍼 다시 잡기]`);
+  return true;
 }
 
 // ---------- 좌표 ----------
@@ -924,6 +1022,11 @@ $('bAll').onclick = async () => {
 $('height').oninput = () => { analyse(); render(); };
 $('coneM').oninput = () => { analyse(); render(); };
 $('showC').onchange = () => { analyse(); render(); };
+$('bPick').onclick = () => {
+  if (pickMode) { pickMode = false; $('bPick').classList.remove('on'); status('키퍼 다시 잡기 취소'); return; }
+  vid.pause(); $('bPlay').textContent = '재생'; crop = null; zoomView = true; pickMode = true; $('bPick').classList.add('on'); render();
+  status('화면에서 키퍼를 누르세요 · 멀어서 안 잡히면 키퍼 둘레를 끌어서 네모로');
+};
 $('bCone').onclick = () => {
   if (coneMode) { coneMode = 0; coneA = null; zoomView = true; status('콘 보정 취소'); render(); return; }
   if (calib) { calib = null; status('콘 보정을 지웠어요 · 다시 하려면 한 번 더 누르세요'); $('bCone').textContent = '콘 보정'; analyse(); render(); return; }
@@ -1219,13 +1322,14 @@ ov.addEventListener('pointerup', () => {
   if (Math.hypot(b.x - a.x, b.y - a.y) * s < 14) {
     const now = Date.now();
     if (now - lastTap < 320) { crop = null; frames.clear(); status('확대 풀기'); }
-    else { target = {x: a.x, y: a.y}; lastSeen = null; frames.clear(); status('키퍼 선택 · [슈팅 순간] → [분석]'); }
+    else if (pickMode || !crop) { autoFit({x: a.x, y: a.y}); }
+    else { target = {x: a.x, y: a.y}; lastSeen = null; frames.clear(); status('키퍼 선택 · 공이 떠나는 프레임에서 [슈팅 순간]'); }
     lastTap = now;
   } else {
     const sz = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y), Math.min(W, H) * .2), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
     crop = {w: Math.min(sz, W), h: Math.min(sz, H)};
     crop.x = Math.max(0, Math.min(W - crop.w, cx - crop.w / 2)); crop.y = Math.max(0, Math.min(H - crop.h, cy - crop.h / 2));
-    target = {x: cx, y: cy}; lastSeen = null; frames.clear(); status('확대 영역 지정 · 키퍼를 따라가요');
+    target = {x: cx, y: cy}; lastSeen = null; frames.clear(); pickMode = false; $('bPick').classList.remove('on'); status('이 네모 안의 키퍼를 따라가요 · 공이 떠나는 프레임에서 [슈팅 순간]');
   }
   detectNow();
 });
