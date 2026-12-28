@@ -14,7 +14,7 @@
   const DEMO = new URLSearchParams(location.search).has("demo");
   const PER = 20;
   const KINDS = [
-    ["board", "작전판", "택티컬 패드에서 그린 그림"],
+    ["board", "택티컬", "택티컬 패드에서 그린 그림"],
     ["plan", "훈련 계획", "세션 순서 · 시간 · 코칭 포인트"],
     ["match", "경기 분석", "GK 경기 기록 (선수 이름 없이)"],
     ["growth", "측정 기록", "측정값 (선수 이름 없이)"],
@@ -60,6 +60,7 @@
         if (after) a = a.filter((p) => p.no < after);
         return a.slice(0, PER);
       },
+      async recent() { return Object.values(read().posts).filter(shown).sort((x, y) => y.no - x.no).slice(0, 120); },
       async get(no) { const p = read().posts[idOf(no)]; return p && shown(p) ? p : null; },
       async create(post, pin) { const d = read(), no = d.n + 1; d.n = no; d.posts[idOf(no)] = { ...post, no, createdAt: Date.now(), reports: 0 }; d.keys[idOf(no)] = await keyOf(no, pin); write(d); return no; },
       async update(no, pin, patch) { const d = read(); await check(d, no, pin); if (Object.keys(patch).length) Object.assign(d.posts[idOf(no)], patch, { editedAt: Date.now() }); write(d); },
@@ -89,6 +90,7 @@
         }
         return out.slice(0, PER);
       },
+      async recent() { await boot(); return (await col().orderBy("no", "desc").limit(120).get()).docs.map((d) => d.data()).filter(shown); }, // 전체 화면: 한 번만 읽음
       async get(no) { await boot(); const d = await col().doc(idOf(no)).get(); const p = d.exists && d.data(); return p && shown(p) ? p : null; },
       async create(post, pin) {
         await boot(); const uid = fb.auth.currentUser.uid, meta = fb.db.doc("shareMeta/counter");
@@ -115,7 +117,9 @@
     img.onerror = () => { URL.revokeObjectURL(url); no(new Error("사진을 읽지 못했어요")); }; img.src = url;
   });
 
-  /* ---------- 화면 ---------- */
+  /* ---------- 화면: 종류마다 따로 목록 (택티컬 패드 밑 보드 목록처럼) ---------- */
+  const SEC = { board: ["TACTICAL", "택티컬"], plan: ["TRAINING PLAN", "훈련 계획"], match: ["MATCH", "경기 분석"], growth: ["TEST", "측정 기록"], free: ["FREE", "자유 글"] };
+  const SHOW = 4; // 전체 화면에서 종류마다 보이는 개수
   let tab = "", posts = [], more = false, busy = false;
   root.innerHTML = `
     ${DEMO ? '<p class="sh-demo">미리보기 — 이 브라우저에만 저장돼요 (실제 서버에 안 올라감)</p>' : ""}
@@ -123,33 +127,42 @@
       <div class="chips" id="shTabs"></div>
       <form class="sh-find" id="shFind"><span>#</span><input id="shNo" inputmode="numeric" maxlength="6" placeholder="번호로 찾기" aria-label="글 번호로 찾기" /><button class="btn btn-ghost btn-sm">열기</button></form>
     </div>
-    <div class="sh-feed" id="shFeed"></div>
+    <div id="shFeed"></div>
     <div class="sh-more"><button class="btn btn-ghost btn-sm" id="shMore" hidden>더 보기</button></div>`;
   const drawTabs = () => {
     const n = mine.all().length;
-    $("#shTabs").innerHTML = [["", "전체"], ...KINDS.map((k) => [k[0], k[1]]), ["mine", `내 글${n ? " " + n : ""}`]].map(([k, l]) => `<button type="button" class="chip ${tab === k ? "is-active" : ""}" data-tab="${k}">${l}</button>`).join("");
+    $("#shTabs").innerHTML = [["", "전체"], ...KINDS.map((k) => [k[0], SEC[k[0]][1]]), ["mine", `내 글${n ? " " + n : ""}`]].map(([k, l]) => `<button type="button" class="chip ${tab === k ? "is-active" : ""}" data-tab="${k}">${l}</button>`).join("");
   };
-  $("#shTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (!b) return; tab = b.dataset.tab; load(); });
+  const setTab = (k) => { tab = k; load(); window.scrollTo({ top: root.getBoundingClientRect().top + scrollY - 120, behavior: "smooth" }); };
+  $("#shTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) setTab(b.dataset.tab); });
   $("#shFind").addEventListener("submit", (e) => { e.preventDefault(); const n = parseInt($("#shNo").value.replace(/\D/g, ""), 10); if (n) { $("#shNo").value = ""; openPost(n); } });
   $("#shMore").addEventListener("click", () => load(true));
-  document.getElementById("shareWrite").addEventListener("click", () => compose());
+  document.getElementById("shareWrite").addEventListener("click", () => compose(null, "", tab && tab !== "mine" ? { kind: tab } : null));
+  const addBtn = (k) => (k === "board" ? `<a class="btn btn-ghost btn-sm" href="#/tactics">택티컬에서 그리기</a>` : `<button type="button" class="btn btn-ghost btn-sm" data-add="${k}">+ 올리기</button>`);
+  const secHead = (k, n, all) => `<div class="boards-head sh-head"><h3><span class="sh-en">${SEC[k][0]}</span>${SEC[k][1]}<em>${n}</em></h3><div class="sh-hacts">${addBtn(k)}${all ? `<button type="button" class="btn btn-ghost btn-sm" data-all="${k}">전체 보기 →</button>` : ""}</div></div>`;
+  const emptyOf = (k) => `<div class="empty sh-gempty">${k === "board" ? "택티컬 패드에서 그린 뒤 [저장 &amp; 공유] → [공유 게시판에 올리기]" : "아직 올라온 글이 없어요"}</div>`;
 
   async function load(append = false) {
     if (busy) return; busy = true; drawTabs();
     const feed = $("#shFeed");
     if (!append) { posts = []; feed.innerHTML = `<div class="sh-empty">불러오는 중…</div>`; }
     try {
-      if (tab === "mine") {
+      if (tab === "") {
+        // 전체: 최근 글을 한 번에 읽어 종류별 칸에 나눠 담음
+        posts = await DB.recent(); more = false;
+        feed.innerHTML = KINDS.map(([k]) => { const a = posts.filter((p) => p.kind === k); return `<section class="sh-sec">${secHead(k, a.length, a.length > SHOW)}<div class="board-grid sh-grid">${a.slice(0, SHOW).map(gcard).join("") || emptyOf(k)}</div></section>`; }).join("");
+      } else if (tab === "mine") {
         const ids = mine.all(); const got = (await Promise.all(ids.map((x) => DB.get(x.no).catch(() => null)))).filter(Boolean);
         ids.filter((x) => !got.some((p) => p.no === x.no)).forEach((x) => mine.drop(x.no)); // 내려진 글은 목록에서 빼요
         posts = got; more = false; drawTabs();
+        feed.innerHTML = mineTools() + (posts.length ? `<div class="board-grid sh-grid">${posts.map(gcard).join("")}</div>` : `<div class="sh-empty"><b>이 기기에서 올린 글이 없어요</b><span>다른 기기에서 올린 글은 위에서 번호 + 비밀번호로 고치거나 내릴 수 있어요</span></div>`);
+        bindMine();
       } else {
         const a = await DB.list({ kind: tab, after: append && posts.length ? posts[posts.length - 1].no : 0 });
         posts = append ? posts.concat(a) : a; more = a.length === PER;
+        feed.innerHTML = `<section class="sh-sec">${secHead(tab, posts.length + (more ? "+" : ""), false)}<div class="board-grid sh-grid">${posts.map(gcard).join("") || emptyOf(tab)}</div></section>`;
       }
-      feed.innerHTML = (tab === "mine" ? mineTools() : "") + (posts.map(card).join("") || `<div class="sh-empty"><b>${tab === "mine" ? "이 기기에서 올린 글이 없어요" : "아직 글이 없어요"}</b><span>${tab === "mine" ? "다른 기기에서 올린 글은 위에서 번호 + 비밀번호로 고치거나 내릴 수 있어요" : "[+ 공유하기]로 첫 글을 올려 보세요 · 택티컬 패드에서 그린 작전판도 바로 올릴 수 있어요"}</span></div>`);
       $("#shMore").hidden = !more;
-      bindMine();
     } catch (e) { console.error(e); feed.innerHTML = `<div class="sh-empty"><b>글을 불러오지 못했어요</b><span>${esc(errMsg(e))}</span></div>`; }
     busy = false;
   }
@@ -169,37 +182,28 @@
   // 실제 서버에서는 고치기 화면을 열기 전에 비밀번호를 먼저 확인 (손대지 않는 확인용 쓰기)
   async function pinOk(no, pin) { if (isAdmin()) return true; try { await DB.update(no, pin, {}); mine.put(no, pin); return true; } catch (e) { toast(errMsg(e)); return false; } }
 
-  /* ---------- 카드 (밴드 게시물) ---------- */
-  function summary(p) {
-    const d = p.data || {};
-    if (p.kind === "plan") return `<div class="sh-sum">${d.date ? `<span>${esc(d.date)}</span>` : ""}${d.goal ? `<span>목표 · ${esc(d.goal)}</span>` : ""}<span>${(d.blocks || []).length}개 훈련 · ${(d.blocks || []).reduce((a, b) => a + (+b.min || 0), 0)}분</span></div>`;
-    if (p.kind === "match") return `<div class="sh-sum">${d.date ? `<span>${esc(d.date)}</span>` : ""}<span>vs ${esc(d.opp || "상대")} ${esc(d.us ?? "")}:${esc(d.them ?? "")}</span>${MSTAT.filter(([k]) => +((d.stats || {})[k]) > 0).slice(0, 4).map(([k, n]) => `<span>${n} ${+d.stats[k]}</span>`).join("")}</div>`;
-    if (p.kind === "growth") return `<div class="sh-sum">${d.group ? `<span>${esc(d.group)}</span>` : ""}<span>측정 ${(d.measures || []).length}번</span>${(() => { const l = (d.measures || [])[0]; return l ? MEAS.filter(([k]) => l.vals[k] !== "" && l.vals[k] != null).slice(0, 3).map(([k, n, u]) => `<span>${n} ${esc(l.vals[k])}${u}</span>`).join("") : ""; })()}</div>`;
-    return "";
+  /* ---------- 목록 카드 (그림 + 번호 · 제목 · 이름) ---------- */
+  function thumb(p) {
+    const d = p.data || {}, img = p.kind === "board" ? d.img : p.img;
+    if (img) return `<img alt="" src="${esc(img)}" loading="lazy" />`;
+    let big = "", lines = [];
+    if (p.kind === "plan") { big = `${(d.blocks || []).reduce((a, b) => a + (+b.min || 0), 0)}<small>분</small>`; lines = (d.blocks || []).slice(0, 3).map((b, i) => `${i + 1}. ${b.name}`); }
+    else if (p.kind === "match") { big = `${esc(d.us ?? "-")}<small>:</small>${esc(d.them ?? "-")}`; lines = [`vs ${d.opp || "상대"}`, MSTAT.filter(([k]) => +((d.stats || {})[k]) > 0).slice(0, 2).map(([k, n]) => `${n} ${+d.stats[k]}`).join(" · ")]; }
+    else if (p.kind === "growth") { const l = (d.measures || [])[0]; big = `${(d.measures || []).length}<small>회 측정</small>`; lines = [d.group || "", l ? MEAS.filter(([k]) => l.vals[k] !== "" && l.vals[k] != null).slice(0, 2).map(([k, n, u]) => `${n} ${l.vals[k]}${u}`).join(" · ") : ""]; }
+    else { lines = (p.body || "").split("\n").filter(Boolean).slice(0, 3); }
+    return `<div class="sh-thumb" data-k="${p.kind}">${big ? `<b>${big}</b>` : ""}${lines.filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("")}</div>`;
   }
-  function card(p) {
-    const pin = mine.pin(p.no), img = p.kind === "board" ? (p.data || {}).img : p.img;
-    return `<article class="sh-post" data-no="${p.no}">
-      <header class="sh-ph"><span class="sh-no">${noTxt(p.no)}</span><span class="sh-kind" data-k="${p.kind}">${KN(p.kind)}</span><b class="sh-nick">${esc(p.nick || "익명")}</b><span class="sh-when">${when(p.createdAt)}${p.editedAt ? " · 고침" : ""}</span>${pin ? '<span class="sh-mine">내 글</span>' : ""}</header>
-      <h3 class="sh-title" data-open>${esc(p.title)}</h3>
-      ${img ? `<img class="sh-img" data-open src="${esc(img)}" alt="" loading="lazy" />` : ""}
-      ${summary(p)}
-      ${p.body ? `<div class="sh-body clamp" data-open>${paras(p.body)}</div>` : ""}
-      <footer class="sh-acts">
-        <button class="btn btn-solid btn-sm" data-take>${p.kind === "board" ? "택티컬에서 열기" : "가져가기"}</button>
-        <button class="btn btn-ghost btn-sm" data-link>링크 복사</button>
-        ${pin || isAdmin() ? `<button class="btn btn-ghost btn-sm" data-edit>고치기</button><button class="btn btn-ghost btn-sm" data-del>내리기</button>` : `<button class="sh-report" data-report>신고</button>`}
-      </footer></article>`;
+  function gcard(p) {
+    return `<button type="button" class="board-card sh-card" data-no="${p.no}">${thumb(p)}
+      <div class="bc-body"><span class="bc-cat"><b class="sh-no">${noTxt(p.no)}</b> · ${SEC[p.kind] ? SEC[p.kind][1] : KN(p.kind)}${mine.pin(p.no) ? ' <i class="sh-mine">내 글</i>' : ""}</span>
+        <h4 class="bc-title">${esc(p.title)}</h4>
+        <div class="bc-foot"><span>${esc(p.nick || "익명")}</span><span>${when(p.createdAt)}</span></div></div></button>`;
   }
   $("#shFeed").addEventListener("click", (e) => {
-    const el = e.target.closest(".sh-post"); if (!el) return;
-    const no = +el.dataset.no, p = posts.find((x) => x.no === no); if (!p) return;
-    if (e.target.closest("[data-open]")) return detail(p);
-    if (e.target.closest("[data-take]")) return take(p);
-    if (e.target.closest("[data-link]")) return copyText(linkOf(no), `${noTxt(no)} 링크를 복사했어요`);
-    if (e.target.closest("[data-edit]")) return compose(p, mine.pin(no));
-    if (e.target.closest("[data-del]")) return delPost(no, mine.pin(no));
-    if (e.target.closest("[data-report]")) return report(no);
+    const all = e.target.closest("[data-all]"); if (all) return setTab(all.dataset.all);
+    const add = e.target.closest("[data-add]"); if (add) return compose(null, "", { kind: add.dataset.add });
+    const c = e.target.closest(".sh-card"); if (!c) return;
+    const p = posts.find((x) => x.no === +c.dataset.no); if (p) detail(p);
   });
   const linkOf = (no) => `${location.origin}${location.pathname}${DEMO ? "?demo" : ""}#/share/${no}`;
 
@@ -215,11 +219,14 @@
     if (p.kind === "plan") extra = `<table class="sh-tbl"><tr><th>NO</th><th>훈련</th><th>분</th><th>코칭 포인트</th></tr>${(d.blocks || []).map((b, i) => `<tr><td>${i + 1}</td><td>${esc(b.name)}</td><td>${esc(b.min)}</td><td>${esc(b.points || "").replace(/\n/g, "<br>")}</td></tr>`).join("")}</table>`;
     if (p.kind === "match") extra = `<table class="sh-tbl"><tr><th>날짜</th><th>대회</th><th>상대</th><th>스코어</th><th>출전</th></tr><tr><td>${esc(d.date || "")}</td><td>${esc(d.comp || "")}</td><td>${esc(d.opp || "")}</td><td>${esc(d.us ?? "")}:${esc(d.them ?? "")}</td><td>${esc(d.mins || "")}분</td></tr></table><table class="sh-tbl"><tr>${MSTAT.map(([, n]) => `<th>${n}</th>`).join("")}</tr><tr>${MSTAT.map(([k]) => `<td>${+((d.stats || {})[k]) || 0}</td>`).join("")}</tr></table>${d.note ? paras(d.note) : ""}`;
     if (p.kind === "growth") extra = `<table class="sh-tbl"><tr><th>날짜</th>${MEAS.map(([, n, u]) => `<th>${n}<br><small>${u}</small></th>`).join("")}</tr>${(d.measures || []).map((m) => `<tr><td>${esc(m.date)}</td>${MEAS.map(([k]) => `<td>${esc((m.vals || {})[k] ?? "")}</td>`).join("")}</tr>`).join("")}</table>`;
-    const body = openModal(`<div class="sh-detail"><p class="sh-dmeta"><span class="sh-no">${noTxt(p.no)}</span> ${KN(p.kind)} · ${esc(p.nick || "익명")} · ${when(p.createdAt)}</p><h3>${esc(p.title)}</h3>
+    const body = openModal(`<div class="sh-detail"><p class="sh-dmeta"><span class="sh-no">${noTxt(p.no)}</span> ${SEC[p.kind] ? SEC[p.kind][1] : KN(p.kind)} · ${esc(p.nick || "익명")} · ${when(p.createdAt)}</p><h3>${esc(p.title)}</h3>
       ${img ? `<img class="sh-dimg" src="${esc(img)}" alt="" />` : ""}${p.body ? paras(p.body) : ""}${extra}
-      <div class="form-actions"><button class="btn btn-ghost btn-sm" data-link>링크 복사</button><button class="btn btn-solid btn-sm" data-take>${p.kind === "board" ? "택티컬에서 열기" : "가져가기"}</button></div></div>`, true);
+      <div class="form-actions sh-dacts">${mine.pin(p.no) || isAdmin() ? `<button class="btn btn-ghost btn-sm" data-edit>고치기</button><button class="btn btn-ghost btn-sm" data-del>내리기</button>` : `<button class="sh-report" data-report>신고</button>`}<span style="flex:1"></span><button class="btn btn-ghost btn-sm" data-link>링크 복사</button><button class="btn btn-solid btn-sm" data-take>${p.kind === "board" ? "택티컬에서 열기" : "가져가기"}</button></div></div>`, true);
     $("[data-link]", body).onclick = () => copyText(linkOf(p.no), `${noTxt(p.no)} 링크를 복사했어요`);
-    $("[data-take]", body).onclick = () => { closeModal(); take(p); };
+    $("[data-take]", body).onclick = () => { if (p.kind === "board") closeModal(); take(p); };
+    const ed = $("[data-edit]", body); if (ed) ed.onclick = () => compose(p, mine.pin(p.no));
+    const dl = $("[data-del]", body); if (dl) dl.onclick = () => delPost(p.no, mine.pin(p.no));
+    const rp = $("[data-report]", body); if (rp) rp.onclick = () => report(p.no);
   }
 
   // 가져가기: 작전판은 내 택티컬 패드로 · 나머지는 글로 복사 (내 노트 · 코치룸에 붙여 넣기)
@@ -338,9 +345,22 @@
     fromPad(o) { location.hash = "#/share"; setTimeout(() => compose(null, "", { kind: "board", title: o.title || "", body: o.body || "", data: { state: o.state, img: o.img } }), 60); },
   };
 
+  // 택티컬 패드 밑: 공유된 택티컬 목록 (SHARE 의 택티컬 칸과 같은 것)
+  let tacPosts = [];
+  async function renderTac() {
+    const box = document.getElementById("tacShare"); if (!box) return;
+    try {
+      tacPosts = (await DB.recent()).filter((p) => p.kind === "board");
+      box.innerHTML = `<div class="boards-head sh-head"><h3><span class="sh-en">SHARED</span>공유된 택티컬<em>${tacPosts.length}</em></h3><div class="sh-hacts"><a class="btn btn-ghost btn-sm" href="#/share">SHARE 전체 보기 →</a></div></div>
+        <div class="board-grid sh-grid">${tacPosts.slice(0, 8).map(gcard).join("") || emptyOf("board")}</div>`;
+    } catch (e) { box.innerHTML = ""; }
+  }
+  document.getElementById("tacShare")?.addEventListener("click", (e) => { const c = e.target.closest(".sh-card"); if (!c) return; const p = tacPosts.find((x) => x.no === +c.dataset.no); if (p) detail(p); });
+
   // #/share · #/share/14
   let loaded = false;
   function route() {
+    if (/^#\/tactics/.test(location.hash)) return renderTac();
     const m = location.hash.match(/^#\/share(?:\/(\d+))?/); if (!m) return;
     if (!loaded) { loaded = true; load(); }
     if (m[1]) openPost(+m[1]);

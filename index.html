@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
   <link rel="icon" href="assets/favicon.png" />
-  <link rel="stylesheet" href="css/style.css?v=20261228b" />
+  <link rel="stylesheet" href="css/style.css?v=20261229a" />
 </head>
 <body>
   <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -47,7 +47,7 @@
       <a href="#/about"><b>ABOUT</b><span>키퍼랩 소개</span></a>
       <a href="#/lab"><b>LAB</b><span>연구 · 분석 영상</span></a>
       <a href="#/tactics"><b>TACTICAL</b><span>택티컬 패드</span></a>
-      <a href="#/share"><b>SHARE</b><span>코치 공유 게시판</span></a>
+      <a href="#/share"><b>SHARE</b><span>코치 공유 자료실</span></a>
       <a href="#/training"><b>TRAINING</b><span>골키퍼 레슨</span></a>
       <a href="room.html" class="side-coach"><b>COACH ROOM</b><span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7" fill="none" stroke="currentColor" stroke-width="2"/></svg> 코치 전용</span></a>
     </nav>
@@ -332,8 +332,9 @@
         <div class="pad-palette" id="padPalette"></div>
       </div>
 
+      <div id="tacShare" class="sh-tac"></div>
       <div class="boards-head">
-        <h3>커뮤니티 보드</h3>
+        <h3>내 보드 <small class="sh-local">이 기기에만 저장</small></h3>
         <div class="boards-filter">
           <input type="search" id="boardSearch" placeholder="제목·작성자·소속 검색" aria-label="보드 검색" />
           <select id="boardCat" aria-label="카테고리 필터">
@@ -355,7 +356,7 @@
         <span class="sec-num">04</span>
         <div>
           <p class="sec-kicker">Coach Share Board</p>
-          <h2 class="sec-title">코치끼리<br />나누는 게시판</h2>
+          <h2 class="sec-title">종류별로 모아 보는<br />코치 공유 자료실</h2>
         </div>
         <button class="btn btn-solid" id="shareWrite">+ 공유하기</button>
       </header>
@@ -441,6 +442,6 @@
   <script src="js/lab-items.js?v=20261224a"></script>
   <script src="js/lab-page.js?v=20261224a"></script>
   <script src="js/talk.js"></script>
-  <script src="js/share.js?v=20261228b"></script>
+  <script src="js/share.js?v=20261229a"></script>
 </body>
 </html>

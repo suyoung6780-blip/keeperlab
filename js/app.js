@@ -114,7 +114,7 @@
   // 택티컬 패드는 코치룸(room.html) 안으로 옮김 (2026-12) — 공개 사이트 메뉴에서 뺌
   const TACTICS_VISIBLE = true; // 2026-12-22 사용자: 택티컬 다시 공개 (코치룸 안에도 그대로)
   const PAGES = ["home", "about", "lab", ...(SHOP_VISIBLE ? ["shop"] : []), "training", ...(COACH_VISIBLE ? ["coach", "archive", "talk"] : []), ...(TACTICS_VISIBLE ? ["tactics"] : []), "share"];
-  const TITLES = { home: "", about: "소개", lab: "LAB", shop: "샵", training: "트레이닝", coach: "FOR COACH", archive: "아카이브", tactics: "택티컬 패드", share: "코치 공유 게시판", talk: "GK 코치 대화방" };
+  const TITLES = { home: "", about: "소개", lab: "LAB", shop: "샵", training: "트레이닝", coach: "FOR COACH", archive: "아카이브", tactics: "택티컬 패드", share: "코치 공유 자료실", talk: "GK 코치 대화방" };
   const COACH_PAGES = COACH_VISIBLE ? ["coach", "archive", "tactics", "talk"] : []; // 메뉴에서 FOR COACH 아래에 묶여요
   // FOR COACH 펼침 메뉴: 무언가 누르면 닫고, 마우스가 메뉴 밖으로 나가면 다시 열릴 수 있게
   $$(".nav-drop").forEach((drop) => {
