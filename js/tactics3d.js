@@ -1424,16 +1424,40 @@
 
   /* ---------- 도구 ---------- */
   const EQUIP = {
-    dummy:    { name: "더미", rot: true },
-    cone:     { name: "콘" },
-    marker:   { name: "마커" },
-    bigcone:  { name: "큰콘" },
-    balance:  { name: "밸런스 볼" },
-    pole:     { name: "폴대" },
-    minigoal: { name: "미니골대", rot: true },
-    hurdle:   { name: "허들", rot: true },
-    ladder:   { name: "사다리", rot: true },
+    // 기본 마킹
+    cone:     { name: "콘", g: "mark" },
+    marker:   { name: "마커", g: "mark" },
+    flat:     { name: "플랫 마커", g: "mark" },
+    bigcone:  { name: "큰콘", g: "mark" },
+    ring:     { name: "링(후프)", g: "mark" },
+    stick:    { name: "막대", g: "mark", rot: true },
+    pole:     { name: "폴대", g: "mark" },
+    // 발놀림 · 민첩 · 힘
+    ladder:   { name: "사다리", g: "agile", rot: true },
+    hurdle:   { name: "허들", g: "agile", rot: true },
+    minihurdle: { name: "미니 허들", g: "agile", rot: true },
+    stepbox:  { name: "스텝박스", g: "agile", rot: true },
+    plyobox:  { name: "플라이오 박스", g: "agile", rot: true },
+    band:     { name: "저항밴드", g: "agile", rot: true },
+    sled:     { name: "슬레드", g: "agile", rot: true },
+    // 반응 · 공
+    rebounder: { name: "리바운더", g: "react", rot: true },
+    reactball: { name: "반응볼", g: "react" },
+    medball:  { name: "메디신볼", g: "react" },
+    tennis:   { name: "테니스공", g: "react" },
+    ballbag:  { name: "공 바구니", g: "react" },
+    // 골키퍼 · 다이빙
+    gkdummy:  { name: "키퍼 더미", g: "gk" },
+    dummy:    { name: "더미", g: "gk", rot: true },
+    crashmat: { name: "다이빙 매트", g: "gk", rot: true },
+    balance:  { name: "밸런스 볼", g: "gk" },
+    bar:      { name: "크로스 바", g: "gk", rot: true },
+    target:   { name: "타깃 시트", g: "gk", rot: true },
+    // 골대 · 기타
+    minigoal: { name: "미니골대", g: "etc", rot: true },
+    vest:     { name: "조끼", g: "etc", rot: true },
   };
+  const EQUIP_GROUPS = [["mark", "기본 마킹"], ["agile", "발놀림 · 민첩 · 힘"], ["react", "반응 · 공"], ["gk", "골키퍼 · 다이빙"], ["etc", "골대 · 기타"]];
   const ORANGE = 0xff6a1a, YELLOW = 0xffcf1f, BLUE = 0x2f6fdc, WHITE = 0xf4f4f2;
 
   function mesh(geo, mat, parent, pos) {
@@ -1498,6 +1522,62 @@
         for (let i = 0; i <= 9; i++) { const r = add(g.rail, m, [0, 0.008, (i * L) / 9]); r.scale.set(1, 1, Wd); r.rotation.y = Math.PI / 2; }
         break;
       }
+      case "flat": { const d = add(new T.CylinderGeometry(0.1, 0.1, 0.006, 24), std(YELLOW, 0.5), [0, 0.003, 0]); d.userData.ownGeo = true; break; }
+      case "ring": { const r = add(new T.TorusGeometry(0.35, 0.016, 8, 40), std(0xe5383b, 0.5), [0, 0.016, 0]); r.rotation.x = Math.PI / 2; r.userData.ownGeo = true; break; }
+      case "stick": { const b = add(new T.BoxGeometry(1.0, 0.02, 0.04), std(YELLOW, 0.5), [0, 0.01, 0]); b.userData.ownGeo = true; break; }
+      case "minihurdle": {
+        const m = std(YELLOW, 0.5);
+        [-0.25, 0.25].forEach((x) => { grp.add(stick(V3(x, 0, 0), V3(x, 0.15, 0), 0.012, m)); grp.add(stick(V3(x, 0.005, -0.1), V3(x, 0.005, 0.1), 0.01, m)); });
+        grp.add(stick(V3(-0.25, 0.15, 0), V3(0.25, 0.15, 0), 0.012, m));
+        break;
+      }
+      case "stepbox": { const b = add(new T.BoxGeometry(0.7, 0.2, 0.4), std(0x2b2b2e, 0.6), [0, 0.1, 0]); b.userData.ownGeo = true; const t = add(new T.BoxGeometry(0.68, 0.01, 0.38), std(0x111111, 0.9), [0, 0.205, 0]); t.userData.ownGeo = true; break; }
+      case "plyobox": { const b = add(new T.BoxGeometry(0.75, 0.5, 0.6), std(0xc49a6c, 0.7), [0, 0.25, 0]); b.userData.ownGeo = true; const t = add(new T.BoxGeometry(0.73, 0.012, 0.58), std(0x222222, 0.9), [0, 0.506, 0]); t.userData.ownGeo = true; break; }
+      case "band": { const r = add(new T.TorusGeometry(0.5, 0.012, 6, 48), std(0xe5383b, 0.5), [0, 0.012, 0]); r.rotation.x = Math.PI / 2; r.scale.set(1, 0.18, 1); r.userData.ownGeo = true;
+        [-0.5, 0.5].forEach((x) => { const h = add(new T.CylinderGeometry(0.02, 0.02, 0.14, 10), std(0x151515), [x, 0.02, 0]); h.rotation.x = Math.PI / 2; h.userData.ownGeo = true; }); break; }
+      case "sled": {
+        const m = std(0xd23a2a, 0.5);
+        [-0.25, 0.25].forEach((x) => { const r = add(new T.BoxGeometry(0.06, 0.05, 1.0), std(0x151515), [x, 0.025, 0]); r.userData.ownGeo = true; });
+        const p = add(new T.BoxGeometry(0.56, 0.04, 0.6), m, [0, 0.07, 0]); p.userData.ownGeo = true;
+        grp.add(stick(V3(0, 0.09, 0), V3(0, 0.55, 0), 0.025, std(0xbcbcbc, 0.3)));
+        [0.12, 0.2].forEach((y) => { const w = add(new T.CylinderGeometry(0.2, 0.2, 0.05, 24), std(0x1a1a1a, 0.6), [0, y, 0]); w.userData.ownGeo = true; });
+        break;
+      }
+      case "rebounder": {
+        const m = std(0x151515), net = cached("rebNet", () => new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 }));
+        const fr = new T.Group(); fr.rotation.x = -0.35; fr.position.set(0, 0.15, 0); grp.add(fr);
+        const W = 0.5, H = 1.0;
+        fr.add(stick(V3(-W, 0, 0), V3(W, 0, 0), 0.02, m), stick(V3(-W, H, 0), V3(W, H, 0), 0.02, m), stick(V3(-W, 0, 0), V3(-W, H, 0), 0.02, m), stick(V3(W, 0, 0), V3(W, H, 0), 0.02, m));
+        const v = []; for (let i = 1; i < 8; i++) { const x = -W + (2 * W * i) / 8, y = (H * i) / 8; v.push(x, 0, 0, x, H, 0, -W, y, 0, W, y, 0); }
+        const geo = new T.BufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(v, 3)); fr.add(new T.LineSegments(geo, net));
+        grp.add(stick(V3(-W, 0, -0.35), V3(-W, 0.15, 0), 0.02, m), stick(V3(W, 0, -0.35), V3(W, 0.15, 0), 0.02, m));
+        break;
+      }
+      case "reactball": { const c = std(YELLOW, 0.5); const b = add(new T.SphereGeometry(0.05, 16, 12), c, [0, 0.09, 0]); b.userData.ownGeo = true;
+        [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].forEach((d) => { const k = add(new T.SphereGeometry(0.03, 10, 8), std(0xe5383b, 0.5), [d[0] * 0.05, 0.09 + d[1] * 0.05, d[2] * 0.05]); k.userData.ownGeo = true; }); break; }
+      case "medball": { const b = add(new T.SphereGeometry(0.14, 24, 16), std(0x2a2a2a, 0.8), [0, 0.14, 0]); b.userData.ownGeo = true; const r = add(new T.TorusGeometry(0.141, 0.012, 6, 32), std(0xe5383b, 0.5), [0, 0.14, 0]); r.userData.ownGeo = true; break; }
+      case "tennis": { const b = add(new T.SphereGeometry(0.034, 14, 10), std(0xd7f03a, 0.7), [0, 0.034, 0]); b.userData.ownGeo = true; break; }
+      case "ballbag": { const bag = add(new T.CylinderGeometry(0.3, 0.26, 0.75, 20, 1, true), cached("bagMat", () => new T.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.9, transparent: true, opacity: 0.85, side: T.DoubleSide })), [0, 0.375, 0]); bag.userData.ownGeo = true;
+        [[0, 0], [0.12, 0.06], [-0.1, 0.08], [0.02, -0.12]].forEach(([x, z]) => { const b = new T.Mesh(g.ball, ballMat()); b.position.set(x, 0.78, z); b.castShadow = true; grp.add(b); }); break; }
+      case "gkdummy": {
+        const m = std(0xe5383b, 0.55);
+        const body = add(new T.CylinderGeometry(0.22, 0.3, 1.7, 20), m, [0, 0.85, 0]); body.userData.ownGeo = true;
+        const head = add(new T.SphereGeometry(0.22, 20, 14), m, [0, 1.7, 0]); head.userData.ownGeo = true;
+        const base = add(new T.CylinderGeometry(0.34, 0.36, 0.1, 24), std(0x151515), [0, 0.05, 0]); base.userData.ownGeo = true;
+        [-1, 1].forEach((sx) => { const a = add(new T.CylinderGeometry(0.06, 0.06, 0.7, 10), m, [sx * 0.33, 1.3, 0]); a.rotation.z = sx * 0.5; a.userData.ownGeo = true; });
+        break;
+      }
+      case "crashmat": { const b = add(new T.BoxGeometry(2.0, 0.3, 1.4), std(0x2f6fdc, 0.8), [0, 0.15, 0]); b.userData.ownGeo = true; const e = add(new T.BoxGeometry(2.02, 0.06, 1.42), std(0xbcbcbc, 0.8), [0, 0.03, 0]); e.userData.ownGeo = true; break; }
+      case "bar": { const m = std(YELLOW, 0.45), base = std(0x151515);
+        [-1, 1].forEach((sx) => { grp.add(stick(V3(sx, 0, 0), V3(sx, 1.8, 0), 0.025, base)); });
+        grp.add(stick(V3(-1, 1.6, 0), V3(1, 1.6, 0), 0.02, m)); break; }
+      case "target": { const fr = std(0xf6f6f6, 0.3); const W = 0.6, H = 0.8, y0 = 0.25;
+        grp.add(stick(V3(-W, 0, 0), V3(-W, y0 + H, 0), 0.02, fr), stick(V3(W, 0, 0), V3(W, y0 + H, 0), 0.02, fr), stick(V3(-W, y0 + H, 0), V3(W, y0 + H, 0), 0.02, fr));
+        const sheet = add(new T.PlaneGeometry(2 * W, H), cached("tgtSheet", () => new T.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.9, side: T.DoubleSide })), [0, y0 + H / 2, 0]); sheet.userData.ownGeo = true;
+        [[-W + 0.15, y0 + H - 0.15], [W - 0.15, y0 + H - 0.15], [-W + 0.15, y0 + 0.15], [W - 0.15, y0 + 0.15]].forEach(([x, y]) => { const h = add(new T.CircleGeometry(0.11, 20), std(0xe5383b, 0.6), [x, y, 0.005]); h.userData.ownGeo = true; });
+        break; }
+      case "vest": { const sh = new T.Shape(); sh.moveTo(-0.22, 0); sh.lineTo(0.22, 0); sh.lineTo(0.22, 0.42); sh.lineTo(0.1, 0.56); sh.lineTo(-0.1, 0.56); sh.lineTo(-0.22, 0.42); sh.closePath();
+        const gv = new T.ExtrudeGeometry(sh, { depth: 0.01, bevelEnabled: false }); const v = add(gv, std(0xb6ff2e, 0.7), [0, 0.012, 0.28]); v.rotation.x = -Math.PI / 2; v.userData.ownGeo = true; break; }
       case "dummy": {
         const m = std(BLUE, 0.5);
         const s = new T.Shape();
@@ -2818,7 +2898,8 @@
         const FRONT_ICON = new Set(["catch_mid", "catch_knee"]); // 정수리가 보이는 정면 모습으로 보여줌
         body = POSE_LIST[tab].map((id) => `<button type="button" class="pi" data-pose="${id}" title="${POSES[id].n}"><img src="${figureIcon(tab, id, 112, FRONT_ICON.has(id) ? -0.28 : 0.55, state.kits)}" alt="" width="56" height="56" /><span>${POSES[id].n}</span></button>`).join("");
       } else if (tab === "gear") {
-        body = GEAR.map((k) => `<button type="button" class="pi" data-gear="${k}" title="${KIND_NAME[k]}"><img src="${equipIcon(k)}" alt="" width="56" height="56" /><span>${KIND_NAME[k]}</span></button>`).join("");
+        const gb = (k) => `<button type="button" class="pi" data-gear="${k}" title="${KIND_NAME[k]}"><img src="${equipIcon(k)}" alt="" width="56" height="56" /><span>${KIND_NAME[k]}</span></button>`;
+        body = gb("ball") + EQUIP_GROUPS.map(([gid, gname]) => `<p class="pal-group">${gname}</p>` + Object.keys(EQUIP).filter((k) => EQUIP[k].g === gid).map(gb).join("")).join(""); // 훈련 도구 묶음 (12/28)
       } else if (tab === "line") {
         body = Object.entries(LINE_TYPES).map(([k, v]) => `<button type="button" class="pi pi-line" data-line="${k}" title="${v.name}"><svg viewBox="0 0 24 24" width="40" height="40">${LINE_ICON[k]}</svg><span>${v.name}</span></button>`).join("")
           + `<p class="pal-note">빨간 실선 = 공 · 노란 점선 = 선수 움직임 (그은 뒤 색·모양을 바꿀 수 있어요)</p>`;
