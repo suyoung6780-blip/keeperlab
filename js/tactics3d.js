@@ -427,6 +427,9 @@
     roll:       { n: "언더스로우", g: "배급", sp: [0.6, 0], hd: -0.55, la: [-0.6, 0.35], le: -0.35, ra: [-0.25, -0.1], re: -0.15, ll: [-1.1, 0.08], lk: 1.35, rl: [0.25, -0.08], rk: 1.5 },
     kick:       { n: "킥", g: "배급", b: [0, 0, -0.2], sp: [0.12, -0.12], hd: -0.25, la: [-0.85, 1.1], le: -0.35, ra: [0.35, -0.75], re: -0.3, ll: [-0.25, 0.14], lk: 0.5, rl: [0.75, -0.08], rk: 1.45 },
 
+    // 12/29 대표 요청: 스타트 포지션(달려 나가기 직전) · 사이드 발리킥 — 3D 자세는 poses.json (startpos · volley)
+    startpos:   { n: "스타트 포지션", g: "준비·이동", sp: [0.62, 0], hd: -0.5, la: [0.55, 0.2], le: -0.9, ra: [-0.75, -0.2], re: -0.9, ll: [-1.0, 0.1], lk: 1.2, rl: [0.15, -0.1], rk: 1.0 },
+    volley:     { n: "사이드 발리킥", g: "배급", b: [0, 0, 0.35], sp: [0.15, 0.25], hd: -0.2, la: [-0.2, 1.3], le: -0.2, ra: [-0.5, -0.6], re: -0.4, ll: [-0.2, 0.05], lk: 0.35, rl: [-0.6, -1.3], rk: 1.0 },
     // 필드 · 코치
     stand:      { n: "서있기", g: "기본", sp: [0.04, 0], hd: 0, la: [0.04, 0.1], le: -0.2, ra: [0.04, -0.1], re: -0.2, ll: [-0.03, 0.05], lk: 0.07, rl: [-0.03, -0.05], rk: 0.07 },
     jockey:     { n: "수비 자세", g: "기본", b: [0, 0.5, 0], sp: [0.35, 0], hd: -0.32, la: [-0.45, 0.5], le: -0.5, ra: [-0.35, -0.48], re: -0.5, ll: [-0.75, 0.2], lk: 1.2, rl: [-0.3, -0.22], rk: 1.05 },
@@ -437,43 +440,9 @@
     feed:       { n: "공 던져주기", g: "코치", sp: [0.3, 0], hd: -0.25, la: [-0.9, 0.2], le: -0.55, ra: [-0.85, -0.2], re: -0.55, ll: [-0.6, 0.08], lk: 0.65, rl: [0.25, -0.08], rk: 0.38 },
   };
   // 골키퍼 동작 (팔레트 순서)
-  const GK_POSES = ["set_low", "set", "set_high", "sidestep", "run", "catch_high", "catch_mid", "catch_low", "jump", "punch", "dive_low", "dive_mid", "dive_high", "onevone", "kblock", "spread", "gkpass", "kick", "roll", "throw"];
-  const FIELD_POSES = ["stand", "run", "jockey", "gkpass", "shoot", "cross", "header"];
+  const GK_POSES = ["set_low", "set", "set_high", "startpos", "sidestep", "run", "catch_high", "catch_mid", "catch_low", "jump", "punch", "dive_low", "dive_mid", "dive_high", "onevone", "kblock", "spread", "gkpass", "kick", "volley", "roll", "throw"];
+  const FIELD_POSES = ["stand", "startpos", "run", "jockey", "gkpass", "shoot", "cross", "header"];
   const COACH_POSES = ["stand", "point", "feed", "gkpass", "shoot", "run"];
-  // 자세 더하기 (12/29): Mixamo 실제 동작의 한 장면을 그대로 자세로 씀 [동작 파일, 장면 번호, 이름, 묶음, 받기 전 대신 쓸 자세]
-  const CLIP_POSES = {
-    gk_idle:    ["x_idle", 23, "가볍게 대기", "기본자세", "set_high"],
-    direct:     ["x_direct", 71, "지시하기", "소통", "point"],
-    celebrate:  ["x_cheer", 16, "세리머니", "소통", "stand"],
-    catch_cross:["x_catch4", 20, "점프 캐칭 (무릎)", "캐칭", "jump"],
-    catch_over: ["x_catch3", 12, "머리 위 캐칭", "캐칭", "catch_high"],
-    scoop:      ["x_scoop", 11, "스쿱 (걷어 올리기)", "캐칭", "catch_low"],
-    tip:        ["x_miss", 9, "한 손 뻗기", "세이빙", "punch"],
-    bodyblock:  ["x_block2", 28, "바디 블락", "1:1", "kblock"],
-    dropkick:   ["x_dropkick", 34, "드롭킥", "배급", "kick"],
-    place:      ["x_place2", 34, "공 내려놓기", "배급", "catch_low"],
-    jog:        ["x_jog", 4, "조깅", "기본", "run"],
-    dribble:    ["x_dribble", 9, "드리블", "공격", "run"],
-    chip:       ["x_chip", 5, "칩슛", "공격", "shoot"],
-    scissor:    ["x_scissor", 13, "오버헤드킥", "공격", "header"],
-    tackle:     ["x_tackle", 14, "슬라이딩 태클", "수비", "jockey"],
-    throwin:    ["x_throwin", 18, "스로인", "공격", "throw"],
-    sad:        ["x_sad", 23, "아쉬움", "기본", "stand"],
-    clap:       ["x_clap", 31, "박수", "코치", "stand"],
-    cheer:      ["x_cheer2", 17, "환호", "코치", "stand"],
-  };
-  Object.entries(CLIP_POSES).forEach(([id, [, , n, g, alias]]) => { POSES[id] = { ...POSES[alias], n, g }; });
-  GK_POSES.splice(GK_POSES.indexOf("set_high") + 1, 0, "gk_idle");
-  GK_POSES.splice(GK_POSES.indexOf("catch_low") + 1, 0, "scoop", "catch_over", "catch_cross");
-  GK_POSES.splice(GK_POSES.indexOf("dive_high") + 1, 0, "tip");
-  GK_POSES.splice(GK_POSES.indexOf("spread") + 1, 0, "bodyblock");
-  GK_POSES.splice(GK_POSES.indexOf("kick") + 1, 0, "dropkick");
-  GK_POSES.push("place", "direct", "celebrate");
-  FIELD_POSES.splice(FIELD_POSES.indexOf("run") + 0, 0, "jog");
-  FIELD_POSES.splice(FIELD_POSES.indexOf("run") + 1, 0, "dribble");
-  FIELD_POSES.splice(FIELD_POSES.indexOf("jockey") + 1, 0, "tackle");
-  FIELD_POSES.push("chip", "scissor", "throwin", "celebrate", "sad");
-  COACH_POSES.push("direct", "clap", "cheer");
   const POSE_LIST = { gk: GK_POSES, own: FIELD_POSES, opp: FIELD_POSES, coach: COACH_POSES };
   const BASE = { b: [0, 0, 0], sp: [0, 0], hd: 0, la: [0, 0], le: [0, 0], ra: [0, 0], re: [0, 0], ll: [0, 0], lk: 0, rl: [0, 0], rk: 0, air: 0 };
   const POSE_KEYS = Object.keys(BASE);
@@ -493,7 +462,6 @@
     cross_ready: "set_high", cross_jump: "jump", cross_catch: "jump", save_low: "dive_low", save_mid: "dive_mid", save_high: "dive_high",
     pass_front: "gkpass", throw_front: "throw", under_front: "roll", kick_long: "kick", kick_forward: "kick", kick_side: "kick",
   };
-  Object.entries(CLIP_POSES).forEach(([id, v]) => { RIG_ALIAS[id] = v[4]; });
   function poseParams(id, mirror) {
     const src = POSES[id] || POSES[RIG_ALIAS[id]] || POSES.stand, p = {};
     POSE_KEYS.forEach((k) => { p[k] = src[k] != null ? src[k] : BASE[k]; });
@@ -640,13 +608,12 @@
       state = "loading";
       const img = (src) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = BASE + src; });
       Promise.all([
-        fetch(BASE + "model.json").then((r) => r.json()), fetch(BASE + "model.bin").then((r) => r.arrayBuffer()), fetch(BASE + "poses.json").then((r) => r.json()),
+        fetch(BASE + "model.json").then((r) => r.json()), fetch(BASE + "model.bin").then((r) => r.arrayBuffer()), fetch(BASE + "poses.json?v=20261229b").then((r) => r.json()),
         img("body.jpg"), img("body-n.jpg"), img("hair.png"),
       ]).then(([meta, bin, poses, body, bodyN, hair]) => {
         D = { meta, bin, poses, body, bodyN, hair };
         buildShared();
         state = "ready"; done(true);
-        loadClips(); // 실제 동작(Mixamo) — 받는 동안엔 예전처럼 자세 섞기
       }).catch(() => { state = "failed"; done(false); });
       return ready;
     }
@@ -736,36 +703,6 @@
       });
       return (models[kind] = { root, inner, bones, B, fists, kit, MAT });
     }
-    /* ---------- 실제 동작 (2026-12-28) ----------
-       assets/gk3d/clips/<이름>.json = Mixamo 동작을 초당 15장 · 뼈마다 회전(q) · 엉덩이 위치(hp)로 뽑은 것 (도구/gk3d-clips)
-       장면 사이 자세가 바뀌면 굳은 두 자세를 섞는 대신, 그 자세로 가는 실제 동작을 재생 (처음 25%는 앞 자세에서 부드럽게 넘어감)
-       달리기는 실제 달리기 동작 한 주기 · 받는 양: 동작 17개 약 1.1MB (gzip 전) — 모델이 뜬 뒤 뒤에서 받음 */
-    const CLIP_OF = { dive_low: "dive2", dive_mid: "dive", dive_high: "dive", catch_mid: "catch_mid", catch_low: "catch_low", catch_knee: "catch_low", catch_high: "catch_high", jump: "catch_high",
-      kblock: "kblock", kick: "kick", throw: "throw", roll: "roll", gkpass: "pass", shoot: "shoot", cross: "pass", header: "header", sidestep: "sidestep" };
-    Object.entries(CLIP_POSES).forEach(([id, [cn]]) => { CLIP_OF[id] = cn; });
-    const CL = {}; let clipsReady = false;
-    function loadClips() {
-      const names = [...new Set(["run", ...Object.values(CLIP_OF)])];
-      Promise.all(names.map((n) => fetch(BASE + "clips/" + n + ".json").then((r) => (r.ok ? r.json() : null)).then((c) => { if (c) CL[n] = c; }).catch(() => {})))
-        .then(() => {
-          // 새 자세: 동작의 그 장면을 굳힌 자세로 (엉덩이 높이만 · 옆/앞뒤 이동은 선수 위치가 맡음)
-          Object.entries(CLIP_POSES).forEach(([id, [cn, fi]]) => { const C = CL[cn]; if (!C) return; const fr = C.frames[Math.min(fi, C.frames.length - 1)]; D.poses[id] = { q: fr.q, hp: [0, fr.hp[1], 0] }; peakCache[cn + ">" + id] = Math.min(fi, C.frames.length - 1); });
-          clipsReady = Object.keys(CL).length > 0; if (clipsReady) { sprites.clear(); window.dispatchEvent(new Event("gk3d-clips")); }
-        });
-    }
-    // 동작 안에서 목표 자세와 가장 닮은 장면(정점) — 그 장면에서 멈추면 저장된 자세와 이어짐
-    const peakCache = {};
-    function clipPeak(cn, pose) {
-      const k = cn + ">" + pose; if (peakCache[k] != null) return peakCache[k];
-      const C = CL[cn], P = D.poses[pose]; let best = 0, bd = Infinity;
-      if (C && P) C.frames.forEach((f, fi) => { let d = 0; f.q.forEach((q, i) => { const p = P.q[i]; d += 1 - Math.abs(q[0] * p[0] + q[1] * p[1] + q[2] * p[2] + q[3] * p[3]); }); if (d < bd) { bd = d; best = fi; } });
-      return (peakCache[k] = best);
-    }
-    function setClipFrame(M, fr, w) { // w: 이 장면을 얼마나 섞을지 (1 = 그대로)
-      const q = new T.Quaternion(), qa = new T.Quaternion();
-      M.bones.forEach((bo, i) => { q.fromArray(fr.q[i]); if (w >= 0.999) bo.quaternion.copy(q); else bo.quaternion.slerp(q, w); });
-      const hy = fr.hp[1]; const h = M.B.Hips.position; h.y += (hy - h.y) * w; // 옆 · 앞뒤 이동은 선수 위치가 맡음 (두 번 움직이지 않게)
-    }
     const poseOf = (id, kind) => {
       const P = D.poses;
       if (P[id]) return id;
@@ -774,16 +711,6 @@
       return P[DEFAULT_POSE[kind]] ? DEFAULT_POSE[kind] : "stand";
     };
     function setPose(M, a, b, t) {
-      const cn = b && t > 0 && a !== b && clipsReady ? CLIP_OF[b] : null;
-      if (cn && CL[cn]) { // 실제 동작: 앞 자세 → (동작 처음 ~ 정점)
-        setPoseStatic(M, a, null, 0);
-        const C = CL[cn], pk = Math.max(1, clipPeak(cn, b)), fi = Math.min(pk, Math.round(t * pk));
-        const ease = Math.min(1, t / 0.25); setClipFrame(M, C.frames[fi], ease * ease * (3 - 2 * ease));
-        return;
-      }
-      setPoseStatic(M, a, b, t);
-    }
-    function setPoseStatic(M, a, b, t) {
       const pa = D.poses[a], pb = b ? D.poses[b] : null, q = new T.Quaternion(), qb = new T.Quaternion();
       M.bones.forEach((bo, i) => {
         q.fromArray(pa.q[i]);
@@ -811,7 +738,6 @@
     }
     function setPoseRun(M, a, b, t, run) {
       setPose(M, a, b, t); // 원래 자세 (앞 · 뒤 자세 사이)
-      if (clipsReady && CL.run) { const C = CL.run, fr = C.frames[Math.floor(run.ph * C.frames.length) % C.frames.length]; setClipFrame(M, fr, run.w); return; } // 실제 달리기
       const R0 = D.poses.run; if (!R0) return;
       const R1 = mirrorPoseQ(M, "run");
       const s = (1 - Math.cos(run.ph * Math.PI * 2)) / 2; // 0 → 1 → 0 : 왼발 앞 → 오른발 앞 → 왼발 앞
@@ -844,7 +770,7 @@
       const rot = Math.round((it.rot || 0) * 60) / 60;
       const col = colors || KIT_DEFAULT[it.kind] || KIT_DEFAULT.own;
       const run = it._run && it._run.w > 0.03 ? { ph: Math.round(it._run.ph * 16) / 16 % 1, w: Math.round(it._run.w * 6) / 6 } : null;
-      const key = [clipsReady ? 'c' : 'p', it.kind, a, b, t, mirror ? 1 : 0, rot, run ? `${run.ph}~${run.w}` : '', cq.toArray().map((v) => v.toFixed(3)).join(","), px, col.shirt, col.shorts, col.socks].join("|");
+      const key = [it.kind, a, b, t, mirror ? 1 : 0, rot, run ? `${run.ph}~${run.w}` : '', cq.toArray().map((v) => v.toFixed(3)).join(","), px, col.shirt, col.shorts, col.socks].join("|");
       let sp = sprites.get(key);
       if (sp) return sp;
       const M = model(it.kind);
@@ -1435,7 +1361,6 @@
 
   // 팔레트 아이콘 (비스듬히 앞에서 본 모습, 칸에 맞춤)
   const figIconCache = new Map();
-  window.addEventListener("gk3d-clips", () => figIconCache.clear()); // 실제 동작 자세가 오면 아이콘 새로
   function figureIcon(kind, id, size = 112, rot = 0.55, kits) {
     const key = kind + id + size + "|" + rot + "|" + JSON.stringify((kits && kits[kind]) || "");
     if (figIconCache.has(key)) return figIconCache.get(key);
@@ -3000,16 +2925,13 @@
       if (hint) hint.textContent = playing ? HINT.play : HINT[m] || HINT.select;
       syncPalette();
     }
-    window.addEventListener("gk3d-clips", () => { try { renderPalette(); dirty(); } catch (e) { /* 패드가 닫힘 */ } }); // 실제 동작이 다 오면 자세 그림 다시
     function renderPalette() {
       if (!palette) return;
       const tabs = TABS.map((t) => `<button type="button" role="tab" class="pt ${tab === t.id ? "on" : ""}" data-tab="${t.id}" aria-selected="${tab === t.id}">${t.name}</button>`).join("");
       let body = "";
       if (POSE_LIST[tab]) {
         const FRONT_ICON = new Set(["catch_mid", "catch_knee"]); // 정수리가 보이는 정면 모습으로 보여줌
-        const pb = (id) => `<button type="button" class="pi" data-pose="${id}" title="${POSES[id].n}"><img src="${figureIcon(tab, id, 112, FRONT_ICON.has(id) ? -0.28 : 0.55, state.kits)}" alt="" width="56" height="56" /><span>${POSES[id].n}</span></button>`;
-        const grs = [...new Set(POSE_LIST[tab].map((id) => POSES[id].g))]; // 자세 묶음 (12/29)
-        body = grs.map((g) => `<p class="pal-group">${g}</p>` + POSE_LIST[tab].filter((id) => POSES[id].g === g).map(pb).join("")).join("");
+        body = POSE_LIST[tab].map((id) => `<button type="button" class="pi" data-pose="${id}" title="${POSES[id].n}"><img src="${figureIcon(tab, id, 112, FRONT_ICON.has(id) ? -0.28 : 0.55, state.kits)}" alt="" width="56" height="56" /><span>${POSES[id].n}</span></button>`).join("");
       } else if (tab === "gear") {
         const gb = (k) => `<button type="button" class="pi" data-gear="${k}" title="${KIND_NAME[k]}"><img src="${equipIcon(k)}" alt="" width="56" height="56" /><span>${KIND_NAME[k]}</span></button>`;
         body = gb("ball") + EQUIP_GROUPS.map(([gid, gname]) => `<p class="pal-group">${gname}</p>` + Object.keys(EQUIP).filter((k) => EQUIP[k].g === gid).map(gb).join("")).join(""); // 훈련 도구 묶음 (12/28)
