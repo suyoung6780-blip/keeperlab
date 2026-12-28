@@ -1326,3 +1326,72 @@ a.lab-card { text-decoration: none; }
 .la-sec figure img { background: #111; }
 @media (max-width: 700px) { .la-sec { grid-template-columns: 1fr; } .la-sec figure img { max-width: 300px; } }
 @media (max-width: 700px) { .la-cover { width: 120px; } }
+
+/* ---------- SHARE · 코치 공유 게시판 (밴드 게시물처럼) ---------- */
+.share { max-width: 1080px; margin-inline: auto; }
+.sh-demo { margin: 0 0 16px; padding: 10px 14px; border: 1px dashed var(--line-2); border-radius: var(--radius); color: var(--mute-2); font-size: 13px; }
+.sh-top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.sh-find { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line-2); border-radius: 999px; padding: 3px 4px 3px 14px; }
+.sh-find span { font: 700 14px var(--mono); color: var(--mute); }
+.sh-find input { width: 96px; background: none; border: 0; color: var(--pure); font: 14px var(--mono); outline: none; }
+.sh-feed { display: grid; gap: 16px; max-width: 720px; margin-inline: auto; }
+.sh-post { border: 1px solid var(--line); border-radius: 10px; background: var(--ink); padding: 16px 18px; display: grid; gap: 10px; }
+.sh-ph { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--mute); }
+.sh-no { font: 700 15px var(--mono); color: var(--pure); letter-spacing: .02em; }
+.sh-kind { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 12px; color: var(--mute-2); }
+.sh-kind[data-k="board"] { border-color: #ff7a45; color: #ff9b70; }
+.sh-kind[data-k="plan"] { border-color: #c9ccd1; color: #e3e5e8; }
+.sh-kind[data-k="match"] { border-color: #e8573a; color: #ff8a6e; }
+.sh-kind[data-k="growth"] { border-color: #8b8b8b; color: #b5b5b5; }
+.sh-nick { color: var(--mute-2); font-weight: 700; }
+.sh-when { margin-left: auto; }
+.sh-mine { padding: 2px 8px; border-radius: 999px; background: var(--pure); color: var(--black); font-size: 11px; font-weight: 800; }
+.sh-title { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.02em; cursor: pointer; }
+.sh-img { width: 100%; max-height: 420px; object-fit: contain; background: #050505; border-radius: 6px; border: 1px solid var(--line); cursor: pointer; }
+.sh-body { color: var(--mute-2); font-size: 14px; line-height: 1.65; cursor: pointer; }
+.sh-body p { margin: 0 0 8px; }
+.sh-body.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.sh-sum { display: flex; flex-wrap: wrap; gap: 6px; }
+.sh-sum span { padding: 4px 10px; border-radius: 6px; background: var(--ink-3); font-size: 12.5px; color: var(--mute-2); }
+.sh-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 10px; border-top: 1px solid var(--line); }
+.sh-report { margin-left: auto; background: none; border: 0; color: var(--mute); font-size: 12px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.sh-empty { display: grid; gap: 6px; justify-items: center; text-align: center; padding: 48px 16px; border: 1px dashed var(--line-2); border-radius: 10px; color: var(--mute); font-size: 14px; }
+.sh-empty b { color: var(--pure); font-size: 16px; }
+.sh-empty.sm { padding: 22px 14px; }
+.sh-more { display: flex; justify-content: center; margin-top: 18px; }
+.sh-manage { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--ink-2); font-size: 13px; color: var(--mute); }
+.sh-manage b { color: var(--pure); }
+.sh-manage input { width: 120px; padding: 8px 10px; background: var(--black); border: 1px solid var(--line-2); border-radius: 6px; color: var(--pure); font: 14px var(--mono); }
+.sh-kinds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.sh-kinds button { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--black); color: var(--mute-2); cursor: pointer; }
+.sh-kinds button b { color: var(--pure); font-size: 14px; }
+.sh-kinds button span { font-size: 11.5px; color: var(--mute); line-height: 1.35; }
+.sh-kinds button.on { border-color: var(--pure); background: var(--ink-3); }
+.sh-kinds button:disabled { opacity: .35; cursor: not-allowed; }
+.sh-blocks { display: grid; gap: 8px; }
+.sh-blk { display: grid; grid-template-columns: 22px 1fr 64px 28px; gap: 6px 8px; align-items: start; }
+.sh-blk > span { font: 700 13px var(--mono); color: var(--mute); padding-top: 10px; }
+.sh-blk textarea { grid-column: 2 / 4; }
+.sh-blk button, .sh-mh button { background: none; border: 0; color: var(--mute); cursor: pointer; padding-top: 8px; }
+.sh-grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.sh-meas { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 8px; }
+.sh-mh { display: flex; justify-content: space-between; }
+.sh-photo { display: flex; align-items: center; gap: 10px; }
+.sh-photo img { width: 120px; height: 84px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+.sh-phbtn { cursor: pointer; }
+.sh-dimg { width: 100%; border-radius: 8px; border: 1px solid var(--line); background: #050505; margin: 6px 0 10px; }
+.sh-detail h3 { margin: 4px 0 10px; font-size: 22px; }
+.sh-detail p { color: var(--mute-2); }
+.sh-dmeta { margin: 0; font-size: 13px; color: var(--mute); }
+.sh-tbl { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
+.sh-tbl th, .sh-tbl td { border: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: top; }
+.sh-tbl th { color: var(--mute); font-weight: 600; background: var(--ink-2); }
+.sh-done { text-align: center; display: grid; gap: 10px; justify-items: center; }
+.sh-bigno { font: 700 56px var(--mono); letter-spacing: .02em; }
+@media (max-width: 720px) {
+  .sh-kinds { grid-template-columns: repeat(2, 1fr); }
+  .sh-grid4 { grid-template-columns: repeat(2, 1fr); }
+  .sh-when { margin-left: 0; width: 100%; }
+  .sh-find { width: 100%; } .sh-find input { flex: 1; }
+  .sh-manage input { width: calc(50% - 6px); }
+}

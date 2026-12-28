@@ -134,6 +134,64 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == uid
         && request.auth.token.email.matches('^coach-[a-z0-9]+@coach[.]keeperlab[.]co[.]kr$');
     }
+    // ---------- 코치 공유 게시판 (로그인 없이 · 익명 확인 · 글마다 번호 + 4자리 비밀번호) ----------
+    // sharePosts/{000014} 누구나 읽기 · shareKeys 비밀번호 지문(읽기 막힘) · shareProof 고칠 때 확인용(읽기 막힘)
+    function shareDoc(c, id) { return /databases/$(db)/documents/$(c)/$(id); }
+    function shareProofOk(id) {
+      return request.auth != null
+        && getAfter(shareDoc('shareProof', id)).data.by == request.auth.uid
+        && getAfter(shareDoc('shareProof', id)).data.h == get(shareDoc('shareKeys', id)).data.h;
+    }
+    function shareFieldsOk(d) {
+      return d.kind in ['board', 'plan', 'match', 'growth', 'free']
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 60
+        && d.nick is string && d.nick.size() > 0 && d.nick.size() <= 20
+        && d.body is string && d.body.size() <= 2000
+        && d.img is string && d.data is map;
+    }
+    match /sharePosts/{id} {
+      allow read: if true;
+      allow create: if request.auth != null && id.matches('^[0-9]{6}$')
+        && request.resource.data.keys().hasOnly(['kind', 'title', 'body', 'nick', 'img', 'data', 'no', 'owner', 'createdAt', 'reports'])
+        && shareFieldsOk(request.resource.data)
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.reports == 0
+        && request.resource.data.no == int(id)
+        && getAfter(shareDoc('shareMeta', 'counter')).data.n == request.resource.data.no
+        && existsAfter(shareDoc('shareKeys', id));
+      allow update: if isAdmin()
+        || (shareProofOk(id)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'body', 'nick', 'img', 'data', 'editedAt', 'checkedAt'])
+            && shareFieldsOk(request.resource.data))
+        || (request.auth != null
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reports'])
+            && request.resource.data.reports == resource.data.reports + 1
+            && !exists(shareDoc('shareReports', id + '_' + request.auth.uid))
+            && existsAfter(shareDoc('shareReports', id + '_' + request.auth.uid)));
+      allow delete: if isAdmin() || shareProofOk(id);
+    }
+    match /shareMeta/counter {
+      allow read: if true;
+      allow write: if request.auth != null && request.resource.data.keys().hasOnly(['n'])
+        && request.resource.data.n == (resource == null ? 1 : resource.data.n + 1);
+    }
+    match /shareKeys/{id} {
+      allow read: if false;
+      allow create: if request.auth != null && !exists(shareDoc('shareKeys', id))
+        && getAfter(shareDoc('sharePosts', id)).data.owner == request.auth.uid
+        && request.resource.data.keys().hasOnly(['h']) && request.resource.data.h is string;
+      allow delete: if isAdmin() || shareProofOk(id);
+    }
+    match /shareProof/{id} {
+      allow read: if false;
+      allow write: if request.auth != null && request.resource.data.keys().hasOnly(['h', 'by'])
+        && request.resource.data.by == request.auth.uid;
+    }
+    match /shareReports/{rid} {
+      allow read: if isAdmin();
+      allow create: if request.auth != null && rid.matches('^[0-9]{6}_' + request.auth.uid + '$')
+        && request.resource.data.keys().hasOnly(['no']);
+    }
     match /{document=**} {
       allow read, write: if false;
     }

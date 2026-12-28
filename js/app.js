@@ -113,8 +113,8 @@
   if (new URLSearchParams(location.search).get("embed") === "pad") document.documentElement.classList.add("embed-pad");
   // 택티컬 패드는 코치룸(room.html) 안으로 옮김 (2026-12) — 공개 사이트 메뉴에서 뺌
   const TACTICS_VISIBLE = true; // 2026-12-22 사용자: 택티컬 다시 공개 (코치룸 안에도 그대로)
-  const PAGES = ["home", "about", "lab", ...(SHOP_VISIBLE ? ["shop"] : []), "training", ...(COACH_VISIBLE ? ["coach", "archive", "talk"] : []), ...(TACTICS_VISIBLE ? ["tactics"] : [])];
-  const TITLES = { home: "", about: "소개", lab: "LAB", shop: "샵", training: "트레이닝", coach: "FOR COACH", archive: "아카이브", tactics: "택티컬 패드", talk: "GK 코치 대화방" };
+  const PAGES = ["home", "about", "lab", ...(SHOP_VISIBLE ? ["shop"] : []), "training", ...(COACH_VISIBLE ? ["coach", "archive", "talk"] : []), ...(TACTICS_VISIBLE ? ["tactics"] : []), "share"];
+  const TITLES = { home: "", about: "소개", lab: "LAB", shop: "샵", training: "트레이닝", coach: "FOR COACH", archive: "아카이브", tactics: "택티컬 패드", share: "코치 공유 게시판", talk: "GK 코치 대화방" };
   const COACH_PAGES = COACH_VISIBLE ? ["coach", "archive", "tactics", "talk"] : []; // 메뉴에서 FOR COACH 아래에 묶여요
   // FOR COACH 펼침 메뉴: 무언가 누르면 닫고, 마우스가 메뉴 밖으로 나가면 다시 열릴 수 있게
   $$(".nav-drop").forEach((drop) => {
@@ -1268,8 +1268,13 @@
         </div>
         <label>카테고리<select name="category">${cats.map((c) => `<option>${c}</option>`).join("")}</select></label>
         <label>설명 (선택)<textarea name="desc" maxlength="1000" placeholder="상황, 코칭 포인트, 선수에게 강조할 점"></textarea></label>
-        <div class="form-actions"><button type="button" class="btn btn-ghost btn-sm" data-close>취소</button><button class="btn btn-solid btn-sm">저장하고 링크 복사</button></div>
+        <div class="form-actions"><button type="button" class="btn btn-ghost btn-sm" data-close>취소</button><button type="button" class="btn btn-ghost btn-sm" id="toShareBtn">공유 게시판에 올리기</button><button class="btn btn-solid btn-sm">저장하고 링크 복사</button></div>
       </form>`, { wide: true });
+    $("#toShareBtn", body).addEventListener("click", () => {
+      if (!window.KLShare) return toast("공유 게시판을 불러오지 못했어요");
+      const f = $("#boardForm", body);
+      window.KLShare.fromPad({ state: snap, img: boardImg(snap, 960, 660), title: f.title.value.trim(), body: f.desc.value.trim() });
+    });
     $("#boardForm", body).addEventListener("submit", async (e) => {
       e.preventDefault();
       const f = Object.fromEntries(new FormData(e.target));
@@ -1283,6 +1288,14 @@
       copy(shareUrl(saved));
     });
   });
+
+  // 공유 게시판의 작전판을 내 패드로 열기 (KLShare → 택티컬)
+  window.KLPad = {
+    open(state, title) {
+      location.hash = "#/tactics";
+      setTimeout(() => { if (!needPad()) return; pad.load(JSON.parse(JSON.stringify(state))); renderSegs(); toast(`${title} · 내 패드로 열었어요 (고쳐서 다시 저장할 수 있어요)`); }, 150);
+    },
+  };
 
   /* open a shared board from the URL */
   function openFromHash() {
