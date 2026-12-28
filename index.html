@@ -10,7 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
   <link rel="icon" href="assets/favicon.png" />
-  <link rel="stylesheet" href="css/style.css?v=20261229a" />
+  <link rel="stylesheet" href="css/style.css?v=20261229c" />
+  <link rel="stylesheet" href="css/tools.css?v=20261229a" />
 </head>
 <body>
   <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -32,7 +33,6 @@
       <a href="#/about" data-nav="about">ABOUT</a>
       <a href="#/lab" data-nav="lab">LAB</a>
       <a href="#/tactics" data-nav="tactics">TACTICAL</a>
-      <a href="#/share" data-nav="share">SHARE</a>
       <a href="#/training" data-nav="training">TRAINING</a>
     </nav>
   </header>
@@ -47,7 +47,6 @@
       <a href="#/about"><b>ABOUT</b><span>키퍼랩 소개</span></a>
       <a href="#/lab"><b>LAB</b><span>연구 · 분석 영상</span></a>
       <a href="#/tactics"><b>TACTICAL</b><span>택티컬 패드</span></a>
-      <a href="#/share"><b>SHARE</b><span>코치 공유 자료실</span></a>
       <a href="#/training"><b>TRAINING</b><span>골키퍼 레슨</span></a>
       <a href="room.html" class="side-coach"><b>COACH ROOM</b><span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7" fill="none" stroke="currentColor" stroke-width="2"/></svg> 코치 전용</span></a>
     </nav>
@@ -307,6 +306,8 @@
         <p class="sec-desc">훈련 일지를 쓰듯, 골대 앞 경기장에 골키퍼·선수·도구를 놓고 선과 번호로 훈련을 그리세요. 같은 선수를 복사하면 움직임을 재생할 수 있고, 저장하면 링크로 바로 공유됩니다.</p>
       </header>
 
+      <nav class="tac-parts" id="tacParts" aria-label="택티컬 파트"></nav>
+      <div id="toolPart" class="tool-part" hidden></div>
       <div class="pad pad2">
         <div class="pad2-top">
           <div class="pitch-picker" id="pitchPicker" role="radiogroup" aria-label="경기장 각도"></div>
@@ -442,6 +443,11 @@
   <script src="js/lab-items.js?v=20261224a"></script>
   <script src="js/lab-page.js?v=20261224a"></script>
   <script src="js/talk.js"></script>
-  <script src="js/share.js?v=20261229a"></script>
+  <script src="js/share.js?v=20261229c"></script>
+  <script src="js/tools/common.js?v=20261229a"></script>
+  <script src="js/tools/plan.js?v=20261229a"></script>
+  <script src="js/tools/match.js?v=20261229a"></script>
+  <script src="js/tools/measure.js?v=20261229a"></script>
+  <script src="js/parts.js?v=20261229c"></script>
 </body>
 </html>

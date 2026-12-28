@@ -1416,3 +1416,23 @@ a.lab-card { text-decoration: none; }
 .sh-local { font-size: 12px; color: var(--mute); font-weight: 500; margin-left: 6px; }
 .sh-dacts { align-items: center; }
 .sh-sec .sh-head, .sh-tac .sh-head { margin: 0 0 18px; }
+/* 택티컬 파트 (12/29) */
+.tac-parts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 0 18px; }
+.tac-parts a { display: grid; gap: 2px; padding: 12px 16px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--black); color: var(--mute-2); transition: border-color .2s; }
+.tac-parts a small { font: 11px var(--mono); letter-spacing: .12em; color: var(--mute); }
+.tac-parts a b { font-size: 15px; color: var(--pure); }
+.tac-parts a:hover { border-color: var(--mute); }
+.tac-parts a.on { border-color: var(--pure); background: var(--ink-3); }
+#tactics[data-part]:not([data-part="board"]) > :not(.sec-head):not(.tac-parts):not(.tool-part):not(.coach-tabs) { display: none !important; }
+.tool-part .sh-head { margin: 4px 0 18px; }
+.tp-seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 999px; overflow: hidden; }
+.tp-seg button { background: none; border: 0; color: var(--mute-2); padding: 7px 14px; cursor: pointer; font: inherit; font-size: 13px; }
+.tp-seg button.on { background: var(--pure); color: var(--black); }
+.tool-part .sh-find input { width: 90px; }
+.tp-hint { margin-top: 18px; }
+.tp-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.tp-meta { color: var(--mute-2); font-size: 14px; }
+.tp-acts { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.tp-note { margin: 0 0 14px; padding: 10px 14px; border: 1px dashed var(--line-2); border-radius: 8px; }
+.tp-choose { grid-template-columns: 1fr 1fr; margin-bottom: 14px; }
+@media (max-width: 720px) { .tac-parts { grid-template-columns: repeat(2, 1fr); } .tp-acts { margin-left: 0; } }

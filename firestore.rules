@@ -143,7 +143,7 @@ service cloud.firestore {
         && getAfter(shareDoc('shareProof', id)).data.h == get(shareDoc('shareKeys', id)).data.h;
     }
     function shareFieldsOk(d) {
-      return d.kind in ['board', 'plan', 'match', 'growth', 'free']
+      return d.kind in ['board', 'plan', 'match', 'growth', 'measure', 'free']
         && d.title is string && d.title.size() > 0 && d.title.size() <= 60
         && d.nick is string && d.nick.size() > 0 && d.nick.size() <= 20
         && d.body is string && d.body.size() <= 2000

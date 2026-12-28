@@ -18,6 +18,7 @@
     ["plan", "훈련 계획", "세션 순서 · 시간 · 코칭 포인트"],
     ["match", "경기 분석", "GK 경기 기록 (선수 이름 없이)"],
     ["growth", "측정 기록", "측정값 (선수 이름 없이)"],
+    ["measure", "측정 기록", "측정 기록 (선수 이름 없이)"],
     ["free", "자유 글", "자료 · 질문 · 이야기"],
   ];
   const KN = (k) => (KINDS.find((x) => x[0] === k) || KINDS[4])[1];
@@ -108,6 +109,8 @@
     };
   })();
   const DB = DEMO ? Demo : Fire;
+  // 저장 · 고치기 · 내리기 · 신고가 끝나면 알림 (택티컬 파트 목록이 새로 그림)
+  ["create", "update", "remove", "report"].forEach((m) => { const f = DB[m]; DB[m] = async (...a) => { const r = await f(...a); window.dispatchEvent(new Event("klshare-change")); return r; }; });
   const errMsg = (e) => (e && e.code === "pin") || /permission/.test((e && e.code) || "") ? "번호와 비밀번호가 맞지 않아요" : /network|unavailable/.test((e && e.code) || "") ? "인터넷 연결을 확인해 주세요" : (e && e.message) || "문제가 생겼어요 · 잠시 후 다시";
 
   /* ---------- 사진 줄이기 (긴 쪽 960px · jpeg) ---------- */
@@ -118,7 +121,7 @@
   });
 
   /* ---------- 화면: 종류마다 따로 목록 (택티컬 패드 밑 보드 목록처럼) ---------- */
-  const SEC = { board: ["TACTICAL", "택티컬"], plan: ["TRAINING PLAN", "훈련 계획"], match: ["MATCH", "경기 분석"], growth: ["TEST", "측정 기록"], free: ["FREE", "자유 글"] };
+  const SEC = { board: ["TACTICAL", "택티컬"], plan: ["TRAINING PLAN", "훈련 계획"], match: ["MATCH", "경기 분석"], growth: ["TEST", "측정 기록"], measure: ["TEST", "측정 기록"], free: ["FREE", "자유 글"] };
   const SHOW = 4; // 전체 화면에서 종류마다 보이는 개수
   let tab = "", posts = [], more = false, busy = false;
   root.innerHTML = `
@@ -205,7 +208,7 @@
     const c = e.target.closest(".sh-card"); if (!c) return;
     const p = posts.find((x) => x.no === +c.dataset.no); if (p) detail(p);
   });
-  const linkOf = (no) => `${location.origin}${location.pathname}${DEMO ? "?demo" : ""}#/share/${no}`;
+  const linkOf = (no) => `${location.origin}${location.pathname}${DEMO ? "?demo" : ""}#/tactics/p/${no}`;
 
   async function openPost(no) {
     let p = posts.find((x) => x.no === no);
@@ -334,15 +337,16 @@
           const done = openModal(`<div class="sh-done"><p class="sh-dmeta">올렸어요</p><b class="sh-bigno">${noTxt(no)}</b><p class="form-hint">이 번호와 비밀번호로 어느 기기에서든 고치거나 내릴 수 있어요. 이 기기에서는 [내 글]에 모여 있어요.</p><div class="form-actions"><button class="btn btn-ghost btn-sm" id="dnLink">링크 복사</button><button class="btn btn-solid btn-sm" data-close>확인</button></div></div>`);
           $("#dnLink", done).onclick = () => copyText(linkOf(no), `${noTxt(no)} 링크를 복사했어요`);
         }
-        if (location.hash !== "#/share") history.replaceState(null, "", location.pathname + location.search + "#/share");
-        tab = old ? tab : ""; load();
+        if (/^#\/share/.test(location.hash)) { tab = old ? tab : ""; load(); }
+        renderTac(); // 택티컬 패드 밑 목록도 새로
       } catch (er) { console.error(er); toast(errMsg(er)); btn.disabled = false; }
     });
   }
 
   // 택티컬 패드에서 부름: KLShare.fromPad({ state, img, title, body })
   window.KLShare = {
-    fromPad(o) { location.hash = "#/share"; setTimeout(() => compose(null, "", { kind: "board", title: o.title || "", body: o.body || "", data: { state: o.state, img: o.img } }), 60); },
+    api: { DB, mine, noTxt, idOf, when, esc, errMsg, openModal, closeModal, toast, copyText, linkOf, isAdmin, delPost, report, detail, renderTac },
+    fromPad(o) { setTimeout(() => compose(null, "", { kind: "board", title: o.title || "", body: o.body || "", data: { state: o.state, img: o.img } }), 60); },
   };
 
   // 택티컬 패드 밑: 공유된 택티컬 목록 (SHARE 의 택티컬 칸과 같은 것)
