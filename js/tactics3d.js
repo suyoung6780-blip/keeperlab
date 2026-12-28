@@ -440,6 +440,40 @@
   const GK_POSES = ["set_low", "set", "set_high", "sidestep", "run", "catch_high", "catch_mid", "catch_low", "jump", "punch", "dive_low", "dive_mid", "dive_high", "onevone", "kblock", "spread", "gkpass", "kick", "roll", "throw"];
   const FIELD_POSES = ["stand", "run", "jockey", "gkpass", "shoot", "cross", "header"];
   const COACH_POSES = ["stand", "point", "feed", "gkpass", "shoot", "run"];
+  // 자세 더하기 (12/29): Mixamo 실제 동작의 한 장면을 그대로 자세로 씀 [동작 파일, 장면 번호, 이름, 묶음, 받기 전 대신 쓸 자세]
+  const CLIP_POSES = {
+    gk_idle:    ["x_idle", 23, "가볍게 대기", "기본자세", "set_high"],
+    direct:     ["x_direct", 71, "지시하기", "소통", "point"],
+    celebrate:  ["x_cheer", 16, "세리머니", "소통", "stand"],
+    catch_cross:["x_catch4", 20, "점프 캐칭 (무릎)", "캐칭", "jump"],
+    catch_over: ["x_catch3", 12, "머리 위 캐칭", "캐칭", "catch_high"],
+    scoop:      ["x_scoop", 11, "스쿱 (걷어 올리기)", "캐칭", "catch_low"],
+    tip:        ["x_miss", 9, "한 손 뻗기", "세이빙", "punch"],
+    bodyblock:  ["x_block2", 28, "바디 블락", "1:1", "kblock"],
+    dropkick:   ["x_dropkick", 34, "드롭킥", "배급", "kick"],
+    place:      ["x_place2", 34, "공 내려놓기", "배급", "catch_low"],
+    jog:        ["x_jog", 4, "조깅", "기본", "run"],
+    dribble:    ["x_dribble", 9, "드리블", "공격", "run"],
+    chip:       ["x_chip", 5, "칩슛", "공격", "shoot"],
+    scissor:    ["x_scissor", 13, "오버헤드킥", "공격", "header"],
+    tackle:     ["x_tackle", 14, "슬라이딩 태클", "수비", "jockey"],
+    throwin:    ["x_throwin", 18, "스로인", "공격", "throw"],
+    sad:        ["x_sad", 23, "아쉬움", "기본", "stand"],
+    clap:       ["x_clap", 31, "박수", "코치", "stand"],
+    cheer:      ["x_cheer2", 17, "환호", "코치", "stand"],
+  };
+  Object.entries(CLIP_POSES).forEach(([id, [, , n, g, alias]]) => { POSES[id] = { ...POSES[alias], n, g }; });
+  GK_POSES.splice(GK_POSES.indexOf("set_high") + 1, 0, "gk_idle");
+  GK_POSES.splice(GK_POSES.indexOf("catch_low") + 1, 0, "scoop", "catch_over", "catch_cross");
+  GK_POSES.splice(GK_POSES.indexOf("dive_high") + 1, 0, "tip");
+  GK_POSES.splice(GK_POSES.indexOf("spread") + 1, 0, "bodyblock");
+  GK_POSES.splice(GK_POSES.indexOf("kick") + 1, 0, "dropkick");
+  GK_POSES.push("place", "direct", "celebrate");
+  FIELD_POSES.splice(FIELD_POSES.indexOf("run") + 0, 0, "jog");
+  FIELD_POSES.splice(FIELD_POSES.indexOf("run") + 1, 0, "dribble");
+  FIELD_POSES.splice(FIELD_POSES.indexOf("jockey") + 1, 0, "tackle");
+  FIELD_POSES.push("chip", "scissor", "throwin", "celebrate", "sad");
+  COACH_POSES.push("direct", "clap", "cheer");
   const POSE_LIST = { gk: GK_POSES, own: FIELD_POSES, opp: FIELD_POSES, coach: COACH_POSES };
   const BASE = { b: [0, 0, 0], sp: [0, 0], hd: 0, la: [0, 0], le: [0, 0], ra: [0, 0], re: [0, 0], ll: [0, 0], lk: 0, rl: [0, 0], rk: 0, air: 0 };
   const POSE_KEYS = Object.keys(BASE);
@@ -459,6 +493,7 @@
     cross_ready: "set_high", cross_jump: "jump", cross_catch: "jump", save_low: "dive_low", save_mid: "dive_mid", save_high: "dive_high",
     pass_front: "gkpass", throw_front: "throw", under_front: "roll", kick_long: "kick", kick_forward: "kick", kick_side: "kick",
   };
+  Object.entries(CLIP_POSES).forEach(([id, v]) => { RIG_ALIAS[id] = v[4]; });
   function poseParams(id, mirror) {
     const src = POSES[id] || POSES[RIG_ALIAS[id]] || POSES.stand, p = {};
     POSE_KEYS.forEach((k) => { p[k] = src[k] != null ? src[k] : BASE[k]; });
@@ -707,11 +742,16 @@
        달리기는 실제 달리기 동작 한 주기 · 받는 양: 동작 17개 약 1.1MB (gzip 전) — 모델이 뜬 뒤 뒤에서 받음 */
     const CLIP_OF = { dive_low: "dive2", dive_mid: "dive", dive_high: "dive", catch_mid: "catch_mid", catch_low: "catch_low", catch_knee: "catch_low", catch_high: "catch_high", jump: "catch_high",
       kblock: "kblock", kick: "kick", throw: "throw", roll: "roll", gkpass: "pass", shoot: "shoot", cross: "pass", header: "header", sidestep: "sidestep" };
+    Object.entries(CLIP_POSES).forEach(([id, [cn]]) => { CLIP_OF[id] = cn; });
     const CL = {}; let clipsReady = false;
     function loadClips() {
       const names = [...new Set(["run", ...Object.values(CLIP_OF)])];
       Promise.all(names.map((n) => fetch(BASE + "clips/" + n + ".json").then((r) => (r.ok ? r.json() : null)).then((c) => { if (c) CL[n] = c; }).catch(() => {})))
-        .then(() => { clipsReady = Object.keys(CL).length > 0; if (clipsReady) sprites.clear(); });
+        .then(() => {
+          // 새 자세: 동작의 그 장면을 굳힌 자세로 (엉덩이 높이만 · 옆/앞뒤 이동은 선수 위치가 맡음)
+          Object.entries(CLIP_POSES).forEach(([id, [cn, fi]]) => { const C = CL[cn]; if (!C) return; const fr = C.frames[Math.min(fi, C.frames.length - 1)]; D.poses[id] = { q: fr.q, hp: [0, fr.hp[1], 0] }; peakCache[cn + ">" + id] = Math.min(fi, C.frames.length - 1); });
+          clipsReady = Object.keys(CL).length > 0; if (clipsReady) { sprites.clear(); window.dispatchEvent(new Event("gk3d-clips")); }
+        });
     }
     // 동작 안에서 목표 자세와 가장 닮은 장면(정점) — 그 장면에서 멈추면 저장된 자세와 이어짐
     const peakCache = {};
@@ -1395,6 +1435,7 @@
 
   // 팔레트 아이콘 (비스듬히 앞에서 본 모습, 칸에 맞춤)
   const figIconCache = new Map();
+  window.addEventListener("gk3d-clips", () => figIconCache.clear()); // 실제 동작 자세가 오면 아이콘 새로
   function figureIcon(kind, id, size = 112, rot = 0.55, kits) {
     const key = kind + id + size + "|" + rot + "|" + JSON.stringify((kits && kits[kind]) || "");
     if (figIconCache.has(key)) return figIconCache.get(key);
@@ -1650,6 +1691,17 @@
   }
 
   // 반투명: 재질을 복제해서 이 아이템에만 적용
+  // 도구 색 바꾸기 (12/29): 도구의 '색 있는 부분'만 고른 색으로 (흰 · 검정 · 회색 부분은 그대로)
+  //  색 있는 부분이 없는 도구(흰 막대 등)는 어둡지 않은 부분 전체를 칠함
+  const EQ_COLORS = ["#ff6a1a", "#ffcf1f", "#c6f432", "#1f9d55", "#4fc3f7", "#2f6fdc", "#7b4fd6", "#ff5fa2", "#c8202f", "#f4f4f2", "#8a8f98", "#1b1b1b"];
+  function tintEquip(root, color) {
+    const hsl = { h: 0, s: 0, l: 0 }, list = [];
+    root.traverse((o) => { if (o.isMesh && o.material && o.material.color) { o.material.color.getHSL(hsl); list.push({ o, s: hsl.s, l: hsl.l }); } });
+    let hit = list.filter((x) => x.s > 0.35 && x.l > 0.12 && x.l < 0.88);
+    if (!hit.length) hit = list.filter((x) => x.l > 0.25);
+    const c = new T.Color(color).getHex();
+    hit.forEach(({ o }) => { o.material = std(c, o.material.roughness != null ? o.material.roughness : 0.6); });
+  }
   function setOpacity(root, op) {
     if (op == null || op >= 0.999) return;
     root.traverse((o) => {
@@ -1676,6 +1728,7 @@
       root.add(b);
     } else {
       root = makeEquip(it.kind);
+      if (it.color) tintEquip(root, it.color);
     }
     setOpacity(root, it.op);
     if (!isPerson(it.kind)) root.scale.setScalar(ITEM_SCALE);
@@ -2787,6 +2840,12 @@
         if (person || it.kind === "ball") html += B("op", "◐", "투명도 바꾸기");
         if (it.kind === "ball") html += B("ballH", it.h > 0.3 ? "⬇" : "⬆", it.h > 0.3 ? "땅으로" : "공중으로");
         if (it.step) html += B("unseq", "순서 빼기", "애니메이션 순서에서 빼기");
+        if (!person && it.kind !== "ball") {
+          html += `<span class="ftb-br"></span><span class="ftb-name ftb-part">색</span>`
+            + EQ_COLORS.map((c) => `<button type="button" class="sw ${(it.color || "") === c ? "on" : ""}" data-a="ecolor" data-v="${c}" style="--c:${c}" title="도구 색"></button>`).join("")
+            + `<label class="pk-pick" title="직접 고르기"><input type="color" data-e="1" value="${it.color || "#ff6a1a"}" aria-label="도구 색 직접 고르기" /></label>`
+            + (it.color ? B("ecolorReset", "기본색", "원래 색으로") : "");
+        }
       } else if (sel.t === "line") {
         const l = state.lines[sel.i];
         html += `<span class="ftb-name">선</span>`;
@@ -2846,6 +2905,8 @@
     }
     ftb.addEventListener("pointerdown", (e) => e.stopPropagation());
     ftb.addEventListener("change", (e) => {
+      const ie = e.target.closest("input[type=color][data-e]");
+      if (ie && sel && sel.t === "item") { pushUndo(); update(sel.it, { color: ie.value }); return; }
       const i = e.target.closest("input[type=color][data-p]");
       if (!i || !sel || sel.t !== "item") return;
       pushUndo(); setKit(sel.it, i.dataset.p, i.value);
@@ -2864,6 +2925,8 @@
         else if (a === "kit") { undoS.pop(); kitOpen = kitOpen === (it.pid || it.id) ? null : it.pid || it.id; renderToolbar(); }
         else if (a === "kscope") { undoS.pop(); kitScope = v; renderToolbar(); }
         else if (a === "kc") setKit(it, b.dataset.p, v);
+        else if (a === "ecolor") update(it, { color: v });
+        else if (a === "ecolorReset") { delete it.color; rebuildItem(it); renderToolbar(); }
         else if (a === "pkitReset") {
           const g = it.pid || it.id;
           state.items.filter((x) => (x.pid || x.id) === g).forEach((x) => { delete x.kit; });
@@ -2937,13 +3000,16 @@
       if (hint) hint.textContent = playing ? HINT.play : HINT[m] || HINT.select;
       syncPalette();
     }
+    window.addEventListener("gk3d-clips", () => { try { renderPalette(); dirty(); } catch (e) { /* 패드가 닫힘 */ } }); // 실제 동작이 다 오면 자세 그림 다시
     function renderPalette() {
       if (!palette) return;
       const tabs = TABS.map((t) => `<button type="button" role="tab" class="pt ${tab === t.id ? "on" : ""}" data-tab="${t.id}" aria-selected="${tab === t.id}">${t.name}</button>`).join("");
       let body = "";
       if (POSE_LIST[tab]) {
         const FRONT_ICON = new Set(["catch_mid", "catch_knee"]); // 정수리가 보이는 정면 모습으로 보여줌
-        body = POSE_LIST[tab].map((id) => `<button type="button" class="pi" data-pose="${id}" title="${POSES[id].n}"><img src="${figureIcon(tab, id, 112, FRONT_ICON.has(id) ? -0.28 : 0.55, state.kits)}" alt="" width="56" height="56" /><span>${POSES[id].n}</span></button>`).join("");
+        const pb = (id) => `<button type="button" class="pi" data-pose="${id}" title="${POSES[id].n}"><img src="${figureIcon(tab, id, 112, FRONT_ICON.has(id) ? -0.28 : 0.55, state.kits)}" alt="" width="56" height="56" /><span>${POSES[id].n}</span></button>`;
+        const grs = [...new Set(POSE_LIST[tab].map((id) => POSES[id].g))]; // 자세 묶음 (12/29)
+        body = grs.map((g) => `<p class="pal-group">${g}</p>` + POSE_LIST[tab].filter((id) => POSES[id].g === g).map(pb).join("")).join("");
       } else if (tab === "gear") {
         const gb = (k) => `<button type="button" class="pi" data-gear="${k}" title="${KIND_NAME[k]}"><img src="${equipIcon(k)}" alt="" width="56" height="56" /><span>${KIND_NAME[k]}</span></button>`;
         body = gb("ball") + EQUIP_GROUPS.map(([gid, gname]) => `<p class="pal-group">${gname}</p>` + Object.keys(EQUIP).filter((k) => EQUIP[k].g === gid).map(gb).join("")).join(""); // 훈련 도구 묶음 (12/28)
