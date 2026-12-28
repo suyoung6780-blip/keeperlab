@@ -611,6 +611,7 @@
         D = { meta, bin, poses, body, bodyN, hair };
         buildShared();
         state = "ready"; done(true);
+        loadClips(); // 실제 동작(Mixamo) — 받는 동안엔 예전처럼 자세 섞기
       }).catch(() => { state = "failed"; done(false); });
       return ready;
     }
@@ -700,6 +701,31 @@
       });
       return (models[kind] = { root, inner, bones, B, fists, kit, MAT });
     }
+    /* ---------- 실제 동작 (2026-12-28) ----------
+       assets/gk3d/clips/<이름>.json = Mixamo 동작을 초당 15장 · 뼈마다 회전(q) · 엉덩이 위치(hp)로 뽑은 것 (도구/gk3d-clips)
+       장면 사이 자세가 바뀌면 굳은 두 자세를 섞는 대신, 그 자세로 가는 실제 동작을 재생 (처음 25%는 앞 자세에서 부드럽게 넘어감)
+       달리기는 실제 달리기 동작 한 주기 · 받는 양: 동작 17개 약 1.1MB (gzip 전) — 모델이 뜬 뒤 뒤에서 받음 */
+    const CLIP_OF = { dive_low: "dive2", dive_mid: "dive", dive_high: "dive", catch_mid: "catch_mid", catch_low: "catch_low", catch_knee: "catch_low", catch_high: "catch_high", jump: "catch_high",
+      kblock: "kblock", kick: "kick", throw: "throw", roll: "roll", gkpass: "pass", shoot: "shoot", cross: "pass", header: "header", sidestep: "sidestep" };
+    const CL = {}; let clipsReady = false;
+    function loadClips() {
+      const names = [...new Set(["run", ...Object.values(CLIP_OF)])];
+      Promise.all(names.map((n) => fetch(BASE + "clips/" + n + ".json").then((r) => (r.ok ? r.json() : null)).then((c) => { if (c) CL[n] = c; }).catch(() => {})))
+        .then(() => { clipsReady = Object.keys(CL).length > 0; if (clipsReady) sprites.clear(); });
+    }
+    // 동작 안에서 목표 자세와 가장 닮은 장면(정점) — 그 장면에서 멈추면 저장된 자세와 이어짐
+    const peakCache = {};
+    function clipPeak(cn, pose) {
+      const k = cn + ">" + pose; if (peakCache[k] != null) return peakCache[k];
+      const C = CL[cn], P = D.poses[pose]; let best = 0, bd = Infinity;
+      if (C && P) C.frames.forEach((f, fi) => { let d = 0; f.q.forEach((q, i) => { const p = P.q[i]; d += 1 - Math.abs(q[0] * p[0] + q[1] * p[1] + q[2] * p[2] + q[3] * p[3]); }); if (d < bd) { bd = d; best = fi; } });
+      return (peakCache[k] = best);
+    }
+    function setClipFrame(M, fr, w) { // w: 이 장면을 얼마나 섞을지 (1 = 그대로)
+      const q = new T.Quaternion(), qa = new T.Quaternion();
+      M.bones.forEach((bo, i) => { q.fromArray(fr.q[i]); if (w >= 0.999) bo.quaternion.copy(q); else bo.quaternion.slerp(q, w); });
+      const hy = fr.hp[1]; const h = M.B.Hips.position; h.y += (hy - h.y) * w; // 옆 · 앞뒤 이동은 선수 위치가 맡음 (두 번 움직이지 않게)
+    }
     const poseOf = (id, kind) => {
       const P = D.poses;
       if (P[id]) return id;
@@ -708,6 +734,16 @@
       return P[DEFAULT_POSE[kind]] ? DEFAULT_POSE[kind] : "stand";
     };
     function setPose(M, a, b, t) {
+      const cn = b && t > 0 && a !== b && clipsReady ? CLIP_OF[b] : null;
+      if (cn && CL[cn]) { // 실제 동작: 앞 자세 → (동작 처음 ~ 정점)
+        setPoseStatic(M, a, null, 0);
+        const C = CL[cn], pk = Math.max(1, clipPeak(cn, b)), fi = Math.min(pk, Math.round(t * pk));
+        const ease = Math.min(1, t / 0.25); setClipFrame(M, C.frames[fi], ease * ease * (3 - 2 * ease));
+        return;
+      }
+      setPoseStatic(M, a, b, t);
+    }
+    function setPoseStatic(M, a, b, t) {
       const pa = D.poses[a], pb = b ? D.poses[b] : null, q = new T.Quaternion(), qb = new T.Quaternion();
       M.bones.forEach((bo, i) => {
         q.fromArray(pa.q[i]);
@@ -735,6 +771,7 @@
     }
     function setPoseRun(M, a, b, t, run) {
       setPose(M, a, b, t); // 원래 자세 (앞 · 뒤 자세 사이)
+      if (clipsReady && CL.run) { const C = CL.run, fr = C.frames[Math.floor(run.ph * C.frames.length) % C.frames.length]; setClipFrame(M, fr, run.w); return; } // 실제 달리기
       const R0 = D.poses.run; if (!R0) return;
       const R1 = mirrorPoseQ(M, "run");
       const s = (1 - Math.cos(run.ph * Math.PI * 2)) / 2; // 0 → 1 → 0 : 왼발 앞 → 오른발 앞 → 왼발 앞
@@ -767,7 +804,7 @@
       const rot = Math.round((it.rot || 0) * 60) / 60;
       const col = colors || KIT_DEFAULT[it.kind] || KIT_DEFAULT.own;
       const run = it._run && it._run.w > 0.03 ? { ph: Math.round(it._run.ph * 16) / 16 % 1, w: Math.round(it._run.w * 6) / 6 } : null;
-      const key = [it.kind, a, b, t, mirror ? 1 : 0, rot, run ? `${run.ph}~${run.w}` : '', cq.toArray().map((v) => v.toFixed(3)).join(","), px, col.shirt, col.shorts, col.socks].join("|");
+      const key = [clipsReady ? 'c' : 'p', it.kind, a, b, t, mirror ? 1 : 0, rot, run ? `${run.ph}~${run.w}` : '', cq.toArray().map((v) => v.toFixed(3)).join(","), px, col.shirt, col.shorts, col.socks].join("|");
       let sp = sprites.get(key);
       if (sp) return sp;
       const M = model(it.kind);
@@ -1728,6 +1765,14 @@
 
   // proj(V3) → [px, py] · u = 화면 크기 기준 단위(px)
   // o: { sel, draft, cam, rigOf(it), hide:Set(id), actors:[{it, rig}] }
+  /* ---------- 보기 방식 (2026-12-28 대표 지시) ----------
+     그림 = 편집 중 멈춘 화면 · PNG · 리포트/계획표에 붙는 장면 → 움직임 안내를 보여 줌
+     영상 = 장면 재생 · 영상(MP4) 저장 → 실제로 움직이니 안내는 숨김
+     안내 = ① 움직임 화살표(공 이동 · 공 곡선 · 공중볼 · 선수 이동 · 선수 곡선) ② 다음 동작 미리보기(복사한 선수의 흐린 앞 자세)
+            ③ 공 위 '잡기/쳐내기' 표시 · 쳐내기 화살표 — 펜 · 일자 선 · 영역 · 글자 · 번호는 설명이라 둘 다 보임 */
+  const MOTION_LINES = new Set(["pass", "passc", "lob", "run", "runc"]);
+  const GUIDE = { image: { motion: true, ghost: true, actTag: true }, video: { motion: false, ghost: false, actTag: false } };
+  const guide = (view) => GUIDE[view === "video" ? "video" : "image"];
   function drawOverlay(g, proj, s, u, o = {}) {
     const sel = o.sel, draft = o.draft;
     const P = (x, z, y = LINE_Y) => proj(V3(x, y, z));
@@ -1746,7 +1791,8 @@
       }
     });
     // 선 (뒤로 보낸 선은 사람보다 먼저 = 선수 아래에 깔림 · 나머지는 사람 위)
-    const lines = draft ? [...(s.lines || []), draft] : s.lines || [];
+    const G = guide(o.view);
+    const lines = (draft ? [...(s.lines || []), draft] : s.lines || []).filter((l) => G.motion || !MOTION_LINES.has(l.type));
     const drawLines = (under) => lines.forEach((l, i) => {
       if (!!l.under !== under) return;
       const pts = linePath(l).map(proj);
@@ -1793,7 +1839,7 @@
     drawLines(true);
     // 사람 · 공 · 도구 (순서 지정 → 먼 쪽부터)
     if (o.cam) {
-      const all = (s.items || []).filter((it) => !(o.hide && o.hide.has(it.id))).map((it) => (isPerson(it.kind) ? { it, rig: o.rigOf(it) } : { it }));
+      const all = (s.items || []).filter((it) => !(o.hide && o.hide.has(it.id)) && (G.ghost || !(it.pid && it.op != null && it.op < 0.999))).map((it) => (isPerson(it.kind) ? { it, rig: o.rigOf(it) } : { it }));
       (o.actors || []).forEach((a) => all.push(a));
       const inv = o.cam.matrixWorldInverse;
       const dz = (f) => (f.rig ? f.rig.B.hips.getWorldPosition(V3()) : V3(f.it.x, 0.3, f.it.z)).applyMatrix4(inv).z;
@@ -2278,9 +2324,10 @@
       if (over.width !== Math.round(W * dpr)) { over.width = Math.round(W * dpr); over.height = Math.round(H * dpr); }
       og.setTransform(dpr, 0, 0, dpr, 0, 0);
       og.clearRect(0, 0, W, H);
-      drawOverlay(og, proj, state, unit(), { sel: playing ? null : sel, draft: draft && draft.line, cam: camera, w: W, h: H, figScale: (ANGLES[state.angle] || {}).fig, rigOf, hide: playing && playing.hide, actors: playing ? playing.figs : [] });
+      const view = playing || rec ? "video" : "image";
+      drawOverlay(og, proj, state, unit(), { view, sel: playing ? null : sel, draft: draft && draft.line, cam: camera, w: W, h: H, figScale: (ANGLES[state.angle] || {}).fig, rigOf, hide: playing && playing.hide, actors: playing ? playing.figs : [] });
       if (playing && playing.fx && playing.fx.length) drawSaveFx(og);
-      if (!playing) drawActTags(og);
+      if (guide(view).actTag && !playing) drawActTags(og);
       if (draft && draft.zone) {
         const pts = zonePts({ shape: zoneShape, a: draft.zone.a, b: draft.zone.b }).map(([x, z]) => proj(V3(x, 0.01, z)));
         og.beginPath(); pts.forEach(([x, y], k) => og[k ? "lineTo" : "moveTo"](x, y)); og.closePath();
