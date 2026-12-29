@@ -514,3 +514,75 @@ body.mn-lock { overflow: hidden; }
 .md-focus button { padding: 7px 10px; border-radius: 6px; border: 1px solid #2c2c2c; background: #0d0d0d; color: #cfd3d8; font: 600 12.5px var(--sans); cursor: pointer; }
 .md-focus button.on { background: var(--tp-acc, #6fdc8c); color: #0b0b0b; border-color: var(--tp-acc, #6fdc8c); }
 .md-note { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid #2a2a2a; background: #070707; color: var(--white); font: 13px var(--sans); }
+
+/* 12/29 LOAD 누르기 방식 */
+.ld-tc button { border-top: 3px solid var(--c) !important; }
+.ld-tc button.on { background: color-mix(in srgb, var(--c) 24%, transparent) !important; color: var(--pure) !important; border-color: var(--c) !important; }
+.ld-mds { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 4px 0 12px; }
+.ld-mds > span { font-size: 12px; color: var(--mute-2); margin-right: 4px; font-weight: 700; }
+.ld-mds button { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line-2); background: none; color: var(--mute-2); font: 700 12px ui-monospace, monospace; cursor: pointer; }
+.ld-mds button.on { background: #4fc3f7; color: #0b0b0b; border-color: #4fc3f7; }
+.ld-steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+.ld-q small { font-weight: 400; color: var(--mute-2); margin-left: 6px; }
+.ld-row2 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; margin-bottom: 12px; }
+.ld-row2 > div > span { display: block; font-size: 12px; color: var(--mute-2); margin-bottom: 6px; }
+.ld-pick { display: flex; flex-wrap: wrap; gap: 5px; }
+.ld-pick button { padding: 7px 11px; border-radius: 8px; border: 1px solid var(--line-2); background: none; color: var(--mute-2); font: 600 12px var(--sans); cursor: pointer; }
+.ld-pick button.on { background: var(--pure); color: var(--black); border-color: var(--pure); }
+.ld-pick button.on.warn { background: #ff4d4f; border-color: #ff4d4f; color: #fff; }
+@media (max-width: 640px) { .ld-row2 { grid-template-columns: 1fr; } }
+
+/* 12/29 MATCH 누르기 방식 */
+.mt-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.mt-chips button { padding: 8px 12px; border-radius: 9px; border: 1px solid var(--line-2); background: none; color: var(--mute-2); font: 600 13px var(--sans); cursor: pointer; }
+.mt-chips button.on { background: var(--pure); color: var(--black); border-color: var(--pure); }
+.mt-chips.sm button { padding: 5px 9px; font-size: 12px; }
+.mt-chips.top button { padding: 7px 10px; font-size: 12px; }
+.mt-act button { border-top: 3px solid var(--c); }
+.mt-act button.on { background: color-mix(in srgb, var(--c) 26%, transparent); color: var(--pure); border-color: var(--c); }
+.mt-chips.res button[data-cv="GOAL"].on { background: #ff4d4f; border-color: #ff4d4f; color: #fff; }
+.mt-chips.res button[data-cv^="SAVE"].on { background: #3fd14a; border-color: #3fd14a; color: #0b0b0b; }
+.mt-step { display: grid; grid-template-columns: 22px 92px 1fr; gap: 8px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line-1, #222); }
+.mt-step > b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #ff9f43; color: #0b0b0b; font-size: 12px; margin-top: 4px; }
+.mt-step > span { font: 700 13px var(--sans); padding-top: 7px; }
+.mt-step > span small { display: block; font-weight: 400; color: var(--mute-2); font-size: 11px; }
+.mt-step .mt-chips + .mt-chips { margin-top: 6px; grid-column: 3; }
+.mt-min { grid-column: 3; display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--mute-2); }
+.mt-min input { width: 70px; }
+.mt-pick { display: flex; align-items: flex-end; gap: 10px; }
+.mt-pen { padding: 8px 12px; border-radius: 9px; border: 1px solid var(--line-2); background: none; color: var(--mute-2); font: 700 12px var(--sans); cursor: pointer; }
+.mt-pen.on { background: #ffd23f; color: #0b0b0b; border-color: #ffd23f; }
+.mt-more { margin: 10px 0; }
+.mt-more summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--mute-2); }
+.mt-more[open] summary { margin-bottom: 8px; }
+.mt-cue { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: start; margin-bottom: 8px; }
+.mt-cue > span { font-size: 12px; color: var(--mute-2); padding-top: 5px; }
+.mt-score { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mt-score > i { font-style: normal; font-size: 22px; font-weight: 800; }
+.mt-mq { display: flex; gap: 5px; margin-top: 6px; }
+.mt-mq button { padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line-2); background: none; color: var(--mute-2); font: 600 11px ui-monospace, monospace; cursor: pointer; }
+@media (max-width: 640px) { .mt-step { grid-template-columns: 22px 1fr; } .mt-step > .mt-chips, .mt-step > .mt-pick, .mt-min { grid-column: 1 / -1; } .mt-cue { grid-template-columns: 1fr; } }
+.ld-mq { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.ld-mq button { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line-2); background: none; color: var(--mute-2); font: 600 12px ui-monospace, monospace; cursor: pointer; }
+.ld-mq button:hover { border-color: #ff7a45; color: #ff7a45; }
+.ld-tg { display: flex; flex-wrap: wrap; gap: 8px; }
+.ld-tg label { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line-2); border-radius: 10px; font-size: 13px; cursor: pointer; }
+.ld-tg input[type=checkbox] { width: 16px !important; height: 16px !important; min-height: 0 !important; padding: 0 !important; margin: 0; flex: none; accent-color: #ff7a45; }
+
+/* 12/29 TEST 누르기 */
+.ms-meta2 { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 6px 0 12px; }
+.ms-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ms-pick > span { font-size: 11px; color: var(--mute-2); margin-right: 4px; font-weight: 700; }
+.ms-pick button { padding: 5px 9px; border-radius: 8px; border: 1px solid var(--line-2); background: none; color: var(--mute-2); font: 600 12px var(--sans); cursor: pointer; }
+.ms-pick button.on { background: var(--pure); color: var(--black); border-color: var(--pure); }
+.ms-pick.sm button { padding: 4px 8px; font-size: 11px; }
+.ms-items { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.ms-it2 { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid var(--line-2); border-top: 3px solid #3fd0e0; }
+.ms-ih { display: flex; flex-direction: column; gap: 6px; }
+.ms-ih b { font-size: 14px; }
+.ms-ih small { color: var(--mute-2); font-size: 11px; }
+.ms-iv { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ms-iv input { width: 92px !important; font: 800 20px ui-monospace, monospace !important; text-align: center; }
+.ms-iv em { font-style: normal; color: var(--mute-2); font-size: 12px; }
+.ms-iv button { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line-2); background: none; color: var(--pure); font-size: 18px; cursor: pointer; }
+.ms-iv small { width: 100%; color: var(--mute-2); font-size: 11px; }

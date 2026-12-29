@@ -848,6 +848,7 @@
     const bad = al.filter((a) => a.lv === "bad" || a.lv === "warn");
     main().innerHTML = `<a href="#players" class="b ghost sm" style="margin-bottom:12px">${ic("back")}선수</a>${pHead(p, ms)}
       ${bad.length ? `<div class="alstrip"><span class="k">자동 분석</span>${bad.slice(0, 3).map((a) => `<span class="chip" style="--c:${LV[a.lv][1]}"><b>${esc(a.t)}</b> ${esc(a.d)}</span>`).join("")}<button class="b sm ghost" id="alAll">모두 보기 ${al.length}</button></div>` : `<div class="alstrip ok"><span class="k">자동 분석</span><span class="sub">떨어진 기록이 없어요</span>${al.length ? `<button class="b sm ghost" id="alAll">자세히 ${al.length}</button>` : ""}</div>`}
+      ${pGlance(X)}
       <div class="pcards">${PSEC.map(([k, n, col, icn]) => { const c = CARDS[k]; return `<a class="pc" href="#p/${id}/${k}" style="--k:${col}"><div class="pc-h"><span class="pc-ic">${ic(icn)}</span><h3>${n}</h3>${c.flag ? `<span class="pc-flag">확인</span>` : ""}<span style="flex:1"></span><button class="b sm" data-add="${k}">${ic("plus")}${c.add}</button></div>
           <div class="pc-b"><div><div class="pc-big">${c.big}<u>${c.u}</u></div><div class="pc-sub">${c.sub}</div></div>${c.viz}</div>
           <div class="pc-l">${c.lines.filter(Boolean).map((x) => `<div>${x}</div>`).join("") || `<div class="sub">—</div>`}</div><div class="pc-go">들어가기 →</div></a>`; }).join("")}</div>
@@ -860,6 +861,33 @@
     $$("canvas[data-rt]").forEach((c) => spark(c, rows.slice().reverse().map((r) => +r.g.rating || 0)));
     if (lastPid === id) requestAnimationFrame(() => window.scrollTo(0, keepY));
   };
+  // 선수 첫 화면 '한눈에' (12/29): 부하 신호등 · 이번 주 MD · 훈련 주제 · 실점 지도 · 측정 화살표 — 글 대신 그림
+  function pGlance(X) {
+    const { p, logs, rows, labMets } = X, id = p.id, G = window.GK;
+    // 1) 부하 신호등: 이번 주 sRPE ÷ 지난 4주 평균 (키퍼랩 제안 기준 · 참고용)
+    const W = G ? G.weeks(G.loadRows(id, D)) : [], L = W[W.length - 1], past = W.slice(-5, -1).filter((w) => w.srpe > 0);
+    const avg = past.length ? past.reduce((a, w) => a + w.srpe, 0) / past.length : 0, ratio = L && avg ? L.srpe / avg : null, pc = ratio != null ? Math.round(ratio * 100) : null;
+    const RD = "#ff4d4f", YL = "#ffcf1f", GN = "#3fd14a";
+    const lv = ratio == null ? ["", "기록이 2주 넘게 쌓이면 켜져요"] : ratio > 1.5 ? [RD, `평소의 ${pc}% · 많이 높아요`] : ratio > 1.3 ? [YL, `평소의 ${pc}% · 조금 높아요`] : ratio < 0.7 ? [YL, `평소의 ${pc}% · 낮아요`] : [GN, `평소의 ${pc}% · 알맞아요`];
+    const t1 = `<a class="gl" href="#p/${id}/load" style="--k:${lv[0] || "#7d8691"}"><small>부하 신호등</small><div class="gl-tl">${[RD, YL, GN].map((c) => `<i style="--c:${c}" class="${lv[0] === c ? "on" : ""}"></i>`).join("")}</div><b>${L ? Math.round(L.srpe) : "—"}<u>AU</u></b><span>${L ? `${fmtD(L.k)} 주 · ` : ""}${lv[1]}</span><em>키퍼랩 제안 · 참고용</em></a>`;
+    // 2) 이번 주 MD 막대 (월~일) · ● = 이 선수가 참여한 훈련
+    const t0 = new Date(today() + "T00:00"); t0.setDate(t0.getDate() - ((t0.getDay() + 6) % 7));
+    const days = [...Array(7)].map((_, i) => { const d = new Date(t0); d.setDate(t0.getDate() + i); return ymd(d); });
+    const bars = days.map((ds, i) => { const x = gkMdDay(ds), g = x.md === "MD", h = g ? 100 : { l: 34, m: 64, h: 90 }[x.int] || 8; return `<div class="gl-d ${ds === today() ? "now" : ""}"><span class="gl-bar"><i style="height:${h}%;--c:${g ? "#ff7a45" : GK_INTC[x.int] || "#3a3d44"}"></i></span><b>${g ? "⚽" : x.md ? x.md.replace("MD", "") : "·"}</b><small>${"월화수목금토일"[i]}</small><em>${logs.some((l) => l.date === ds) ? "●" : ""}</em></div>`; }).join("");
+    const t2 = `<a class="gl" href="#cal" style="--k:#4fc3f7"><small>이번 주 MD</small><div class="gl-md">${bars}</div><span>막대 = 강도 · ● = 참여한 훈련</span></a>`;
+    // 3) 훈련 주제 도넛 (최근 90일 참여 일지 · 3 큰 틀)
+    const since = ymd(new Date(Date.now() - 90 * 864e5)), lg = logs.filter((l) => l.date >= since), cnt = THEMES.map((t) => lg.filter((l) => l.theme === t.k).length), tot = cnt.reduce((a, b) => a + b, 0);
+    let off = 0; const C = 2 * Math.PI * 15.9;
+    const arcs = tot ? THEMES.map((t, i) => { const len = (cnt[i] / tot) * C, a = `<circle r="15.9" cx="18" cy="18" fill="none" stroke="${t.c}" stroke-width="5" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}"/>`; off += len; return a; }).join("") : "";
+    const t3 = `<a class="gl" href="#p/${id}/more" style="--k:#b49cff"><small>훈련 주제 · 90일</small><div class="gl-dn"><svg viewBox="0 0 36 36"><circle r="15.9" cx="18" cy="18" fill="none" stroke="#2a2d33" stroke-width="5"/><g transform="rotate(-90 18 18)">${arcs}</g><text x="18" y="21" text-anchor="middle">${tot}</text></svg><ul>${THEMES.map((t, i) => `<li><i style="background:${t.c}"></i>${t.ko}<b>${tot ? Math.round((cnt[i] / tot) * 100) : 0}%</b></li>`).join("")}</ul></div></a>`;
+    // 4) 실점 지도 (슈터 시점 9칸 · 실점 수)
+    const by = G ? G.goalBy(rows.flatMap(({ g }) => g.events || [])) : {}, gs = G ? G.GM.map(([k]) => (by[k] || {}).g || 0) : [], gmax = Math.max(0, ...gs), gsum = gs.reduce((a, b) => a + b, 0), top = gmax ? G.GM[gs.indexOf(gmax)][1] : "";
+    const t4 = `<a class="gl" href="#p/${id}/match" style="--k:#ff9f43"><small>실점 지도 · 슈터 시점</small><div class="gl-goal">${(G ? G.GM : []).map((_, i) => `<i style="--a:${gmax ? gs[i] / gmax : 0}">${gs[i] || ""}</i>`).join("")}</div><span>${gsum ? `실점 ${gsum}골 · 많이 먹은 곳 <b>${top}</b>` : "경기 장면을 넣으면 보여요"}</span></a>`;
+    // 5) 측정 화살표
+    const ms = labMets.filter((c) => c.st && c.st !== "same").sort((a, b) => (a.st === "up" ? 1 : 0) - (b.st === "up" ? 1 : 0)).slice(0, 4);
+    const t5 = `<a class="gl" href="#p/${id}/lab" style="--k:#3fd0e0"><small>측정 · 지난번 대비</small><div class="gl-ms">${ms.map((c) => `<div><b style="color:${c.st === "up" ? GN : c.st === "down" ? "#ff9f43" : RD}">${c.st === "up" ? "▲" : "▼"}</b><span>${esc(c.m.n)}</span><em>${fmtV(c.last.v)}${esc(c.m.u || "")}</em></div>`).join("") || `<p class="sub">측정이 2번 넘으면 보여요</p>`}</div></a>`;
+    return `<div class="glance">${t1}${t2}${t3}${t4}${t5}</div>`;
+  }
   function pBind(X) {
     const p = X.p, id = p.id;
     const pi = $("#picIn"); if (pi) pi.onchange = async (e) => { const f = e.target.files[0]; if (!f) return; p.photo = await shrinkImg(f); save(); V.p(id); };

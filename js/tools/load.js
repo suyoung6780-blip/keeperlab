@@ -5,8 +5,10 @@
    - 단조로움 · 스트레인 (Foster 1998)은 고급 보기에서 숫자만 · ACWR은 쓰지 않음 (Impellizzeri 2020 · Lolli 2019 · Zouhal 2021)
    window.KLTools.load = { open(host, data, onSave), print(data), thumb(data), blank() } */
 (function () {
-  const KT = window.KLTools, { $, $$, esc, today, fmtD, clone, toast, modal, printHtml, prHead, prFoot, bar } = KT._u;
+  const KT = window.KLTools, { $, $$, esc, today, fmtD, clone, toast, modal, printHtml, prHead, prFoot, bar } = KT._u, U = KT.ui;
   const TYPES = [["GKT", "GK 훈련"], ["TR", "팀 훈련"], ["IND", "개인"], ["MATCH", "경기"], ["REHAB", "재활"], ["OFF", "쉼"]];
+  const TCOL = { GKT: "#ffd23f", TR: "#4fc3f7", IND: "#b49cff", MATCH: "#ff7a45", REHAB: "#6fdc8c", OFF: "#7d8691" };
+  const MDS = ["MD+1", "MD+2", "MD+3", "MD-5", "MD-4", "MD-3", "MD-2", "MD-1", "MD"];
   const TN = (k) => (TYPES.find((x) => x[0] === k) || ["", k])[1];
   const RPE = ["쉼", "아주 아주 쉬움", "쉬움", "보통", "조금 힘듦", "힘듦", "", "아주 힘듦", "", "", "최대"];
   const SRC = [["COACH", "코치가 셈"], ["VIDEO", "영상 보고 셈"], ["IMU", "장비 (GPS · 관성 센서)"], ["EST", "계획값 그대로"]];
@@ -72,14 +74,16 @@
           <div class="mn-fld"><span>보기</span><div class="ld-tg"><label><input type="checkbox" data-tg="wellOn" ${p.wellOn ? "checked" : ""} /> 컨디션 4문항 ${info("well")}</label><label><input type="checkbox" data-tg="adv" ${p.adv ? "checked" : ""} /> 고급 보기 (단조로움 · 스트레인)</label></div></div>
         </div></div>
         <div class="mn-card ld-form"><h4>${edit ? "기록 고치기" : "기록 입력"} <small>세션 후 · 전체 기준 ${info("srpe")}</small></h4>
-          <div class="ld-types">${TYPES.map(([k, n]) => `<button type="button" data-type="${k}" class="${f.type === k ? "on" : ""}">${n}</button>`).join("")}</div>
-          <div class="ld-g"><label><span>날짜 *</span><input type="date" data-f="date" value="${esc(f.date)}" /></label><label><span>실제 시간 (분) *</span><input data-f="min" inputmode="numeric" maxlength="3" value="${esc(f.min)}" ${f.type === "OFF" ? "disabled" : ""} /></label>
-            <label><span>MD</span><select data-f="md">${["", "MD+1", "MD+2", "MD+3", "MD-5", "MD-4", "MD-3", "MD-2", "MD-1", "MD"].map((m) => `<option ${f.md === m ? "selected" : ""} value="${m}">${m || "—"}</option>`).join("")}</select></label>
+          <div class="ld-types ld-tc">${TYPES.map(([k, n]) => `<button type="button" data-type="${k}" class="${f.type === k ? "on" : ""}" style="--c:${TCOL[k]}">${n}</button>`).join("")}</div>
+          <div class="ld-g"><label><span>날짜 *</span><input type="date" data-f="date" value="${esc(f.date)}" /></label>
             <label><span>세션 #번호</span><div class="ld-ses"><input data-f="ses" inputmode="numeric" maxlength="6" value="${esc(f.ses)}" placeholder="선택" />${KT.hooks && KT.hooks.getPlan ? `<button type="button" class="wk-fill" data-pull>계획 불러오기</button>` : ""}</div></label></div>
+          <div class="ld-mds"><span>MD</span>${MDS.map((m) => `<button type="button" data-mdb="${m}" class="${f.md === m ? "on" : ""}">${m === "MD" ? "⚽ MD" : m}</button>`).join("")}</div>
+          ${f.type === "OFF" ? "" : `<div class="ld-steps">${U.step("min", f.min, { label: "실제 시간", unit: "분", min: 0, max: 240, inc: 5, big: true })}<div class="ld-mq">${[30, 45, 60, 75, 90, 120].map((x) => `<button type="button" data-mq="${x}">${x}분</button>`).join("")}</div></div>`}
           ${f.type === "OFF" ? "" : `<p class="ld-q">오늘 운동 전체가 얼마나 힘들었나요? (RPE · CR-10) *</p><div class="ld-rpe">${RPE.map((t, i) => `<button type="button" data-rpe="${i}" class="${String(f.rpe) === String(i) ? "on" : ""}" style="--h:${120 - i * 12}"><b>${i}</b><small>${t}</small></button>`).join("")}</div>`}
-          <div class="ld-g"><label><span>다이빙 (합) ${info("gk")}</span><input data-f="dive" inputmode="numeric" maxlength="3" value="${esc(f.dive)}" placeholder="${num(f.diveL) != null || num(f.diveR) != null ? (num(f.diveL) || 0) + (num(f.diveR) || 0) : ""}" /></label><label><span>왼쪽</span><input data-f="diveL" inputmode="numeric" maxlength="3" value="${esc(f.diveL)}" /></label><label><span>오른쪽</span><input data-f="diveR" inputmode="numeric" maxlength="3" value="${esc(f.diveR)}" /></label><label><span>점프</span><input data-f="jump" inputmode="numeric" maxlength="3" value="${esc(f.jump)}" /></label>
-            <label><span>센 방법</span><select data-f="src">${SRC.map(([k, n]) => `<option value="${k}" ${f.src === k ? "selected" : ""}>${n}</option>`).join("")}</select></label>
-            <label><span>아픈 곳</span><select data-f="pain"><option value="">없음</option><option value="Y" ${f.pain === "Y" ? "selected" : ""}>있음</option></select></label></div>
+          <p class="ld-q">다이빙 · 점프 ${info("gk")} <small>왼 · 오른을 누르면 합이 저절로</small></p>
+          <div class="ld-steps">${U.step("diveL", f.diveL, { label: "다이빙 왼", unit: "회", min: 0, max: 150 })}${U.step("diveR", f.diveR, { label: "다이빙 오른", unit: "회", min: 0, max: 150 })}${U.step("dive", f.dive, { label: "다이빙 합", unit: "회", min: 0, max: 300 })}${U.step("jump", f.jump, { label: "점프", unit: "회", min: 0, max: 200 })}</div>
+          <div class="ld-row2"><div><span>센 방법</span><div class="ld-pick">${SRC.map(([k, n]) => `<button type="button" data-src="${k}" class="${f.src === k ? "on" : ""}">${n}</button>`).join("")}</div></div>
+            <div><span>아픈 곳</span><div class="ld-pick"><button type="button" data-painb="" class="${f.pain !== "Y" ? "on" : ""}">없음</button><button type="button" data-painb="Y" class="${f.pain === "Y" ? "on warn" : ""}">있음</button></div></div></div>
           ${f.pain === "Y" ? `<div class="pl-equip">${PAIN.map((x) => `<button type="button" data-pain="${x}" class="${f.painAt.includes(x) ? "on" : ""}">${x}</button>`).join("")}</div>` : ""}
           ${p.wellOn ? `<div class="ld-well">${WELL.map(([k, n, h]) => `<div><span>${n} <small>${h}</small></span><div>${[1, 2, 3, 4, 5].map((v) => `<button type="button" data-well="${k}" data-v="${v}" class="${String((f.well || {})[k]) === String(v) ? "on" : ""}">${v}</button>`).join("")}</div></div>`).join("")}</div>` : ""}
           ${num(f.pSrpe) != null || num(f.pDive) != null ? `<p class="mn-small">불러온 계획: ${num(f.pMin) != null ? f.pMin + "분 · " : ""}sRPE ${f.pSrpe || "-"} · 다이빙 ${f.pDive || "-"} ${info("plan")}</p>` : ""}
@@ -109,6 +113,11 @@
       $$("[data-type]", host).forEach((el) => (el.onclick = () => { f.type = el.dataset.type; if (f.type === "OFF") { f.min = "0"; f.rpe = "0"; } re(); }));
       $$("[data-rpe]", host).forEach((el) => (el.onclick = () => { f.rpe = el.dataset.rpe; $$("[data-rpe]", host).forEach((b) => b.classList.toggle("on", b === el)); }));
       $$("[data-f]", host).forEach((el) => (el.oninput = el.onchange = (e) => { const k = el.dataset.f; f[k] = ["min", "dive", "diveL", "diveR", "jump", "ses"].includes(k) ? el.value.replace(/\D/g, "") : el.value; if (k === "pain" && e.type === "change") re(); }));
+      const fm = $(".ld-form", host); if (fm && U) U.bind(fm, (k, v) => { f[k] = v; if (k === "diveL" || k === "diveR") { f.dive = String((num(f.diveL) || 0) + (num(f.diveR) || 0)); const b = $('[data-step="dive"] b', fm); if (b) b.textContent = f.dive; } });
+      $$("[data-mq]", host).forEach((el) => (el.onclick = () => { f.min = el.dataset.mq; const b = $('[data-step="min"] b', host); if (b) b.textContent = f.min; }));
+      $$("[data-mdb]", host).forEach((el) => (el.onclick = () => { f.md = f.md === el.dataset.mdb ? "" : el.dataset.mdb; $$("[data-mdb]", host).forEach((b) => b.classList.toggle("on", b.dataset.mdb === f.md)); }));
+      $$("[data-src]", host).forEach((el) => (el.onclick = () => { f.src = el.dataset.src; $$("[data-src]", host).forEach((b) => b.classList.toggle("on", b === el)); }));
+      $$("[data-painb]", host).forEach((el) => (el.onclick = () => { f.pain = el.dataset.painb; if (!f.pain) f.painAt = []; re(); }));
       $$("[data-pain]", host).forEach((el) => (el.onclick = () => { const x = el.dataset.pain; f.painAt = f.painAt.includes(x) ? f.painAt.filter((y) => y !== x) : [...f.painAt, x]; el.classList.toggle("on"); }));
       $$("[data-well]", host).forEach((el) => (el.onclick = () => { f.well = { ...(f.well || {}), [el.dataset.well]: +el.dataset.v }; re(); }));
       const pull = $("[data-pull]", host); if (pull) pull.onclick = async () => { const n = +f.ses; if (!n) return toast("세션 #번호를 넣어 주세요"); try { const pl = await KT.hooks.getPlan(n); if (!pl || !KT.plan) return toast("그 세션을 열 수 없어요 · 이 기기에서 만든 세션인지 확인해 주세요"); const c = KT.plan.calc(KT.plan.norm(pl)); f.pMin = String(c.min); f.pDive = String(c.dive); f.pSrpe = c.srpe == null ? "" : String(c.srpe); if (!f.min) f.min = String(c.min); if (pl.md && !f.md) f.md = pl.md; if (!f.dive && c.dive) { f.dive = String(c.dive); f.src = "EST"; } re(); toast("계획 값을 불러왔어요 · 실제와 다르면 고쳐 주세요"); } catch (e) { toast("그 세션을 열 수 없어요"); } };

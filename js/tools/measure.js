@@ -54,6 +54,10 @@
     const p = norm(data && data.rows ? data : null);
     host.classList.add("kt-tool");
     let key = (p.on.find((k) => p.rows.some((r) => has(r, k))) || p.on[0]), B = null;
+    // 12/29 누르기: 장비 · 바닥 · 시도 · 규칙 · 방법 · 좌우는 버튼 · 값은 지난 기록 옆에 [− +]
+    const pick = (t, k, label, opts, v, cls = "") => `<div class="ms-pick ${cls}" data-pt="${t}" data-pk="${k}">${label ? `<span>${label}</span>` : ""}${opts.map(([a, b]) => `<button type="button" data-pv="${esc(a)}" class="${String(v ?? "") === String(a) ? "on" : ""}">${esc(b)}</button>`).join("")}</div>`;
+    const prevOf = (r, k) => { const xs = sorted(p).filter((x) => x !== r && x.date <= r.date && has(x, k)); return xs.length ? xs[xs.length - 1].vals[k] : null; };
+    const nnum = (v) => (v === "" || v == null || isNaN(+v) ? null : +v);
     const sel = (attr, opts, v, extra = "") => `<select ${attr} ${extra}>${opts.map(([a, b]) => `<option value="${a}" ${String(v ?? "") === String(a) ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`;
     const draw = () => {
       const S = sorted(p), item = IT(key), meths = [...new Set(S.filter((r) => has(r, key)).map((r) => methOf(p, r, key)))];
@@ -77,9 +81,12 @@
           ${other ? `<p class="mn-small">방법이 다른 기록 ${other}개는 이어 보지 않아요 (방법: ${meths.filter((x) => x !== cur).map((x) => esc(M(key, x)[1])).join(", ")}).</p>` : ""}
           <details class="ld-why" ${mm[5].length ? "" : ""}><summary>${esc(mm[1])} — 방법과 연구 예시</summary><p><b>방법:</b> ${esc(mm[3])}</p>${mm[5].length ? `<table class="ld-tbl">${mm[5].map((x) => `<tr><td>${esc(x.v)}</td><td class="mn-small">${esc(x.who)}</td></tr>`).join("")}</table>` : `<p>공개 기준 없음 — 내 기록이 어떻게 변하는지로 봐요.</p>`}<p class="mn-small">${esc(NOTE)}</p></details></div>
         ${p.rows.map((r, i) => `<section class="mn-card" data-i="${i}"><div class="mn-bhead"><span class="mn-num">${String(i + 1).padStart(2, "0")}</span><label class="mn-fld" style="flex:1"><input type="date" data-r="date" value="${esc(r.date)}" /></label><button type="button" class="mn-ic" data-rm aria-label="이 측정 빼기">✕</button></div>
-          <div class="ms-meta"><label><span>장비</span>${sel('data-r="dev"', [["", "—"], ...DEV.map((x) => [x, x])], r.dev)}</label><label><span>바닥</span>${sel('data-r="surf"', [["", "—"], ...SURF.map((x) => [x, x])], r.surf)}</label><label><span>시도 수</span>${sel('data-r="tries"', [["", "—"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"]], r.tries)}</label><label><span>기록 규칙</span>${sel('data-r="rule"', [["", "—"], ["최고", "최고"], ["평균", "평균"]], r.rule)}</label></div>
+          <div class="ms-meta2">${pick("r", "dev", "장비", DEV.map((x) => [x, x]), r.dev)}${pick("r", "surf", "바닥", SURF.map((x) => [x, x]), r.surf)}${pick("r", "tries", "시도 수", [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"]], r.tries)}${pick("r", "rule", "기록 규칙", [["최고", "최고"], ["평균", "평균"]], r.rule)}</div>
           <div class="ms-items">${p.on.map((k) => { const ms = IT(k)[3], c = methOf(p, r, k), mx = M(k, c);
-            return `<div class="ms-it"><span>${esc(IT(k)[1])}</span><div><input data-v="${k}" inputmode="decimal" maxlength="7" value="${esc((r.vals || {})[k] ?? "")}" /><em>${mx[2]}</em></div>${ms.length > 1 ? sel(`data-m="${k}"`, ms.map(([a, b]) => [a, b]), c) : `<small>${esc(ms[0][1])}</small>`}${["side", "dive", "s505"].includes(k) ? sel(`data-sd="${k}"`, [["", "좌/우"], ["L", "왼쪽"], ["R", "오른쪽"], ["B", "둘 다"]], (r.side || {})[k]) : ""}</div>`; }).join("")}</div>
+            const pv = prevOf(r, k), stp = { "초": 0.01, ms: 10, cm: 1, m: 0.1 }[mx[2]] ?? 1;
+            return `<div class="ms-it2"><div class="ms-ih"><b>${esc(IT(k)[1])}</b>${ms.length > 1 ? pick("m", k, "", ms.map(([a, b]) => [a, b]), c, "sm") : `<small>${esc(ms[0][1])}</small>`}</div>
+              <div class="ms-iv"><button type="button" data-nudge="${k}" data-st="${-stp}" aria-label="빼기">−</button><input data-v="${k}" inputmode="decimal" maxlength="7" value="${esc((r.vals || {})[k] ?? "")}" placeholder="${pv != null ? "지난 " + pv : "—"}" /><em>${mx[2]}</em><button type="button" data-nudge="${k}" data-st="${stp}" aria-label="더하기">+</button>${pv != null ? `<small>지난 ${esc(pv)}</small>` : ""}</div>
+              ${["side", "dive", "s505"].includes(k) ? pick("sd", k, "", [["L", "왼쪽"], ["R", "오른쪽"], ["B", "둘 다"]], (r.side || {})[k], "sm") : ""}</div>`; }).join("")}</div>
           <label class="mn-fld"><span>코치 노트</span><textarea data-r="note" rows="2" maxlength="600" placeholder="좋아진 점 · 다음에 볼 점">${esc(r.note || "")}</textarea></label></section>`).join("")}
         <button type="button" class="mn-btn ghost full" data-add>+ 측정 추가</button>
         <p class="mn-small pl-src">출처: Rebelo-Gonçalves 2016 · Rebelo 2013 · Bujnovsky 2019 · Abe 2022 · Knoop 2013 · González-Jarrín 2025 · 변화 색 = 측정 오차(CV)보다 클 때만</p>`;
@@ -97,6 +104,10 @@
         $$("[data-v]", sec).forEach((i) => (i.onchange = () => { i.value = i.value.replace(/[^\d.]/g, ""); r.vals[i.dataset.v] = i.value; re(); }));
         $$("[data-m]", sec).forEach((s) => (s.onchange = () => { r.meth = { ...(r.meth || {}), [s.dataset.m]: s.value }; p.defMeth = { ...(p.defMeth || {}), [s.dataset.m]: s.value }; re(); }));
         $$("[data-sd]", sec).forEach((s) => (s.onchange = () => { r.side = { ...(r.side || {}), [s.dataset.sd]: s.value }; B.upd(); }));
+        $$("[data-pt]", sec).forEach((g) => $$("[data-pv]", g).forEach((b) => (b.onclick = () => { const t = g.dataset.pt, k = g.dataset.pk, v = b.dataset.pv;
+          if (t === "r") r[k] = r[k] === v ? "" : v; else if (t === "m") { r.meth = { ...(r.meth || {}), [k]: v }; p.defMeth = { ...(p.defMeth || {}), [k]: v }; } else if (t === "sd") r.side = { ...(r.side || {}), [k]: (r.side || {})[k] === v ? "" : v };
+          re(); })));
+        $$("[data-nudge]", sec).forEach((b) => (b.onclick = () => { const k = b.dataset.nudge, st = +b.dataset.st, base = nnum((r.vals || {})[k]) ?? nnum(prevOf(r, k)) ?? 0, dec = (String(Math.abs(st)).split(".")[1] || "").length; r.vals = r.vals || {}; r.vals[k] = String(Math.max(0, +(base + st).toFixed(dec))); re(); }));
         $("[data-rm]", sec).onclick = () => { if (!confirm("이 측정을 뺄까요?")) return; p.rows.splice(+sec.dataset.i, 1); re(); };
       });
       $("[data-add]", host).onclick = () => { const l = p.rows[p.rows.length - 1] || {}; p.rows.push({ date: today(), vals: {}, meth: { ...(l.meth || {}) }, side: {}, tries: l.tries || "2", rule: l.rule || "최고", dev: l.dev || "", surf: l.surf || "", note: "" }); re(); };

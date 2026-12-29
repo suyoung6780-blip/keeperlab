@@ -4,7 +4,7 @@
             label, kind, fmt, goal, xgot, xgotSrc, events: [{ id, t, act, res, zone, gm, pen, len, via, done, tags[], stance, press, origin, detail, note }] }
    window.KLTools.match = { open(host, data, onSave), print(data), thumb(data), blank(), STATS } */
 (function () {
-  const KT = window.KLTools, { $, $$, esc, today, fmtD, clone, toast, modal, printHtml, prHead, prFoot, bar } = KT._u;
+  const KT = window.KLTools, { $, $$, esc, today, fmtD, clone, toast, modal, printHtml, prHead, prFoot, bar } = KT._u, U = KT.ui;
   const TG = KT.tags;
   const STATS = [
     ["saves", "선방", "good"], ["conceded", "실점", "bad"],
@@ -69,17 +69,20 @@
     let B = null, ev = null; // ev: 쓰는 중인 장면
     const newEv = () => ({ id: uid(), t: "", act: "SHOT", res: "", zone: "", gm: "", pen: false, len: "", via: "", done: "", tags: [], stance: "", press: "", origin: "", detail: "", note: "" });
     const sel = (attr, k, opts, v) => `<select data-${attr}="${k}">${opts.map(([a, b]) => `<option value="${a}" ${String(v ?? "") === String(a) ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`;
+    const chips = (k, opts, v, cls = "") => `<div class="mt-chips ${cls}" data-ck="${k}">${opts.map(([a, b]) => `<button type="button" data-cv="${a}" class="${String(v ?? "") === String(a) ? "on" : ""}">${esc(b)}</button>`).join("")}</div>`;
+    const ACOL = { SHOT: "#ff7a45", CROSS: "#4fc3f7", SWEEP: "#b49cff", ONE: "#ffd23f", DIST: "#6fdc8c", ERR: "#ff4d4f" };
     const kpiHtml = () => kpis(m).map(([k, v, u]) => `<div><span>${k}</span><b>${v == null ? "-" : `${v > 0 && k === "Goals prevented" ? "+" : ""}${v}${u}`}</b></div>`).join("");
-    const evForm = () => { const e = ev, cue = (k) => { const [nm, opts] = TG.CUES[k]; return `<label><span>${nm}</span>${sel("e", k, [["", "—"], ...opts], e[k])}</label>`; };
-      return `<div class="mt-ev"><div class="ld-g">
-        <label><span>분</span><input data-e="t" inputmode="numeric" maxlength="3" value="${esc(e.t)}" /></label>
-        <label><span>행동</span>${sel("e", "act", ACT, e.act)}</label>
-        ${["SHOT", "ONE"].includes(e.act) ? `<label><span>결과</span>${sel("e", "res", [["", "—"], ...RES], e.res)}</label><label><span>슛 위치</span>${sel("e", "zone", [["", "—"], ...ZONE], e.zone)}</label>` : `<label><span>결과</span>${sel("e", "done", [["", "—"], ["COMPLETE", "의도대로 됨"], ["INCOMPLETE", "안 됨"]], e.done)}</label>`}
-        ${e.act === "DIST" ? `<label><span>거리</span>${sel("e", "len", [["", "—"], ["SHORT", "짧게 (32m 미만)"], ["LONG", "길게 (32m 이상)"]], e.len)}</label><label><span>수단</span>${sel("e", "via", [["", "—"], ...VIA], e.via)}</label>` : ""}
-        ${cue("stance")}${cue("press")}${cue("origin")}${cue("detail")}</div>
-        ${["SHOT", "ONE"].includes(e.act) ? `<div class="mt-pick"><span class="mn-small">골문 어디로? (슈터 시점)</span><div class="mt-net sm">${GM.map(([k, nm]) => `<button type="button" data-gm="${k}" class="${e.gm === k ? "on" : ""}" title="${nm}">${nm}</button>`).join("")}</div><label class="mn-small"><input type="checkbox" data-pen ${e.pen ? "checked" : ""} /> 페널티</label></div>` : ""}
-        <div class="pl-tags">${TG.chips(e.tags)}<button type="button" class="mn-btn ghost sm" data-etag>${e.tags.length ? "기술 태그 고치기" : "+ 기술 태그"}</button></div>
-        <input class="wk-note" data-e="note" maxlength="200" value="${esc(e.note)}" placeholder="장면 메모 (선수 이름 X)" />
+    const evForm = () => { const e = ev, shot = ["SHOT", "ONE"].includes(e.act), cue = (k) => { const [nm, opts] = TG.CUES[k]; return `<div class="mt-cue"><span>${nm}</span>${chips(k, opts, e[k], "sm")}</div>`; };
+      return `<div class="mt-ev">
+        <div class="mt-step"><b>1</b><span>무엇</span><div class="mt-chips mt-act" data-ck="act">${ACT.map(([a, n]) => `<button type="button" data-cv="${a}" class="${e.act === a ? "on" : ""}" style="--c:${ACOL[a]}">${esc(n)}</button>`).join("")}</div>
+          <label class="mt-min"><span>분</span><input data-e="t" inputmode="numeric" maxlength="3" value="${esc(e.t)}" placeholder="—" /></label></div>
+        <div class="mt-step"><b>2</b><span>결과</span>${shot ? chips("res", RES, e.res, "res") : chips("done", [["COMPLETE", "의도대로 됨"], ["INCOMPLETE", "안 됨"]], e.done)}</div>
+        ${shot ? `<div class="mt-step"><b>3</b><span>골문 어디로? <small>슈터 시점</small></span><div class="mt-pick"><div class="mt-net sm">${GM.map(([k, nm]) => `<button type="button" data-gm="${k}" class="${e.gm === k ? "on" : ""}" title="${nm}">${nm}</button>`).join("")}</div><button type="button" class="mt-pen ${e.pen ? "on" : ""}" data-penb>PK</button></div></div>` : ""}
+        ${e.act === "DIST" ? `<div class="mt-step"><b>3</b><span>배급</span>${chips("len", [["SHORT", "짧게 (32m 미만)"], ["LONG", "길게 (32m 이상)"]], e.len)}${chips("via", VIA, e.via)}</div>` : ""}
+        <details class="mt-more"><summary>자세히 · 슛 위치 · 자세 · 압박 · 기술 태그 · 메모</summary>
+          ${shot ? `<div class="mt-cue"><span>슛 위치</span>${chips("zone", ZONE, e.zone, "sm")}</div>` : ""}${cue("stance")}${cue("press")}${cue("origin")}${cue("detail")}
+          <div class="pl-tags">${TG.chips(e.tags)}<button type="button" class="mn-btn ghost sm" data-etag>${e.tags.length ? "기술 태그 고치기" : "+ 기술 태그"}</button></div>
+          <input class="wk-note" data-e="note" maxlength="200" value="${esc(e.note)}" placeholder="장면 메모 (선수 이름 X)" /></details>
         <div class="mn-row end"><button type="button" class="mn-btn ghost sm" data-evx>취소</button><button type="button" class="mn-btn sm" data-evok>장면 넣기</button></div></div>`; };
     const evList = () => m.events.slice().sort((a, b) => (+a.t || 0) - (+b.t || 0)).map((e) => `<div class="ld-r" data-eid="${e.id}"><b>${e.t ? e.t + "'" : "-"}</b><span class="ld-t">${esc((ACT.find((x) => x[0] === e.act) || [, e.act])[1])}</span><span>${esc((RES.find((x) => x[0] === e.res) || [, ""])[1] || (e.done === "COMPLETE" ? "의도대로" : e.done === "INCOMPLETE" ? "안 됨" : ""))}${e.gm ? ` · ${esc((GM.find((x) => x[0] === e.gm) || [, ""])[1])}` : ""}${e.pen ? " · PK" : ""}</span>${TG.chips(e.tags)}<button type="button" class="mn-ic" data-eed aria-label="고치기">✎</button><button type="button" class="mn-ic" data-erm aria-label="지우기">✕</button></div>`).join("");
     const draw = () => {
@@ -87,11 +90,11 @@
         <label class="mn-fld"><span>날짜</span><input type="date" data-k="date" value="${esc(m.date)}" /></label>
         <label class="mn-fld"><span>상대</span><input data-k="opp" maxlength="30" value="${esc(m.opp)}" placeholder="상대 팀" /></label>
         <label class="mn-fld"><span>대회</span><input data-k="comp" maxlength="30" value="${esc(m.comp)}" placeholder="예) 주말리그" /></label>
-        <label class="mn-fld"><span>경기 종류</span>${sel("k", "kind", KINDS, m.kind)}</label>
-        <label class="mn-fld"><span>스코어 (우리 : 상대)</span><span class="mn-score"><input data-k="us" inputmode="numeric" maxlength="2" value="${esc(m.us)}" /> : <input data-k="them" inputmode="numeric" maxlength="2" value="${esc(m.them)}" /></span></label>
-        <label class="mn-fld"><span>뛴 시간 (분)</span><input data-k="mins" inputmode="numeric" maxlength="3" value="${esc(m.mins)}" /></label>
-        <label class="mn-fld"><span>경기 시간 형식</span>${sel("k", "fmt", FMT.map((x) => [x, x || "—"]), m.fmt)}</label>
-        <label class="mn-fld"><span>골대 크기</span>${sel("k", "goal", GOALS.map((x) => [x, x]), m.goal)}</label>
+        <div class="mn-fld span2 mt-top"><span>스코어 · 뛴 시간</span><div class="mt-score">${U.step("us", m.us, { label: "우리", min: 0, max: 30, big: true })}<i>:</i>${U.step("them", m.them, { label: "상대", min: 0, max: 30, big: true })}${U.step("mins", m.mins, { label: "뛴 시간", unit: "분", min: 0, max: 130, inc: 5 })}</div>
+          <div class="mt-mq">${[90, 80, 70, 60, 45].map((x) => `<button type="button" data-mq="${x}">${x}분</button>`).join("")}</div></div>
+        <div class="mn-fld"><span>경기 종류</span>${chips("kind", KINDS.filter(([a]) => a), m.kind, "top")}</div>
+        <div class="mn-fld"><span>경기 시간 형식</span>${chips("fmt", FMT.filter(Boolean).map((x) => [x, x]), m.fmt, "top")}</div>
+        <div class="mn-fld"><span>골대 크기</span>${chips("goal", GOALS.map((x) => [x, x]), m.goal, "top")}</div>
         <label class="mn-fld"><span>선수 이름표</span><input data-k="label" maxlength="20" value="${esc(m.label)}" placeholder="예) U15 GK-1 (실명 X)" /></label>
         <label class="mn-fld"><span>xGOT (옮겨 적기)</span><input data-k="xgot" inputmode="decimal" maxlength="5" value="${esc(m.xgot)}" placeholder="예) 1.8" /></label>
         <label class="mn-fld span2"><span>xGOT 출처 · 확인 날짜</span><input data-k="xgotSrc" maxlength="80" value="${esc(m.xgotSrc)}" placeholder="예) FotMob 경기 페이지 · 2026-12-29 확인" /></label>
@@ -108,6 +111,9 @@
     function bind() {
       const re = () => { const y = window.scrollY; draw(); window.scrollTo(0, y); };
       $$("[data-k]", host).forEach((i) => (i.oninput = i.onchange = () => { m[i.dataset.k] = i.dataset.k === "xgot" ? i.value.replace(/[^\d.]/g, "") : i.value; if (i.dataset.k === "xgot") $("[data-kpis]", host).innerHTML = kpiHtml(); B.upd(); }));
+      const tp = $(".mt-top", host); if (tp && U) U.bind(tp, (k, v) => { m[k] = v; B.upd(); });
+      $$("[data-mq]", host).forEach((b) => (b.onclick = () => { m.mins = b.dataset.mq; $('[data-step="mins"] b', host).textContent = m.mins; B.upd(); }));
+      $$(".mt-chips.top", host).forEach((g) => $$("[data-cv]", g).forEach((b) => (b.onclick = () => { const k = g.dataset.ck; m[k] = m[k] === b.dataset.cv ? "" : b.dataset.cv; $$("[data-cv]", g).forEach((x) => x.classList.toggle("on", x.dataset.cv === m[k])); B.upd(); })));
       $$("[data-s]", host).forEach((b) => (b.onclick = () => { const k = b.dataset.s; m.stats[k] = Math.max(0, n(m, k) + +b.dataset.d); $(`[data-v="${k}"]`, host).textContent = m.stats[k]; $("[data-kpis]", host).innerHTML = kpiHtml(); B.upd(); }));
       $("[data-def]", host).onclick = () => modal(`<h3>지표 정의</h3><table class="ld-tbl">${DEF.map(([a, b, c]) => `<tr><th>${a}</th><td>${esc(b)}<br><small class="mn-small">${esc(c)}</small></td></tr>`).join("")}</table><p class="mn-small">Opta 공식 정의 중 high claim · keeper sweeper는 확인하지 못해 FIFA 용어로 대신했어요.</p>`, true);
       const nw = $("[data-evnew]", host); if (nw) nw.onclick = () => { ev = newEv(); re(); };
@@ -115,7 +121,10 @@
       if (ev) {
         $$("[data-e]", host).forEach((el) => (el.oninput = el.onchange = (e) => { const k = el.dataset.e; ev[k] = k === "t" ? el.value.replace(/\D/g, "") : el.value; if (k === "act" && e.type === "change") { ev.res = ""; ev.done = ""; ev.gm = ""; re(); } }));
         $$("[data-gm]", host).forEach((b) => (b.onclick = () => { ev.gm = ev.gm === b.dataset.gm ? "" : b.dataset.gm; $$("[data-gm]", host).forEach((x) => x.classList.toggle("on", x.dataset.gm === ev.gm)); }));
-        const pen = $("[data-pen]", host); if (pen) pen.onchange = () => (ev.pen = pen.checked);
+        $$(".mt-ev [data-ck]", host).forEach((g) => $$("[data-cv]", g).forEach((b) => (b.onclick = () => { const k = g.dataset.ck, v = b.dataset.cv;
+          if (k === "act") { if (ev.act !== v) { ev.act = v; ev.res = ""; ev.done = ""; ev.gm = ""; re(); } return; }
+          ev[k] = ev[k] === v ? "" : v; $$("[data-cv]", g).forEach((x) => x.classList.toggle("on", x.dataset.cv === ev[k])); })));
+        const pen = $("[data-penb]", host); if (pen) pen.onclick = () => { ev.pen = !ev.pen; pen.classList.toggle("on", ev.pen); };
         $("[data-etag]", host).onclick = () => TG.picker(ev.tags, (v) => { ev.tags = v.slice(0, 3); re(); }, { title: "장면 기술 태그", max: 3 });
         $("[data-evx]", host).onclick = () => { ev = null; re(); };
         $("[data-evok]", host).onclick = () => { const i = m.events.findIndex((x) => x.id === ev.id), first = !m.events.length && !STATS.some(([k]) => n(m, k)); if (i >= 0) m.events[i] = ev; else m.events.push(ev); ev = null; if (first) m.stats = fromEvents(m); re(); toast(first ? "장면을 넣고 숫자도 셌어요" : "장면을 넣었어요 · 숫자에 반영하려면 [장면으로 숫자 다시 세기]"); };

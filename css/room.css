@@ -997,3 +997,39 @@ h3 .gk-md { font: 700 13px var(--mono, monospace); margin-left: 8px; }
 .ef-det { margin-top: 10px; }
 .ef-det summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--mu, #8a8f98); }
 @media (max-width: 640px) { .ef-th { grid-template-columns: 1fr; } }
+
+/* 12/29 선수 첫 화면 · 한눈에 5칸 */
+.glance { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 14px 0 16px; }
+.gl { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 14px; border: 1px solid var(--ln, #2a2d33); border-top: 3px solid var(--k); background: var(--bg2, #16181c); color: inherit; text-decoration: none; min-height: 168px; transition: border-color .15s; }
+.gl:hover { border-color: var(--k); }
+.gl > small { font-size: 11px; font-weight: 800; letter-spacing: .03em; color: var(--mu, #8a8f98); }
+.gl > b { font-size: 26px; font-weight: 800; line-height: 1; }
+.gl > b u { text-decoration: none; font-size: 12px; margin-left: 3px; color: var(--mu, #8a8f98); }
+.gl > span { font-size: 12px; line-height: 1.4; }
+.gl > em { font-style: normal; font-size: 10px; color: var(--mu, #8a8f98); margin-top: auto; }
+.gl-tl { display: flex; gap: 6px; padding: 6px 8px; border-radius: 999px; background: #0d0e10; align-self: flex-start; }
+.gl-tl i { width: 16px; height: 16px; border-radius: 50%; background: var(--c); opacity: .16; }
+.gl-tl i.on { opacity: 1; box-shadow: 0 0 10px var(--c); }
+.gl-md { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; flex: 1; }
+.gl-d { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; }
+.gl-bar { width: 100%; height: 64px; display: flex; align-items: flex-end; border-radius: 4px; background: rgba(255, 255, 255, .04); overflow: hidden; }
+.gl-bar i { width: 100%; background: var(--c); border-radius: 4px 4px 0 0; }
+.gl-d b { font: 700 10px ui-monospace, monospace; }
+.gl-d small { color: var(--mu, #8a8f98); font-size: 10px; }
+.gl-d em { font-style: normal; color: #ffd23f; font-size: 9px; height: 10px; line-height: 10px; }
+.gl-d.now small { color: #ffd23f; font-weight: 800; }
+.gl-dn { display: flex; gap: 10px; align-items: center; flex: 1; }
+.gl-dn svg { width: 74px; height: 74px; flex: none; }
+.gl-dn text { fill: currentColor; font: 800 9px sans-serif; }
+.gl-dn ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 11px; min-width: 0; }
+.gl-dn li { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.gl-dn li i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+.gl-dn li b { margin-left: auto; padding-left: 6px; }
+.gl-goal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 4px; border: 3px solid #e8ebee; border-bottom: 0; border-radius: 4px 4px 0 0; flex: 1; min-height: 70px; }
+.gl-goal i { display: grid; place-items: center; font: 800 12px ui-monospace, monospace; font-style: normal; border-radius: 3px; background: rgba(255, 77, 79, calc(.08 + var(--a) * .8)); }
+.gl-ms { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.gl-ms div { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.gl-ms span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gl-ms em { font-style: normal; font: 700 11px ui-monospace, monospace; color: var(--mu, #8a8f98); }
+@media (max-width: 1100px) { .glance { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .glance { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gl { min-height: 0; } }
