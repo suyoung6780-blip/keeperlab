@@ -53,11 +53,12 @@
     ftop:  { name: "풀 코트 · 위에서", p: [0, 118, 62], t: [0, 0, 52.5], fig: 1.9 },
     // 12/30 그라운드만 (잔디만 · 블랙만) 전용 두 칸: 가까이 · 멀리
     // 그라운드만은 골대가 없으니 바닥 가운데(z 30 근처)를 봐요 → 앞 · 뒤 · 옆 어디로든 넉넉히 옮길 수 있게
-    pfront:{ name: "정면", p: [0, 5.1, 45], t: [0, 0, 29.5], plain: 1 },
-    pabove:{ name: "약간 위", p: [0, 8.4, 47.5], t: [0, 0.2, 29.5], plain: 1 },
-    pside: { name: "사이드", p: [21, 7.6, 30.2], t: [0, 0, 30.2], plain: 1 },
-    pnear: { name: "위 · 가까이", p: [0, 10.5, 46], t: [0, 0, 30.5], plain: 1 },
-    pfar:  { name: "위 · 멀리", p: [0, 17.5, 60], t: [0, 0, 33], plain: 1 },
+    // 12/30 대표: 어느 칸이든 같은 자리(바닥 가운데 PC)가 화면 정중앙 — 선수 몸 가운데(0.9m)를 겨눔
+    pfront:{ name: "정면", p: [0, 5.9, 45], t: [0, 0.9, 30], plain: 1 },
+    pabove:{ name: "약간 위", p: [0, 8.6, 47.5], t: [0, 0.9, 30], plain: 1 },
+    pside: { name: "사이드", p: [21, 8.0, 30], t: [0, 0.9, 30], plain: 1 },
+    pnear: { name: "위 · 가까이", p: [0, 11, 45], t: [0, 0.9, 30], plain: 1 },
+    pfar:  { name: "위 · 멀리", p: [0, 18, 57], t: [0, 0.9, 30], plain: 1 },
   };
   // 잔디 종류에 맞는 각도만 (그라운드만 → 가까이 · 멀리 두 칸)
   const anglesFor = (turf) => Object.entries(ANGLES).filter(([, a]) => !!a.plain === !!(TURF_STYLE[turf] || {}).plain);
@@ -2059,7 +2060,7 @@
   const imgCache = new Map();
   function boardImage(state, w = 640, h = 400) {
     // 그라운드만 칸 그림: 빈 바닥이면 거리감이 안 보여서 골키퍼 · 공 하나를 예시로
-    if (state && !state.items && (ANGLES[state.angle] || {}).plain) state = { ...state, items: [{ kind: "gk", pose: "ready", x: 0, z: 29.5, rot: 0, label: "1" }, { kind: "ball", x: 1.6, z: 32 }] };
+    if (state && !state.items && (ANGLES[state.angle] || {}).plain) state = { ...state, items: [{ kind: "gk", pose: "ready", x: 0, z: 30, rot: 0, label: "1" }, { kind: "ball", x: 1.6, z: 32.5 }] };
     const s = normalize(state);
     const key = JSON.stringify(s) + w + "x" + h;
     if (imgCache.has(key)) return imgCache.get(key);
@@ -2715,7 +2716,8 @@
     function spawnPoint(kind) {
       const n = state.items.length;
       const jitter = [((n * 37) % 7 - 3) * 0.8, ((n * 53) % 5 - 2) * 0.8];
-      if (kind === "gk" && !(TURF_STYLE[state.turf] || {}).plain) return clampXZ(jitter[0] * 0.6, 2.2 + Math.abs(jitter[1]) * 0.4); // 그라운드만은 골키퍼도 화면 가운데에
+      if ((TURF_STYLE[state.turf] || {}).plain) return n ? clampXZ(jitter[0], 30 + jitter[1]) : [0, 30]; // 그라운드만: 첫 선수는 정확히 가운데 · 다음부터 그 둘레
+      if (kind === "gk") return clampXZ(jitter[0] * 0.6, 2.2 + Math.abs(jitter[1]) * 0.4);
       const c = groundAtPx(W * 0.5, H * 0.58) || [0, 9];
       return clampXZ(c[0] + jitter[0], c[1] + jitter[1]);
     }
