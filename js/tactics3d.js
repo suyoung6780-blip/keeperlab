@@ -52,11 +52,12 @@
     mid:   { name: "가운데 · 비스듬히", p: [0, 30, 88], t: [0, 0, 52.5], fig: 1.4 },
     ftop:  { name: "풀 코트 · 위에서", p: [0, 118, 62], t: [0, 0, 52.5], fig: 1.9 },
     // 12/30 그라운드만 (잔디만 · 블랙만) 전용 두 칸: 가까이 · 멀리
-    pfront:{ name: "정면", p: [0, 5.1, 20], t: [0, 0, 4.5], plain: 1 },
-    pabove:{ name: "약간 위", p: [0, 8.4, 22.5], t: [0, 0.2, 4.5], plain: 1 },
-    pside: { name: "사이드", p: [21, 7.6, 5.2], t: [0, 0, 5.2], plain: 1 },
-    pnear: { name: "위 · 가까이", p: [0, 10.5, 21], t: [0, 0, 5.5], plain: 1 },
-    pfar:  { name: "위 · 멀리", p: [0, 17.5, 35], t: [0, 0, 8], plain: 1 },
+    // 그라운드만은 골대가 없으니 바닥 가운데(z 30 근처)를 봐요 → 앞 · 뒤 · 옆 어디로든 넉넉히 옮길 수 있게
+    pfront:{ name: "정면", p: [0, 5.1, 45], t: [0, 0, 29.5], plain: 1 },
+    pabove:{ name: "약간 위", p: [0, 8.4, 47.5], t: [0, 0.2, 29.5], plain: 1 },
+    pside: { name: "사이드", p: [21, 7.6, 30.2], t: [0, 0, 30.2], plain: 1 },
+    pnear: { name: "위 · 가까이", p: [0, 10.5, 46], t: [0, 0, 30.5], plain: 1 },
+    pfar:  { name: "위 · 멀리", p: [0, 17.5, 60], t: [0, 0, 33], plain: 1 },
   };
   // 잔디 종류에 맞는 각도만 (그라운드만 → 가까이 · 멀리 두 칸)
   const anglesFor = (turf) => Object.entries(ANGLES).filter(([, a]) => !!a.plain === !!(TURF_STYLE[turf] || {}).plain);
@@ -2058,7 +2059,7 @@
   const imgCache = new Map();
   function boardImage(state, w = 640, h = 400) {
     // 그라운드만 칸 그림: 빈 바닥이면 거리감이 안 보여서 골키퍼 · 공 하나를 예시로
-    if (state && !state.items && (ANGLES[state.angle] || {}).plain) state = { ...state, items: [{ kind: "gk", pose: "ready", x: 0, z: 4.5, rot: 0, label: "1" }, { kind: "ball", x: 1.6, z: 7 }] };
+    if (state && !state.items && (ANGLES[state.angle] || {}).plain) state = { ...state, items: [{ kind: "gk", pose: "ready", x: 0, z: 29.5, rot: 0, label: "1" }, { kind: "ball", x: 1.6, z: 32 }] };
     const s = normalize(state);
     const key = JSON.stringify(s) + w + "x" + h;
     if (imgCache.has(key)) return imgCache.get(key);
@@ -2714,7 +2715,7 @@
     function spawnPoint(kind) {
       const n = state.items.length;
       const jitter = [((n * 37) % 7 - 3) * 0.8, ((n * 53) % 5 - 2) * 0.8];
-      if (kind === "gk") return clampXZ(jitter[0] * 0.6, 2.2 + Math.abs(jitter[1]) * 0.4);
+      if (kind === "gk" && !(TURF_STYLE[state.turf] || {}).plain) return clampXZ(jitter[0] * 0.6, 2.2 + Math.abs(jitter[1]) * 0.4); // 그라운드만은 골키퍼도 화면 가운데에
       const c = groundAtPx(W * 0.5, H * 0.58) || [0, 9];
       return clampXZ(c[0] + jitter[0], c[1] + jitter[1]);
     }
@@ -3509,7 +3510,17 @@
       setTurf(t) {
         if (!TURF_STYLE[t]) return; pushUndo(); state.turf = t; world.setTurf(t);
         // 그라운드만 ↔ 경기장: 각도도 그 종류의 첫 칸으로
-        if (!!(ANGLES[state.angle] || {}).plain !== !!TURF_STYLE[t].plain) { state.angle = TURF_STYLE[t].plain ? "pabove" : "fbox"; camera = makeCamera(state.angle); fitCam(camera, W / H); rebuildAll(); renderToolbar(); }
+        if (!!(ANGLES[state.angle] || {}).plain !== !!TURF_STYLE[t].plain) {
+          // 그라운드만 ↔ 경기장: 화면 가운데가 25m 달라서, 놓은 선수 · 선 · 표시도 같이 옮겨 그대로 보이게 (사라지지 않게)
+          const dz = TURF_STYLE[t].plain ? 25 : -25, mv = (q) => { if (q && q.z != null) q.z = Math.min(BOARD.z[1] - 1, Math.max(BOARD.z[0] + 0.5, r2(q.z + dz))); };
+          const mvP = (pt) => { if (Array.isArray(pt)) pt[1] = Math.min(BOARD.z[1] - 1, Math.max(BOARD.z[0] + 0.5, r2(pt[1] + dz))); };
+          new Set([...(state.items || []), ...(baseItems || [])]).forEach(mv);
+          (state.scenes || []).forEach((scn) => Object.values(scn || {}).forEach(mv));
+          (state.lines || []).forEach((l) => (l.pts || []).forEach(mvP));
+          (state.marks || []).forEach(mv);
+          (state.zones || []).forEach((zn) => { mvP(zn.a); mvP(zn.b); });
+          state.angle = TURF_STYLE[t].plain ? "pabove" : "fbox"; camera = makeCamera(state.angle); fitCam(camera, W / H); rebuildAll(); renderToolbar();
+        }
         dirty();
       },
       getState: () => { const o = JSON.parse(snap()); delete o._sc; return o; },
