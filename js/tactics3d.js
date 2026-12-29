@@ -52,9 +52,9 @@
     mid:   { name: "가운데 · 비스듬히", p: [0, 30, 88], t: [0, 0, 52.5], fig: 1.4 },
     ftop:  { name: "풀 코트 · 위에서", p: [0, 118, 62], t: [0, 0, 52.5], fig: 1.9 },
     // 12/30 그라운드만 (잔디만 · 블랙만) 전용 두 칸: 가까이 · 멀리
-    pfront:{ name: "정면", p: [0, 3.9, 15], t: [0, 0, 4.5], plain: 1 },
-    pabove:{ name: "약간 위", p: [0, 6.5, 16], t: [0, 0.4, 4.5], plain: 1 },
-    pside: { name: "사이드", p: [13, 4.7, 5.2], t: [0, 0, 5.2], plain: 1 },
+    pfront:{ name: "정면", p: [0, 5.1, 20], t: [0, 0, 4.5], plain: 1 },
+    pabove:{ name: "약간 위", p: [0, 8.4, 22.5], t: [0, 0.2, 4.5], plain: 1 },
+    pside: { name: "사이드", p: [21, 7.6, 5.2], t: [0, 0, 5.2], plain: 1 },
     pnear: { name: "위 · 가까이", p: [0, 10.5, 21], t: [0, 0, 5.5], plain: 1 },
     pfar:  { name: "위 · 멀리", p: [0, 17.5, 35], t: [0, 0, 8], plain: 1 },
   };
@@ -1938,14 +1938,14 @@
     const floor = new T.Mesh(g.floor, floorMat);
     floor.position.y = -0.03; floor.receiveShadow = true;
     scene.add(floor);
-    const pitchMats = {};
+    const pitchMats = {}, pitchPlanes = [];
     Object.entries(PITCH_PARTS).forEach(([k, R]) => {
       const mat = (pitchMats[k] = new T.MeshStandardMaterial({ roughness: 1 }));
       const W = R.x[1] - R.x[0], H = R.z[1] - R.z[0];
       const plane = new T.Mesh(new T.PlaneGeometry(W, H).rotateX(-Math.PI / 2), mat);
       plane.position.set((R.x[0] + R.x[1]) / 2, 0, (R.z[0] + R.z[1]) / 2);
       plane.receiveShadow = true;
-      scene.add(plane);
+      scene.add(plane); pitchPlanes.push(plane);
     });
     const nearGoal = goalFrame(3.66, 2.44, 2.0, 0.06); scene.add(nearGoal);
     const farGoal = goalFrame(3.66, 2.44, 2.0, 0.06); farGoal.rotation.y = Math.PI; farGoal.position.z = 105; scene.add(farGoal);
@@ -1959,7 +1959,10 @@
       // 경기장 밖 바닥도 잔디와 같은 색·조명으로 이어지게
       const fc = document.createElement("canvas"); fc.width = fc.height = 2;
       const fg = fc.getContext("2d"); fg.fillStyle = st.b; fg.fillRect(0, 0, 2, 2);
+      if (st.plain) { fg.fillStyle = st.a; fg.fillRect(0, 1, 2, 1); } // 그라운드만: 바닥 전체를 같은 1.5m 줄무늬로 (끝에 남는 민무늬 초록 없음)
       const ft = new T.CanvasTexture(fc); ft.encoding = T.sRGBEncoding;
+      pitchPlanes.forEach((pl) => (pl.visible = !st.plain));
+      if (st.plain) { ft.wrapS = ft.wrapT = T.RepeatWrapping; ft.repeat.set(1, 800 / 3); ft.magFilter = T.NearestFilter; ft.anisotropy = 8; }
       floorMat.map = ft; floorMat.color.setHex(st.tint); floorMat.needsUpdate = true;
       scene.background = new T.Color(st.floor);
       void floor;
