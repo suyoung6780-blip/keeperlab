@@ -2440,6 +2440,7 @@
     }
     new ResizeObserver(() => resize()).observe(stage);
     window.addEventListener("resize", () => resize());
+    let EXS = null; // 저장용 픽셀 배율 — loop 가 첫 프레임에 drawOver 를 바로 부르므로 loop 보다 먼저 만들어야 함
     (function loop() {
       requestAnimationFrame(loop);
       // 페이지가 숨겨졌다 보이거나 창 크기가 바뀌면 다시 맞춤
@@ -2477,8 +2478,7 @@
       const cx = Math.min(fx + fw - bw, Math.max(fx, (x0 + x1) / 2 - bw / 2)), cy = Math.min(fy + fh - bh, Math.max(fy, (y0 + y1) / 2 - bh / 2));
       return [cx, cy, bw, bh];
     }
-    // 12/30 깨짐 고침: 저장할 때만 화면을 더 촘촘하게(픽셀 배율 EXS) 다시 그려서 잘라도 선명하게 — 늘려 붙이지 않음
-    let EXS = null;
+    // 12/30 깨짐 고침: 저장할 때만 화면을 더 촘촘하게(픽셀 배율 EXS) 다시 그려서 잘라도 선명하게 — 늘려 붙이지 않음 (EXS 는 아래 loop 앞에서 만듦)
     const baseDpr = () => Math.min(window.devicePixelRatio || 1, 2);
     const hiRes = (pr) => { EXS = pr; FIG_RES = pr; renderer.setPixelRatio(pr); renderer.setSize(W, H, false); };
     const loRes = () => { EXS = null; FIG_RES = baseDpr(); renderer.setPixelRatio(baseDpr()); renderer.setSize(W, H, false); dirty(); };
