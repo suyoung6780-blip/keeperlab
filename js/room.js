@@ -1463,24 +1463,67 @@
     const G = window.GK; if (!G) return {}; const md = G.mdOf(ds, gkGames()), def = G.MD_DEF[md] || ["", ""], o = (D.mdPlan || {})[ds] || {};
     const intK = { "낮음": "l", "중간": "m", "높음": "h" }[def[1]] || "";
     const ge = D.events.find((e) => e.date === ds && e.type === "game"), gm = D.matches.find((m) => m.date === ds);
-    return { md, type: o.type ?? (md === "MD" ? "경기" : def[0]), int: o.int ?? (md === "MD" ? "h" : intK), custom: !!(o.type || o.int), opp: gm ? gm.opp : ge ? ge.title : "" };
+    return { md, type: o.type ?? (md === "MD" ? "경기" : def[0]), int: o.int ?? (md === "MD" ? "h" : intK), focus: o.focus || [], custom: !!(o.type || o.int || (o.focus && o.focus.length)), opp: gm ? gm.opp : ge ? ge.title : "" };
   }
   function gkMdPick(ds) {
     const x = gkMdDay(ds), ge = D.events.find((e) => e.date === ds && e.type === "game");
     modal(`<h3>${fmtD(ds)} ${wdOf(ds)} <span class="gk-md gk-i-${x.int}">${x.md || "MD —"}</span></h3>
       <p class="sub">경기 · 날 성격 · 강도를 누르면 바로 저장돼요</p>
       <div class="gk-pk"><p>경기</p><button type="button" class="b ${ge ? "pri" : ""}" data-pg>${ge ? "⚽ 경기 있음 (누르면 빼기)" : "⚽ 이날 경기 넣기"}</button></div>
+      ${(() => { const M = window.KLTools && KLTools.md, g = M && M.guide(x.md); return g && x.md !== "MD" ? `<div class="gk-rec"><b>키퍼랩 추천</b> 강도 ${M.INT_NAME[g.int]} · ${M.TYPE_NAME[g.type]} · 다이빙 ${g.dive}<br>위주: ${g.focus.map(M.focusName).join(" · ")}<br><small>${esc(g.tip)}</small></div>` : ""; })()}
       <div class="gk-pk"><p>날 성격</p><div class="seg">${GK_TYPES.map((t) => `<button data-pt="${t}" class="${x.type === t ? "on" : ""}">${t}</button>`).join("")}</div></div>
       <div class="gk-pk"><p>강도</p><div class="gk-ints">${["l", "m", "h"].map((k) => `<button data-pi="${k}" class="${x.int === k ? "on" : ""}" style="--c:${GK_INTC[k]}">${GK_INTN[k]}</button>`).join("")}</div></div>
+      ${window.KLTools && KLTools.md && x.md !== "MD" ? `<div class="gk-pk"><p>위주 (여러 개)</p><div class="gk-fo">${KLTools.md.FOCUS.map(([k, n]) => `<button data-pf="${k}" class="${x.focus.includes(k) ? "on" : ""}">${esc(n)}</button>`).join("")}</div></div>` : ""}
       <div class="acts" style="justify-content:space-between;margin-top:14px">${x.custom ? `<button class="b ghost sm" data-pr>기본값으로</button>` : "<span></span>"}<span><a class="b" href="#log/new?date=${ds}" data-x2>${ic("plus")}이날 일지</a> <button class="b pri" data-x>닫기</button></span></div>`, (c, close) => {
       const done = () => { save(); close(); V.cal(); };
       const setO = (k, v) => { D.mdPlan ||= {}; D.mdPlan[ds] = { ...(D.mdPlan[ds] || {}), [k]: v }; done(); };
       $("[data-pg]", c).onclick = () => { if (ge) D.events = D.events.filter((e) => e !== ge); else D.events.push({ id: uid(), date: ds, time: "", type: "game", title: "경기" }); done(); toast(ge ? "경기를 뺐어요" : "경기를 넣었어요 · MD가 다시 계산돼요"); };
       $$("[data-pt]", c).forEach((b) => b.onclick = () => setO("type", b.dataset.pt));
       $$("[data-pi]", c).forEach((b) => b.onclick = () => setO("int", b.dataset.pi));
+      $$("[data-pf]", c).forEach((b) => b.onclick = () => { D.mdPlan ||= {}; const cur = new Set((D.mdPlan[ds] || {}).focus || x.focus || []); cur.has(b.dataset.pf) ? cur.delete(b.dataset.pf) : cur.add(b.dataset.pf); D.mdPlan[ds] = { ...(D.mdPlan[ds] || {}), focus: [...cur] }; save(); b.classList.toggle("on"); });
       const pr = $("[data-pr]", c); if (pr) pr.onclick = () => { delete D.mdPlan[ds]; done(); };
-      $("[data-x]", c).onclick = close; $("[data-x2]", c).onclick = close;
+      $("[data-x]", c).onclick = () => { close(); V.cal(); }; $("[data-x2]", c).onclick = close;
     });
+  }
+  // ---------- AI 리포트 · 이번 주 MD 추천 (12/29 · 규칙 기반 · 무료) ----------
+  // 읽는 것: 이번 주 MD · 선수 최근 평가(약한 항목) · 최근 60일 경기 실점 칸 · 지난주 부하(평소 대비) · RPE 빈 기록
+  const GK_TMAP = { "회복": "REC", "배우는 날": "LEARN", "경기 준비": "PREP", "쉼": "OFF" }, GK_TBACK = { REC: "회복", LEARN: "배우는 날", PREP: "경기 준비", OFF: "쉼" };
+  function gkReport(wk) {
+    const M = window.KLTools && KLTools.md, G = window.GK; if (!M || !G) return null;
+    const days = [...Array(7)].map((_, i) => { const d = new Date(wk + "T00:00"); d.setDate(d.getDate() + i); return ymd(d); });
+    const why = [];
+    // 약한 평가 항목 (선수마다 최근 평가 → 항목 평균)
+    const sum = {}, cnt = {};
+    D.players.forEach((pl) => { const e = D.evals.filter((x) => x.pid === pl.id && x.ratings && Object.keys(x.ratings).length).sort((a, b) => b.date.localeCompare(a.date))[0]; if (!e) return; Object.entries(e.ratings).forEach(([k, v]) => { if (+v > 0) { sum[k] = (sum[k] || 0) + +v; cnt[k] = (cnt[k] || 0) + 1; } }); });
+    const weak = Object.keys(sum).map((k) => [k, sum[k] / cnt[k]]).sort((a, b) => a[1] - b[1]).slice(0, 2);
+    if (weak.length) why.push(`평가 낮은 항목: ${weak.map(([k, v]) => `${(SKILLS.find((x) => x[0] === k) || [, k])[1]} ${v.toFixed(1)}`).join(" · ")}`);
+    // 최근 60일 실점 칸
+    const since = ymd(new Date(Date.now() - 60 * 864e5)), zone = {};
+    D.matches.filter((m) => m.date >= since).forEach((m) => (m.gks || []).forEach((g) => (g.events || []).forEach((e) => { if (e.res === "GOAL" && e.gm) zone[e.gm] = (zone[e.gm] || 0) + 1; })));
+    const zTop = Object.entries(zone).sort((a, b) => b[1] - a[1])[0];
+    if (zTop) why.push(`최근 실점 많은 칸: ${(G.GM.find((x) => x[0] === zTop[0]) || [, ""])[1]} ${zTop[1]}골 (슈터 시점)`);
+    // 지난주 부하 vs 평소 (팀 합)
+    let last = 0, avg = 0, n = 0, noRpe = 0;
+    D.players.forEach((pl) => { const W = G.weeks(G.loadRows(pl.id, D)), prev = ymd(new Date(new Date(wk + "T00:00").getTime() - 7 * 864e5)); const lw = W.find((w) => w.k === prev); if (lw) { last += lw.srpe; noRpe += lw.noRpe; } const past = W.filter((w) => w.k < prev).slice(-4); if (past.length) { avg += past.reduce((a, w) => a + w.srpe, 0) / past.length; n++; } });
+    const hi = avg && last > avg * 1.2 ? Math.round((last / avg - 1) * 100) : null;
+    if (hi) why.push(`지난주 부하가 평소보다 ${hi}% 높아요 → 이번 주 무거운 날 볼륨 조금 줄이기`);
+    if (noRpe) why.push(`지난주 RPE 빈 기록 ${noRpe}개 → 일지에서 채우면 추천이 정확해져요`);
+    const plan = days.map((ds) => {
+      const x = gkMdDay(ds), g = M.guide(x.md); if (!g || x.md === "MD") return { ds, x, g };
+      let focus = g.focus.slice(), extra = [];
+      weak.forEach(([k]) => { const sf = M.SKILL_FOCUS[k]; if (sf && sf[1].includes(x.md) && !focus.includes(sf[0])) { focus = [sf[0], ...focus].slice(0, 4); extra.push(sf[0]); } });
+      if (zTop && x.md === "MD-4" && !focus.includes("dive")) { focus = ["dive", ...focus].slice(0, 4); extra.push("dive"); }
+      let int = g.int; if (hi && g.int === "H") int = "M";
+      return { ds, x, g, focus, extra, int };
+    });
+    return { wk, days, plan, why };
+  }
+  function gkReportHtml(R) {
+    if (!R) return ""; const M = KLTools.md, INTL = { L: "l", M: "m", H: "h" };
+    return `<div class="panel gk-ai"><div class="ph"><h3>AI 리포트 · 이번 주 MD 추천 <small>${fmtD(R.wk)} 주 · 규칙 기반 · 참고용</small></h3><button class="b sm pri" id="aiApply">이번 주에 적용</button></div><div class="pb">
+      ${R.why.length ? `<ul class="gk-why">${R.why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : `<p class="sub">평가 · 경기 장면 · 부하 기록이 쌓이면 우리 팀에 맞춰 바뀌어요</p>`}
+      <div class="gk-aiw">${R.plan.map(({ ds, x, g, focus, extra, int }) => `<div class="gk-aid ${x.md === "MD" ? "game" : ""}" style="--ic:${g && int ? GK_INTC[INTL[int]] : "transparent"}"><small>${wdOf(ds)} ${+ds.slice(8)}</small><b>${x.md === "MD" ? "⚽ 경기" : x.md || "—"}</b>${g && x.md !== "MD" ? `<em>${M.INT_NAME[int]} · ${M.TYPE_NAME[g.type]}</em><div class="gk-aif">${focus.map((f) => `<span class="${(extra || []).includes(f) ? "mine" : ""}">${esc(M.focusName(f))}</span>`).join("")}</div><i>다이빙 ${esc(g.dive)}</i>` : x.md === "MD" ? `<em>${esc(x.opp || "")}</em>` : `<em class="sub">경기 일정을 넣으면 추천이 생겨요</em>`}</div>`).join("")}</div>
+      <p class="sub">${esc(M.NOTE)} <span class="gk-aileg">노란 글씨 = 우리 기록으로 더한 주제</span></p></div></div>`;
   }
   V.cal = (arg) => {
     if (arg === "plan") cview = "plan";
@@ -1505,10 +1548,12 @@
       let h = ["월", "화", "수", "목", "금", "토", "일"].map((d) => `<div class="h">${d}</div>`).join(""), wk = [];
       for (let i = 0; i < 42; i++) { const d = new Date(start); d.setDate(start.getDate() + i); const ds = ymd(d), x = gkMdDay(ds), lg = D.logs.filter((l) => l.date === ds), G = window.GK;
         const ld = lg.reduce((a, l) => { const c = G ? G.sessionCalc(l) : { min: 0, dive: 0 }; return { min: a.min + c.min, dive: a.dive + c.dive }; }, { min: 0, dive: 0 });
-        h += `<button type="button" class="gk-mdc ${d.getMonth() !== ref.getMonth() ? "out" : ""} ${ds === today() ? "today" : ""} ${x.md === "MD" ? "game" : ""}" data-mdday="${ds}" style="--ic:${GK_INTC[x.int] || "transparent"}"><span class="n">${d.getDate()}</span><b>${x.md === "MD" ? "⚽ 경기" : x.md || ""}</b><small>${x.md === "MD" ? esc(x.opp || "") : esc(x.type || "")}</small>${lg.length ? `<i class="gk-mdl">${lg.length}일지 · ${ld.min}분${ld.dive ? ` · 다이빙 ${ld.dive}` : ""}</i>` : ""}</button>`;
+        h += `<button type="button" class="gk-mdc ${d.getMonth() !== ref.getMonth() ? "out" : ""} ${ds === today() ? "today" : ""} ${x.md === "MD" ? "game" : ""}" data-mdday="${ds}" style="--ic:${GK_INTC[x.int] || "transparent"}"><span class="n">${d.getDate()}</span><b>${x.md === "MD" ? "⚽ 경기" : x.md || ""}</b><small>${x.md === "MD" ? esc(x.opp || "") : x.focus.length && window.KLTools && KLTools.md ? esc(x.focus.slice(0, 2).map(KLTools.md.focusName).join(" · ")) : esc(x.type || "")}</small>${lg.length ? `<i class="gk-mdl">${lg.length}일지 · ${ld.min}분${ld.dive ? ` · 다이빙 ${ld.dive}` : ""}</i>` : ""}</button>`;
         if (i % 7 === 6) { const ws = ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 6)); wk.push(ws); } }
-      b.innerHTML = `<div class="gk-mdcal">${h}</div><div class="gk-mdleg"><span><i style="background:${GK_INTC.l}"></i>낮음</span><span><i style="background:${GK_INTC.m}"></i>중간</span><span><i style="background:${GK_INTC.h}"></i>높음</span><span class="sub">날짜를 누르면 경기 · 날 성격 · 강도를 바꿔요 · 경기 날짜로 MD 자동</span></div><p class="sub">${esc(window.GK ? GK.MD_NOTE : "")}</p>`;
+      const rwk = (() => { const t = today(); const base = t.slice(0, 7) === ymd(first).slice(0, 7) ? t : ymd(first); const d = new Date(base + "T00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); })(), REP = gkReport(rwk);
+      b.innerHTML = gkReportHtml(REP) + `<div class="gk-mdcal">${h}</div><div class="gk-mdleg"><span><i style="background:${GK_INTC.l}"></i>낮음</span><span><i style="background:${GK_INTC.m}"></i>중간</span><span><i style="background:${GK_INTC.h}"></i>높음</span><span class="sub">날짜를 누르면 경기 · 날 성격 · 강도를 바꿔요 · 경기 날짜로 MD 자동</span></div><p class="sub">${esc(window.GK ? GK.MD_NOTE : "")}</p>`;
       $$("[data-mdday]", b).forEach((c) => c.onclick = () => gkMdPick(c.dataset.mdday));
+      const ap = $("#aiApply", b); if (ap) ap.onclick = () => { D.mdPlan ||= {}; let k = 0; REP.plan.forEach(({ ds, x, g, focus, int }) => { if (!g || x.md === "MD") return; D.mdPlan[ds] = { type: GK_TBACK[g.type] || "", int: { L: "l", M: "m", H: "h" }[int], focus }; k++; }); save(); V.cal(); toast(`${k}일에 추천을 넣었어요 · 날짜를 눌러 고칠 수 있어요`); };
       return;
     }
     if (cview === "month") {

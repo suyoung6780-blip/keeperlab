@@ -111,6 +111,8 @@
           ${headOpen ? `<div class="mn-grid pl-hmore"><label class="mn-fld"><span>그룹 이름표</span><input data-k="label" maxlength="20" value="${esc(p.label)}" placeholder="U15 GK" /></label><label class="mn-fld"><span>연령대</span>${sel("age", AGES.map((x) => [x, x || "—"]), p.age)}</label><label class="mn-fld"><span>코치 · 도우미</span><input data-k="coaches" maxlength="30" value="${esc(p.coaches)}" /></label><label class="mn-fld"><span>공간</span><input data-k="space" maxlength="40" value="${esc(p.space)}" /></label>
             <label class="mn-fld span2"><span>오늘 목표</span><textarea data-k="goal" rows="2" maxlength="300">${esc(p.goal)}</textarea></label><label class="mn-fld"><span>PoST 단계</span>${sel("post", [["", "—"], ...POST.map(([a, b]) => [a, b])], p.post)}</label><div class="mn-fld"><span>다이빙 한도 / GK</span>${UI.step("diveCap", p.diveCap, { min: 0, max: 200, inc: 5 })}</div>
             <div class="mn-fld"><span>세션 RPE</span>${UI.rpe("rpeT", p.rpeT, { sm: true })}</div><div class="mn-fld span2"><span>주제 태그</span><div class="pl-tags">${TG.chips(p.tags)}<button type="button" class="mn-btn ghost sm" data-tags="head">${p.tags.length ? "고치기" : "+ 태그"}</button></div></div></div>` : ""}</div>
+        ${(() => { const g = p.md && KT.md && KT.md.guide(p.md); if (!g) return ""; const tp = { "MD-1": "md1", "MD-4": "one", "MD-3": "air", "MD-2": "build" }[p.md];
+          return `<div class="md-rec md-rec-bar" style="--ic:${{ L: "#4fc3f7", M: "#ffcf1f", H: "#ff7a45" }[g.int]}"><b>${p.md} 추천</b><span>강도 ${KT.md.INT_NAME[g.int]} · 다이빙 ${g.dive}</span><span>위주: ${g.focus.map(KT.md.focusName).join(" · ")}</span><small>${esc(g.tip)}</small>${tp ? `<button type="button" class="tp-btn" data-tpl="${tp}">${p.md} 틀 쓰기</button>` : ""}<button type="button" class="tp-btn" data-mdrpe>세션 RPE ${{ L: 3, M: 5, H: 7 }[g.int]}로</button></div>`; })()}
         <div class="mn-card pl-sumcard" data-r="sum">${sumHtml()}</div>
         ${p.blocks.map((b, i) => { const k = KN(b.kind), d = blockDive(b), open = more.has(i), en = b.energy || autoEnergy(num(b.work));
           return `<section class="mn-card pl-block pl-b2" data-i="${i}" style="--kc:${k[2]}">
@@ -139,6 +141,8 @@
       const head = $(".pl-head2", host);
       UI.bind(head, (k, v) => { p[k] = v; refresh(); });
       $("[data-head]", host).onclick = () => { headOpen = !headOpen; re(); };
+      const mr = $("[data-mdrpe]", host); if (mr) mr.onclick = () => { const g = KT.md.guide(p.md); p.rpeT = String({ L: 3, M: 5, H: 7 }[g.int]); re(); toast("세션 RPE를 추천값으로 · 키퍼랩 제안"); };
+      const mds = $(".pl-head2 [data-k=md]", host); if (mds) mds.onchange = () => { p.md = mds.value; re(); };
       $$(".pl-b2", host).forEach((card) => { const i = +card.dataset.i, b = p.blocks[i];
         UI.bind(card, (k, v) => { b[k] = v; if (k === "work" && !b._enSet) b.energy = autoEnergy(num(v)); if (["kind", "sets", "reps", "dpr", "work", "restR"].includes(k)) re(); else refresh(); });
         card.querySelectorAll("[data-b]").forEach((el) => (el.oninput = el.onchange = () => { b[el.dataset.b] = el.value; if (el.dataset.b === "energy") b._enSet = true; refresh(); })); });
@@ -155,7 +159,7 @@
         more.clear(); re();
       }));
       $$("[data-add]", host).forEach((el) => (el.onclick = () => { const k = el.dataset.add, last = p.blocks[p.blocks.length - 1]; p.blocks.splice(last && last.kind === "CD" ? p.blocks.length - 1 : p.blocks.length, 0, BLK(KN(k)[1], k, 15)); re(); }));
-      $$("[data-tpl]", host).forEach((el) => (el.onclick = () => { if (p.blocks.some((b) => b.org || b.points || b.img) && !confirm("지금 적은 내용 대신 이 틀로 바꿀까요?")) return; const t = TPL.find((x) => x.id === el.dataset.tpl); p = norm({ ...t.make(), date: p.date }); more.clear(); re(); toast(`${t.n} 틀 · 키퍼랩 예시 (근거 아님) — 고쳐서 쓰세요`); }));
+      $$("[data-tpl]", host).forEach((el) => (el.onclick = () => { if (p.blocks.some((b) => b.org || b.points || b.img) && !confirm("지금 적은 내용 대신 이 틀로 바꿀까요?")) return; const t = TPL.find((x) => x.id === el.dataset.tpl); p = norm({ ...t.make(), date: p.date, md: t.make().md || p.md }); more.clear(); re(); toast(`${t.n} 틀 · 키퍼랩 예시 (근거 아님) — 고쳐서 쓰세요`); }));
       $("[data-ex]", host).onclick = () => {
         const m = modal(`<h3>공개 자료 세션</h3><p class="mn-small">공개된 구조 · 숫자만 · 없는 값은 빈칸</p><div class="pl-exlist">${EX.filter((x) => x.id !== "base").map((x) => `<button type="button" data-x="${x.id}"><b>${esc(x.n)}</b><small>${esc(x.src)}</small></button>`).join("")}</div>`);
         m.el.querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => { const x = EX.find((y) => y.id === b.dataset.x); p = norm(x.make()); m.close(); more.clear(); re(); }));
