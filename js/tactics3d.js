@@ -52,8 +52,8 @@
     mid:   { name: "가운데 · 비스듬히", p: [0, 30, 88], t: [0, 0, 52.5], fig: 1.4 },
     ftop:  { name: "풀 코트 · 위에서", p: [0, 118, 62], t: [0, 0, 52.5], fig: 1.9 },
     // 12/30 그라운드만 (잔디만 · 블랙만) 전용 두 칸: 가까이 · 멀리
-    pnear: { name: "가까이", p: [0, 5.2, 11], t: [0, 0.5, 4], plain: 1 },
-    pfar:  { name: "멀리", p: [0, 10.5, 21], t: [0, 0, 5.5], plain: 1 },
+    pnear: { name: "가까이", p: [0, 10.5, 21], t: [0, 0, 5.5], plain: 1 },
+    pfar:  { name: "멀리", p: [0, 17.5, 35], t: [0, 0, 8], plain: 1 },
   };
   // 잔디 종류에 맞는 각도만 (그라운드만 → 가까이 · 멀리 두 칸)
   const anglesFor = (turf) => Object.entries(ANGLES).filter(([, a]) => !!a.plain === !!(TURF_STYLE[turf] || {}).plain);
@@ -93,7 +93,9 @@
     g.scale(ppm, ppm);
     g.translate(-R.x[0], -R.z[0]);
     g.fillStyle = st.base; g.fillRect(R.x[0], R.z[0], W, H);
-    for (let i = -2; i < 23; i++) { g.fillStyle = i % 2 ? st.a : st.b; g.fillRect(R.x[0], i * 5.25, W, 5.25); }
+    // 그라운드만: 깎은 줄무늬도 없이 한 색 (12/30 대표: 줄이 어색)
+    if (st.plain) { g.fillStyle = st.b; g.fillRect(R.x[0], R.z[0], W, H); }
+    else for (let i = -2; i < 23; i++) { g.fillStyle = i % 2 ? st.a : st.b; g.fillRect(R.x[0], i * 5.25, W, 5.25); }
     g.strokeStyle = st.line; g.fillStyle = st.line;
     g.lineWidth = 0.12;
     if (!st.plain) {
