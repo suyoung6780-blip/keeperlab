@@ -828,7 +828,11 @@
     const { logs, minds, labs, evs, rows, ms, re, pv, al, vns, labMets, bodyMets, skDiff, noFb, badScn } = X;
     const labBad = labMets.filter((c) => c.m.b && (c.st === "low" || c.st === "down")), labUp = labMets.filter((c) => c.m.b && c.st === "up");
     const lastFb = evs.find(hasFb);
+    // 부하 카드 (12/29): 일지 · 경기에서 모인 이번 주 부하
+    const gkW = window.GK ? GK.weeks(GK.loadRows(id, D)) : [], gkL = gkW[gkW.length - 1], gkP = gkW[gkW.length - 2], gkPc = gkL && gkP && gkP.srpe ? Math.round(((gkL.srpe - gkP.srpe) / gkP.srpe) * 100) : null;
     const CARDS = {
+      load: { add: "일지 쓰기", big: gkL ? Math.round(gkL.srpe) : "—", u: "AU", sub: gkL ? `${fmtD(gkL.k)} 주 sRPE · 다이빙 ${gkL.dive}${gkL.diveP ? ` / 계획 ${gkL.diveP}` : ""}` : "부하 기록 없음",
+        lines: [gkPc != null ? `<span class="${gkPc > 0 ? "up" : "dn"}">지난주 대비 ${gkPc > 0 ? "+" : ""}${gkPc}%</span>` : "", gkL && gkL.noRpe ? `RPE 빈 기록 ${gkL.noRpe}개` : ""], viz: "", flag: !!(gkL && gkL.noRpe) },
       eval: { add: "평가 쓰기", big: re[0] ? avgR(re[0].ratings).toFixed(1) : "—", u: "/10", sub: re[0] ? `${EKIND[re[0].kind][0]} ${re[0].kind === "month" ? re[0].ym : fmtD(re[0].date)}` : "평가 없음",
         lines: [skDiff[0] && skDiff[0][1] < 0 ? `<span class="dn">▼ ${skDiff[0][0]} ${skDiff[0][1]}</span>` : "", skDiff.length && skDiff[skDiff.length - 1][1] > 0 ? `<span class="up">▲ ${skDiff[skDiff.length - 1][0]} +${skDiff[skDiff.length - 1][1]}</span>` : "", lastFb && lastFb.fb && lastFb.fb.next ? `다음: ${esc(lastFb.fb.next)}` : ""], viz: `<canvas id="pcRad" class="pc-viz"></canvas>`, flag: skDiff[0] && skDiff[0][1] <= -2 },
       match: { add: "경기 기록", big: ms.n, u: "경기", sub: ms.n ? `평균 평점 ${ms.rating ? ms.rating.toFixed(1) : "—"} · 세이브율 ${ms.svp != null ? ms.svp.toFixed(0) + "%" : "—"}` : "경기 기록 없음",
@@ -850,7 +854,7 @@
       ${up.length ? `<div class="upnext" style="margin-top:16px"><span class="k">다음 일정</span>${up.map((e) => `<button class="upev" data-upev="${e.id}" style="--c:${ET(e.type)[2]}"><b class="num">${fmtD(e.date)} ${wdOf(e.date)}</b>${e.time ? `<span class="num">${e.time}</span>` : ""}<span>${esc(e.title)}</span>${e.ctx ? `<i class="cx" style="background:${ctxColor(e.ctx)}" title="${esc(e.ctx)}"></i>` : ""}</button>`).join("")}</div>` : ""}`;
     pBind(X);
     const aa = $("#alAll"); if (aa) aa.onclick = () => drawer(`${esc(p.n)} · 자동 분석`, alertsHtml(al), `<span class="sp"></span><button class="b ghost" data-close2>닫기</button>`, (d, close) => { $("[data-close2]", d).onclick = close; });
-    $$("[data-add]").forEach((b) => b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); location.hash = `#p/${id}/${b.dataset.add}`; });
+    $$("[data-add]").forEach((b) => b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); location.hash = b.dataset.add === "load" ? "#log/new" : `#p/${id}/${b.dataset.add}`; });
     const pr = $("#pcRad"); if (pr && re[0]) { pr.style.height = "120px"; radarMini(pr, re[0].ratings, pv && pv.ratings); }
     sparksIn(main(), id);
     $$("canvas[data-rt]").forEach((c) => spark(c, rows.slice().reverse().map((r) => +r.g.rating || 0)));
