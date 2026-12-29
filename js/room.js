@@ -45,6 +45,7 @@
     plus: '<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     back: '<path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     x: '<path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    msg: '<path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
   };
   const ic = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 
@@ -85,8 +86,8 @@
   // 코치를 더할 땐: 여기 한 줄 + Firebase 계정 하나
   const COACHES = [
     { id: "c-yoo", name: "YOO", role: "KEEPER LAB 대표 · GK 코치", color: "#ffd23f", owner: true, email: "coach-yoo@coach.keeperlab.co.kr" },
-    { id: "c-bang", name: "BANG", role: "GK 코치", color: "#3fd0e0", email: "coach-bang@coach.keeperlab.co.kr" },
-    { id: "c-park", name: "PARK", role: "GK 코치", color: "#6fdc8c", email: "coach-park@coach.keeperlab.co.kr" },
+    { id: "c-bang", name: "BANG", role: "GK 코치 · 방하승", color: "#3fd0e0", email: "coach-bang@coach.keeperlab.co.kr" },
+    { id: "c-park", name: "PARK", role: "GK 코치 · 박석민", color: "#6fdc8c", email: "coach-park@coach.keeperlab.co.kr" },
   ];
   let profiles = COACHES;
   const FB_SDK = "https://www.gstatic.com/firebasejs/10.12.5/";
@@ -469,7 +470,7 @@
   /* =========================================================
      틀 · 이동
      ========================================================= */
-  const NAV = [["home", "오늘", "home"], ["players", "선수", "players"], ["log", "나의 훈련노트", "log"], ["cal", "나의 일정", "cal"], ["room", "설정", "room"]];
+  const NAV = [["home", "오늘", "home"], ["players", "선수", "players"], ["log", "나의 훈련노트", "log"], ["cal", "나의 일정", "cal"], ["share", "코치 공유방", "msg"], ["room", "설정", "room"]];
   // 메뉴에 없는 화면은 어느 방에 속하는지
   const ROOM_OF = { p: "players", records: "players", video: "players", lab: "players", export: "room" };
   const CRUMB = { records: "선수 / 한꺼번에 기록", video: "선수 / 영상 분석", lab: "선수 / 측정", export: "설정 / 내보내기", p: "선수" };
@@ -486,8 +487,8 @@
     me = p; D = upgrade(raw || (p.demo ? demoData() : emptyData())); LS.set(dataKey(p), D);
     $("#gate").hidden = true; $("#app").hidden = false; document.body.classList.add("in");
     $("#me").innerHTML = meHtml();
-    $("#snav").innerHTML = NAV.slice(0, 4).map(([k, n, i]) => `<a href="#${k}" data-nav="${k}">${ic(i)}${n}<em data-cnt="${k}"></em></a>`).join("") + `<div class="lab">바로가기</div><a href="#lab" data-nav2="lab">${ic("lab")}측정</a><a href="#video" data-nav2="video">${ic("video")}영상 분석</a><div class="lab"></div>` + `<a href="#room" data-nav="room">${ic("room")}설정</a>`;
-    $("#bnav").innerHTML = NAV.map(([k, n, i]) => `<a href="#${k}" data-nav="${k}">${ic(i)}${n.replace("나의 ", "")}</a>`).join("");
+    $("#snav").innerHTML = NAV.slice(0, 5).map(([k, n, i]) => `<a href="#${k}" data-nav="${k}">${ic(i)}${n}<em data-cnt="${k}"></em></a>`).join("") + `<div class="lab">바로가기</div><a href="#lab" data-nav2="lab">${ic("lab")}측정</a><a href="#video" data-nav2="video">${ic("video")}영상 분석</a><div class="lab"></div>` + `<a href="#room" data-nav="room">${ic("room")}설정</a>`;
+    $("#bnav").innerHTML = NAV.map(([k, n, i]) => `<a href="#${k}" data-nav="${k}">${ic(i)}${n.replace("나의 ", "").replace("코치 공유방", "공유방")}</a>`).join("");
     const legacy = sessionStorage.getItem("kl_room_legacy");
     if (legacy) { sessionStorage.removeItem("kl_room_legacy"); location.hash = legacy.startsWith("#b=") ? legacy : "#log"; }
     else if (!location.hash || location.hash === "#") location.hash = "#home";
@@ -506,6 +507,7 @@
     $$("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === navKey));
     $$("[data-nav2]").forEach((a) => a.classList.toggle("on", a.dataset.nav2 === r));
     if (PAD) { PAD.onChange = null; if (PAD.setFull) PAD.setFull(false); }
+    if (shUnsub) { shUnsub(); shUnsub = null; } // 코치 공유방을 나가면 실시간 받기 끔
     if (window.KLLab && r !== "lab") window.KLLab.unmount();
     $("#crumb").innerHTML = `KEEPER LAB / <b>${esc(CRUMB[r] || (NAV.find((n) => n[0] === navKey) || NAV[0])[1])}</b>`;
     (V[r] || V.home)(arg);
@@ -787,7 +789,7 @@
   const pHead = (p, ms, small) => `<section class="phead ${small ? "sm" : ""}"><div class="pic">${p.photo ? `<img src="${p.photo}" alt="" />` : `<span class="ini">${esc(p.n.slice(-1))}</span>`}${small ? "" : `<label>사진 바꾸기<input type="file" accept="image/*" id="picIn" /></label>`}</div>
       <div><div class="tm">${esc(p.team || "소속 없음")}${p.foot ? " · " + esc(p.foot) : ""}</div><h2>${p.no !== "" && p.no != null ? `<em>${esc(p.no)}</em>` : ""}${esc(p.n)}</h2>
         ${small ? "" : `<div class="bio2"><div><small>나이</small><span>${ageOf(p.birth) || "—"}<u>세</u></span></div><div><small>키</small><span>${p.h || "—"}<u>cm</u></span></div><div><small>몸무게</small><span>${p.w || "—"}<u>kg</u></span></div><div><small>경기</small><span>${ms.n}</span></div><div><small>평점</small><span>${ms.rating ? ms.rating.toFixed(1) : "—"}</span></div></div>${p.memo ? `<p class="sub" style="margin:12px 0 0;max-width:620px">${esc(p.memo)}</p>` : ""}`}</div>
-      <div class="acts"><button class="b pri" id="pShare">${ic("export")}리포트 · 카톡으로 보내기</button>${small ? "" : `<button class="b ghost" id="pEdit">정보 고치기</button>`}</div></section>`;
+      <div class="acts"><button class="b pri" id="pShare">${ic("export")}리포트 · 카톡으로 보내기</button>${small ? "" : `<button class="b ghost" id="pToRoom">${ic("msg")}코치 공유</button><button class="b ghost" id="pEdit">정보 고치기</button>`}</div></section>`;
   const kp = (l, v, u, s, c) => `<div class="kpi"><small>${l}</small><b${c ? ` style="color:${c}"` : ""}>${v}${u ? `<u>${u}</u>` : ""}</b>${s ? `<i>${s}</i>` : ""}</div>`;
 
   V.p = (arg) => {
@@ -830,6 +832,7 @@
     const p = X.p, id = p.id;
     const pi = $("#picIn"); if (pi) pi.onchange = async (e) => { const f = e.target.files[0]; if (!f) return; p.photo = await shrinkImg(f); save(); V.p(id); };
     const pe = $("#pEdit"); if (pe) pe.onclick = () => playerForm(p);
+    const pr = $("#pToRoom"); if (pr) pr.onclick = () => shareOut("player", p.n, { player: p, records: D.records.filter((r) => r.pid === p.id), evals: D.evals.filter((e) => e.pid === p.id && e.kind !== "match"), minds: (D.minds || []).filter((m) => m.pid === p.id) });
     $("#pShare").onclick = () => shareCard(p);
     $$("[data-upev]").forEach((x) => x.onclick = () => { const e = D.events.find((y) => y.id === x.dataset.upev); if (e) eventForm(e.date, e); });
   }
@@ -1219,7 +1222,7 @@
   function logEdit() {
     const s = L, progs = D.programs[s.theme] || [], saved = D.logs.some((x) => x.id === s.id);
     main().innerHTML = `<div class="hd"><div><a href="#log" class="b ghost sm" style="margin-bottom:10px">${ic("back")}일지 목록</a><p class="k">${saved ? "Edit Session" : "New Session"}</p><h1>${esc(s.no || nextNo(s.theme))} ${esc(s.ko || "새 일지")}</h1><p>${tchip(s.theme)} ${esc(s.date)} · 작전판 그림은 훈련마다 자동 저장</p></div>
-      <div class="acts">${saved ? `<button class="b ghost danger" id="delLog">지우기</button>` : ""}<button class="b" id="toExport">${ic("export")}양식으로 뽑기</button><button class="b pri" id="saveLog">저장</button></div></div>
+      <div class="acts">${saved ? `<button class="b ghost danger" id="delLog">지우기</button><button class="b" id="logShare">${ic("msg")}코치 공유</button>` : ""}<button class="b" id="toExport">${ic("export")}양식으로 뽑기</button><button class="b pri" id="saveLog">저장</button></div></div>
       <div class="grid g2">
         <div class="panel"><div class="ph"><h3>주제 · 세션 <small>THEME</small></h3></div><div class="pb">
           <div class="themes">${THEMES.map((t) => `<button data-t="${t.k}" class="${t.k === s.theme ? "on" : ""}" style="--c:${t.c}"><b>${t.n}</b><span>${t.ko} · ${(D.programs[t.k] || []).length}</span></button>`).join("")}</div>
@@ -1275,6 +1278,7 @@
     $$("[data-note]").forEach((i) => i.addEventListener("input", () => { (s.notes ||= {})[i.dataset.note] = i.value; draft(); }));
     $("#saveLog").onclick = async () => { await snapAll(); if (!s.no) s.no = nextNo(s.theme); const i = D.logs.findIndex((x) => x.id === s.id), copy = JSON.parse(JSON.stringify(s)); if (i >= 0) D.logs[i] = copy; else D.logs.push(copy); D.draft = null; save(); toast("일지를 저장했어요 · 선수 화면에도 붙었어요"); logEdit(); };
     const del = $("#delLog"); if (del) armDel(del, () => { D.logs = D.logs.filter((x) => x.id !== s.id); L = null; D.draft = null; save(); location.hash = "#log"; });
+    const lsh = $("#logShare"); if (lsh) lsh.onclick = () => { const l = D.logs.find((x) => x.id === s.id) || s; shareOut("log", `${l.no || ""} ${l.ko || l.en || "훈련 일지"}`.trim(), { log: l, attendNames: (l.attend || []).map((id) => (PL(id) || {}).n).filter(Boolean) }); };
     $("#toExport").onclick = async () => { await snapAll(); exportLog = s; location.hash = "#export/journal"; };
   }
   const chunk = (a, n) => { const out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out.length ? out : [[]]; };
@@ -1765,7 +1769,7 @@
     const d = DR, savedD = (D.drills || []).find((x) => x.id === d.id), saved = !!savedD, qd = () => PD.queue("dr", d, (D.drills || []).find((x) => x.id === d.id));
     qd();
     main().innerHTML = `<div class="hd"><div><a href="#log/drills" class="b ghost sm" style="margin-bottom:10px">${ic("back")}훈련 만들기</a><p class="k">${saved ? "Edit Drill" : "New Drill"}</p><h1>${esc(d.t || "새 훈련")}</h1><p>작전판에 그리고 · 순서를 적고 · 저장하면 일지에서 골라 써요</p></div>
-      <div class="acts">${saved ? `<button class="b ghost danger" id="drDel">지우기</button><button class="b" id="drCopy">복사본</button>` : ""}<button class="b pri" id="drSave">저장</button></div></div>
+      <div class="acts">${saved ? `<button class="b ghost danger" id="drDel">지우기</button><button class="b" id="drCopy">복사본</button><button class="b" id="drShare">${ic("msg")}코치 공유</button>` : ""}<button class="b pri" id="drSave">저장</button></div></div>
       <div class="panel" style="margin-bottom:14px"><div class="pb"><div class="pad-host" id="padHost"></div></div></div>
       <div class="panel"><div class="pb"><div class="form2">
         <label class="fld w2" style="grid-column:1/-1"><span>제목</span><input class="inp" data-dk="t" value="${esc(d.t)}" placeholder="예) Catching from Various Angles" /></label>
@@ -1777,6 +1781,7 @@
     $$("[data-dk]").forEach((i) => i.addEventListener("input", () => { const k = i.dataset.dk; d[k] = k === "steps" ? i.value.split("\n").map((x) => x.trim()).filter(Boolean) : k === "m" ? +i.value || 0 : i.value; qd(); }));
     $$("#drTh button").forEach((b) => b.onclick = () => { d.theme = b.dataset.t; $$("#drTh button").forEach((x) => x.classList.toggle("on", x === b)); qd(); });
     $("#drSave").onclick = async () => { if (PAD) { d.state = PAD.pad.getState(); d.img = await padThumb(); } if (!d.t) return toast("제목을 적어 주세요"); d.upd = Date.now(); D.drills ||= []; const i = D.drills.findIndex((x) => x.id === d.id), c = JSON.parse(JSON.stringify(d)); if (i >= 0) D.drills[i] = c; else D.drills.push(c); PD.clear("dr"); save(); toast("훈련을 저장했어요 · 일지에서 골라 쓸 수 있어요"); drillEdit(d.id); };
+    const dsh = $("#drShare"); if (dsh) dsh.onclick = () => shareOut("drill", d.t || "훈련", { drill: savedD || d });
     const cp = $("#drCopy"); if (cp) cp.onclick = () => { DR = { ...JSON.parse(JSON.stringify(d)), id: uid(), t: d.t + " (복사)" }; history.replaceState(null, "", "#log/drill/" + DR.id); drillEdit(DR.id); };
     const del = $("#drDel"); if (del) armDel(del, () => { D.drills = D.drills.filter((x) => x.id !== d.id); DR = null; PD.clear("dr"); save(); location.hash = "#log/drills"; });
   }
@@ -2100,6 +2105,90 @@
     }
   };
 
+  /* =========================================================
+     코치 공유방 (12/29 대표 지시): YOO(대표) · BANG(방하승) · PARK(박석민) 세 코치만
+     - 대화: 짧은 메시지 · 실시간
+     - 공유함: 선수(기록 · 평가 · 상담 포함) · 일지 · 훈련을 보내면 다른 코치가 [내 코치룸으로 가져오기] (복사본 · 원본은 그대로)
+     저장: Firestore roomShared (규칙: 코치룸 코치 · 관리자만 읽기 · 보낸 사람만 지우기) · 예시 코치는 이 브라우저에만
+     ========================================================= */
+  let shUnsub = null, shTab = "all", SH = [];
+  const SH_KIND = { player: "선수", log: "일지", drill: "훈련" };
+  const Shared = (() => {
+    const local = () => !me || me.demo || !signedIn();
+    const LK = "kl_room_shared";
+    const col = () => firebase.app("kl-room").firestore().collection("roomShared");
+    const fix = (d) => ({ id: d.id, ...d.data() });
+    return {
+      local,
+      async list() { if (local()) return LS.get(LK, []).slice().sort((a, b) => b.at - a.at); await fbAuth(); return (await col().orderBy("at", "desc").limit(150).get()).docs.map(fix); },
+      async add(o) {
+        const by = local() ? me.id : (await fbAuth()).currentUser.uid;
+        const x = { kind: o.kind, title: String(o.title || "").slice(0, 80), text: String(o.text || "").slice(0, 1000), data: o.data || {}, by, from: me.id, fromName: me.name, at: Date.now() };
+        if (JSON.stringify(x).length > 900000) throw new Error("너무 커요 · 사진 · 작전판 그림을 줄여 주세요 (900KB 안)");
+        if (local()) { const a = LS.get(LK, []); a.push({ id: uid(), ...x }); LS.set(LK, a); return; }
+        await col().add(x);
+      },
+      async del(id) { if (local()) { LS.set(LK, LS.get(LK, []).filter((x) => x.id !== id)); return; } await col().doc(id).delete(); },
+      watch(cb) { if (local()) return null; return col().orderBy("at", "desc").limit(150).onSnapshot((q) => cb(q.docs.map(fix)), () => {}); },
+    };
+  })();
+  const coachOf = (id) => COACHES.find((c) => c.id === id || "pv-" + c.id === id) || { name: "?", color: "#888", role: "" };
+  const fullName = (id) => { const c = coachOf(id); const n = c.owner ? "대표" : (c.role.split("·")[1] || "").trim(); return n ? `${c.name} · ${n}` : c.name; };
+  const agoShort = (t) => { const d = Date.now() - t; return d < 60e3 ? "방금" : d < 3600e3 ? `${Math.floor(d / 60e3)}분 전` : d < 86400e3 ? `${Math.floor(d / 3600e3)}시간 전` : new Date(t).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" }); };
+  function shareOut(kind, title, data) {
+    modal(`<h3>${SH_KIND[kind]} 공유 · 코치 공유방</h3><p class="note">${esc(title)}의 <b>복사본</b>을 보내요. 다른 코치가 [내 코치룸으로 가져오기]를 누르면 그 코치 코치룸에 복사돼요. 내 원본은 그대로예요.</p>
+      <label class="fld"><span>한 줄 메모 (선택)</span><input class="inp" id="shMemo" maxlength="200" placeholder="예) 다음 주 크로스 훈련에 같이 써 봐요" /></label>
+      <div class="acts" style="justify-content:flex-end;margin-top:12px"><button class="b ghost" data-x>취소</button><button class="b pri" id="shGo">${ic("msg")}보내기</button></div>`, (c, close) => {
+      $("[data-x]", c).onclick = close;
+      $("#shGo", c).onclick = async (e) => { e.target.disabled = true; try { await Shared.add({ kind, title, text: $("#shMemo", c).value.trim(), data: JSON.parse(JSON.stringify(data)) }); close(); toast("코치 공유방에 보냈어요"); } catch (er) { console.error(er); toast(er.message || "보내지 못했어요"); e.target.disabled = false; } };
+    });
+  }
+  function importShared(x) {
+    const d = x.data || {};
+    if (x.kind === "player" && d.player) {
+      const nid = uid(); D.players.push({ ...d.player, id: nid, memo: [d.player.memo, `${fullName(x.from)} 코치에게 받음`].filter(Boolean).join(" · ") });
+      (d.records || []).forEach((r) => D.records.push({ ...r, id: uid(), pid: nid }));
+      (d.evals || []).forEach((e) => D.evals.push({ ...e, id: uid(), pid: nid }));
+      (d.minds || []).forEach((m) => (D.minds ||= []).push({ ...m, id: uid(), pid: nid }));
+      save(); toast("선수를 내 코치룸에 가져왔어요"); location.hash = "#p/" + nid; return;
+    }
+    if (x.kind === "log" && d.log) {
+      const l = JSON.parse(JSON.stringify(d.log)); l.id = uid(); l.no = nextNo(l.theme || "G"); l.attend = []; l.notes = {};
+      l.memo = [l.memo, d.attendNames && d.attendNames.length ? `참여(받은 일지): ${d.attendNames.join(", ")}` : "", `${fullName(x.from)} 코치에게 받음`].filter(Boolean).join("\n");
+      D.logs.push(l); save(); toast("일지를 내 훈련노트에 가져왔어요"); location.hash = "#log/edit/" + l.id; return;
+    }
+    if (x.kind === "drill" && d.drill) {
+      D.drills ||= []; const dr = { ...JSON.parse(JSON.stringify(d.drill)), id: uid(), used: 0, upd: Date.now() }; D.drills.push(dr);
+      save(); toast("훈련을 내 훈련 만들기에 가져왔어요"); location.hash = "#log/drill/" + dr.id; return;
+    }
+    toast("가져올 수 없는 내용이에요");
+  }
+  V.share = () => {
+    main().innerHTML = hd("Coach Share", "코치 공유방", `${COACHES.map((c) => fullName(c.id)).join(" · ")} 세 코치만 봐요${Shared.local() ? " · 지금은 예시라 이 브라우저에만 저장돼요" : ""}`) + `
+      <div class="grid g2 shr">
+        <div class="panel"><div class="ph"><h3>대화 <small>CHAT</small></h3></div><div class="pb"><div class="chat" id="chat"></div>
+          <form class="chatf" id="chatF"><input class="inp" id="chatIn" maxlength="1000" placeholder="메시지 (Enter로 보내기)" autocomplete="off" /><button class="b pri">보내기</button></form></div></div>
+        <div class="panel"><div class="ph"><h3>공유함 <small>SHARED</small></h3><div class="seg" id="shTabs">${[["all", "전체"], ["player", "선수"], ["log", "일지"], ["drill", "훈련"]].map(([k, n]) => `<button data-k="${k}" class="${shTab === k ? "on" : ""}">${n}</button>`).join("")}</div></div>
+          <div class="pb"><div id="shList"></div><p class="note" style="margin-top:10px">보내는 곳: 선수 화면 · 일지 · 훈련 만들기의 [코치 공유] 버튼</p></div></div>
+      </div>`;
+    const draw = () => {
+      const msgs = SH.filter((x) => x.kind === "msg").slice(0, 80).reverse(), items = SH.filter((x) => x.kind !== "msg" && (shTab === "all" || x.kind === shTab));
+      const chat = $("#chat"); if (!chat) return;
+      chat.innerHTML = msgs.map((m) => { const c = coachOf(m.from), mineM = m.from === me.id; return `<div class="cm ${mineM ? "me" : ""}"><span class="ava" style="background:${c.color};color:#08090b">${esc(c.name.slice(0, 1))}</span><div><small>${esc(fullName(m.from))} · ${agoShort(m.at)}${mineM ? ` · <button class="cm-x" data-del="${m.id}">지우기</button>` : ""}</small><p>${esc(m.text).replace(/\n/g, "<br>")}</p></div></div>`; }).join("") || `<div class="sub">아직 대화가 없어요 · 첫 메시지를 보내 보세요</div>`;
+      chat.scrollTop = chat.scrollHeight;
+      $("#shList").innerHTML = items.map((x) => { const c = coachOf(x.from), d = x.data || {}, img = x.kind === "drill" ? (d.drill || {}).img : x.kind === "log" ? ((d.log || {}).drills || []).map((y) => y.img).find(Boolean) : (d.player || {}).photo;
+        const sub = x.kind === "player" ? `기록 ${(d.records || []).length} · 평가 ${(d.evals || []).length}` : x.kind === "log" ? `${(d.log || {}).date || ""} · ${((d.log || {}).drills || []).length}개 훈련` : `${(d.drill || {}).m || ""}분`;
+        return `<div class="shi">${img ? `<img src="${img}" alt="" />` : `<span class="shi-k">${SH_KIND[x.kind]}</span>`}<div class="shi-b"><b>${esc(x.title)}</b><small><i class="cx" style="background:${c.color}"></i>${esc(fullName(x.from))} · ${SH_KIND[x.kind]} · ${sub} · ${agoShort(x.at)}</small>${x.text ? `<p>${esc(x.text)}</p>` : ""}
+          <div class="acts">${x.from !== me.id ? `<button class="b pri sm" data-imp="${x.id}">내 코치룸으로 가져오기</button>` : `<span class="sub">내가 보낸 것</span><button class="b ghost sm danger" data-del="${x.id}">지우기</button>`}</div></div></div>`; }).join("") || `<div class="sub">아직 공유한 것이 없어요</div>`;
+      $$("[data-imp]").forEach((b) => b.onclick = () => { const x = SH.find((y) => y.id === b.dataset.imp); if (x) importShared(x); });
+      $$("[data-del]").forEach((b) => armDel(b, async () => { try { await Shared.del(b.dataset.del); SH = SH.filter((y) => y.id !== b.dataset.del); draw(); } catch { toast("지우지 못했어요"); } }, "지울까요?"));
+    };
+    $$("#shTabs button").forEach((b) => b.onclick = () => { shTab = b.dataset.k; $$("#shTabs button").forEach((x) => x.classList.toggle("on", x === b)); draw(); });
+    $("#chatF").onsubmit = async (e) => { e.preventDefault(); const t = $("#chatIn").value.trim(); if (!t) return; $("#chatIn").value = ""; try { await Shared.add({ kind: "msg", text: t }); if (Shared.local()) { SH = await Shared.list(); draw(); } } catch (er) { toast("보내지 못했어요 · 인터넷을 확인해 주세요"); $("#chatIn").value = t; } };
+    Shared.list().then((a) => { SH = a; draw(); }).catch(() => { $("#shList").innerHTML = `<div class="sub">불러오지 못했어요 · 코치 계정으로 로그인했는지 확인해 주세요</div>`; });
+    shUnsub = Shared.watch((a) => { SH = a; draw(); });
+  };
+
   // 예전 키퍼랩 공유 보드 (#b=…) → 새 일지의 훈련 그림으로 열기
   const b64dec = (str) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(str.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))));
   function openShared(code) {
@@ -2109,5 +2198,8 @@
   window.addEventListener("resize", () => { if (!me) return; $$("canvas[data-sp]").forEach((c) => { const p = location.hash.match(/#p\/(\w+)/); if (p) spark(c, recsOf(p[1], c.dataset.sp).map((r) => +r.v)); }); });
 
   if (location.hash.startsWith("#b=") || location.hash === "#board") sessionStorage.setItem("kl_room_legacy", location.hash);
-  gate();
+  // 이 컴퓨터 미리보기 전용 (localhost · ?preview=yoo|bang|park): 로그인 없이 예시 데이터로 들어가 봄 · 서버 안 씀 · 실제 사이트에선 동작 안 함
+  const PV = new URLSearchParams(location.search).get("preview");
+  if (PV && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { const c = COACHES.find((x) => x.id === "c-" + PV) || COACHES[0]; enter({ ...c, id: "pv-" + c.id, demo: true }); } // 따로 저장 (진짜 코치 기록과 안 섞임)
+  else gate();
 })();
