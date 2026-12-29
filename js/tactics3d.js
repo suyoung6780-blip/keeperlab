@@ -1972,7 +1972,7 @@
   const THING_BOX = new WeakMap();
   const thingCache = new Map();
   function thingSprite(it, cam, w, h) {
-    const key = [it.kind, it.x, it.z, it.rot, it.h, ITEM_SCALE, w, h, cam.position.toArray().join(), cam.aspect].join("|");
+    const key = [it.kind, it.color || "", it.x, it.z, it.rot, it.h, ITEM_SCALE, w, h, cam.position.toArray().join(), cam.aspect].join("|"); // 색도 열쇠에 (12/29 색 안 바뀌던 문제)
     if (thingCache.has(key)) return thingCache.get(key);
     if (!thingScene) {
       const sc = new T.Scene();
