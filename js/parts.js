@@ -10,7 +10,8 @@
   const sec = document.getElementById("tactics"), nav = document.getElementById("tacParts"), box = document.getElementById("toolPart");
   if (!sec || !nav || !box || !window.KLShare || !window.KLTools) return;
   const S = window.KLShare.api, KT = window.KLTools, T = S.TOOL;
-  const PARTS = [["board", "택티컬 작전판", "TACTICAL"], ["plan", "세션 계획표", "SESSION PLAN"], ["week", "주간 계획 (MD)", "MICROCYCLE"], ["load", "부하 기록", "TRAINING LOAD"], ["match", "경기 분석", "MATCH ANALYSIS"], ["measure", "측정 기록", "TESTING"]];
+  // 이름 (12/29 브랜드 회의): 영어 1단어 + 짧은 한국어 · 아이콘 타일
+  const PARTS = [["board", "작전판", "BOARD"], ["plan", "훈련 계획", "SESSION"], ["week", "주간", "WEEK"], ["load", "부하", "LOAD"], ["match", "경기", "MATCH"], ["measure", "측정", "TEST"]];
   const PN = (k) => (PARTS.find((x) => x[0] === k) || PARTS[0])[1], PE = (k) => (PARTS.find((x) => x[0] === k) || PARTS[0])[2];
   const $ = (s, r = document) => r.querySelector(s);
   const esc = S.esc;
@@ -29,7 +30,7 @@
   };
   const ico = (k, cls = "tp-ico") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
   KT.ico = ico; // 도구 화면에서도 씀
-  nav.innerHTML = PARTS.map(([k, n, en]) => `<a href="#/tactics${k === "board" ? "" : "/" + k}" data-part="${k}" style="--pc:${ACC[k]}">${ico(k)}<small>${en}</small><b>${n}</b></a>`).join("");
+  nav.innerHTML = PARTS.map(([k, n, en]) => `<a href="#/tactics${k === "board" ? "" : "/" + k}" data-part="${k}" style="--pc:${ACC[k]}">${ico(k)}<b>${en}</b><small>${n}</small></a>`).join("");
   function setPart(k) {
     if (handle && mode === "new" && part !== "board") drafts[part] = handle.get();
     part = k; sec.dataset.part = k; handle = null; box.style.setProperty("--tp-acc", ACC[k] || "#ff7a45"); box.dataset.k = k;

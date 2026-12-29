@@ -430,3 +430,57 @@ body.mn-lock { overflow: hidden; }
 .tool-part .wk-day { background: #101010; }
 .tool-part .wk-day.match { background: color-mix(in srgb, #ffcf1f 9%, #101010); }
 .tool-part .mn-fld textarea { min-height: 58px; } .tool-part .pl-head textarea { height: 64px; }
+/* 파트 = 아이콘 타일 (12/29 브랜드 회의: 큰 아이콘 · 영어 1단어 · 작은 한국어) */
+.tac-parts a { padding: 14px 14px 12px; min-height: 92px; display: grid; align-content: end; gap: 2px; }
+.tac-parts a .tp-ico { position: absolute; left: 14px; top: 12px; transform: none; width: 30px; height: 30px; }
+.tac-parts a b { font: 400 20px/1 var(--display); letter-spacing: .04em; color: var(--white); margin-top: 34px; }
+.tac-parts a small { font: 600 12px var(--sans); letter-spacing: 0; color: #9aa0a6; }
+.tac-parts a.on b { color: var(--pc); }
+@media (max-width: 720px) { .tac-parts { grid-template-columns: repeat(3, 1fr); } .tac-parts a { min-height: 80px; } .tac-parts a b { font-size: 17px; margin-top: 30px; } .tac-parts a .tp-ico { width: 24px; height: 24px; } }
+
+/* =========================================================
+   누르는 입력 (12/29 회의): [− +] · RPE 색 막대 · 색 카드 · 접기
+   ========================================================= */
+.ui-step { display: inline-flex; align-items: center; gap: 0; border: 1px solid #2c2c2c; border-radius: 6px; background: #0a0a0a; overflow: hidden; height: 40px; }
+.ui-step em { font: 600 11px var(--sans); font-style: normal; color: #9aa0a6; padding: 0 8px 0 10px; white-space: nowrap; }
+.ui-step button { width: 38px; height: 100%; border: 0; background: #151515; color: var(--white); font: 700 18px var(--sans); cursor: pointer; }
+.ui-step button:active { background: var(--tp-acc, #ff7a45); color: #0b0b0b; }
+.ui-step b { min-width: 36px; text-align: center; font: 800 16px var(--sans); font-variant-numeric: tabular-nums; }
+.ui-step i { font-style: normal; font-size: 11px; color: #8b8b8b; margin-right: 6px; }
+.ui-rpe { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 3px; position: relative; padding-bottom: 16px; }
+.ui-rpe button { height: 34px; border: 0; border-radius: 4px; background: hsl(var(--h) 55% 22%); color: #ddd; cursor: pointer; font: 700 13px var(--sans); }
+.ui-rpe button.on { background: hsl(var(--h) 75% 50%); color: #0b0b0b; box-shadow: 0 0 0 2px #fff inset; }
+.ui-rpe.sm button { height: 28px; font-size: 12px; }
+.ui-faces { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; font-size: 10.5px; color: #8b8b8b; }
+.ui-faces i { font-style: normal; }
+.ui-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.ui-kinds button { padding: 7px 12px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--c) 45%, #2c2c2c); background: color-mix(in srgb, var(--c) 8%, #0a0a0a); color: #cfd3d8; font: 700 12.5px var(--sans); cursor: pointer; }
+.ui-kinds button.on { background: var(--c); color: #0b0b0b; border-color: var(--c); }
+/* 세션 계획 2 (글 줄이고 누르기) */
+.pl2 .pl-tpl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.pl2 .pl-tpl > span { font: 700 12px var(--sans); color: #9aa0a6; margin-right: 4px; }
+.pl2 .pl-tpl button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 8px; border: 1px solid #2c2c2c; background: #101010; color: var(--white); font: 700 13.5px var(--sans); cursor: pointer; }
+.pl2 .pl-tpl button i { font-style: normal; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; background: color-mix(in srgb, var(--tp-acc, #4fc3f7) 18%, #0b0b0b); color: var(--tp-acc, #4fc3f7); }
+.pl2 .pl-tpl button:hover { border-color: var(--tp-acc, #4fc3f7); }
+.pl2 .pl-tpl .pl-tplmore { background: none; border-style: dashed; color: #9aa0a6; }
+.pl2 .pl-title { width: 100%; border: 0 !important; border-bottom: 1px solid #2a2a2a !important; background: transparent !important; font: 800 20px var(--sans) !important; padding: 6px 2px 10px !important; border-radius: 0 !important; }
+.pl2 .pl-hrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.pl2 .pl-hrow input[type=date], .pl2 .pl-hrow select { width: auto; padding: 8px 10px; border-radius: 6px; border: 1px solid #2a2a2a; background: #070707; color: var(--white); }
+.pl2 .pl-hmore { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #262626; }
+.pl2 .pl-bh { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.pl2 .pl-bh .mn-bname { flex: 1; border: 0 !important; background: transparent !important; font: 800 16px var(--sans) !important; padding: 4px 2px !important; }
+.pl2 .pl-bact { display: flex; gap: 4px; opacity: .65; } .pl2 .pl-bact:hover { opacity: 1; }
+.pl2 .pl-steps { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.pl2 .pl-dive { display: inline-grid; padding: 4px 12px; border-left: 2px solid var(--kc); } .pl2 .pl-dive small { font-size: 10.5px; color: #8b8b8b; } .pl2 .pl-dive b { font: 800 18px var(--sans); }
+.pl2 .pl-bb2 { display: grid; grid-template-columns: 220px 1fr; gap: 10px; margin-top: 10px; }
+.pl2 .pl-board { aspect-ratio: 16 / 10; border: 1px dashed #333; border-radius: 6px; background: #0c0c0c; color: #8b8b8b; cursor: pointer; padding: 0; overflow: hidden; font: 600 13px var(--sans); }
+.pl2 .pl-board img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pl2 .pl-board:hover { border-color: var(--kc); color: var(--white); }
+.pl2 .pl-bb2 textarea, .pl2 .pl-org { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid #2a2a2a; background: #070707; color: var(--white); font: 13.5px/1.5 var(--sans); resize: vertical; }
+.pl2 .pl-more { margin-top: 8px; padding: 6px 0; border: 0; background: none; color: #8b8b8b; font: 600 12px var(--sans); cursor: pointer; }
+.pl2 .pl-more:hover { color: var(--white); }
+.pl2 .pl-moreb { display: grid; gap: 10px; padding-top: 8px; border-top: 1px dashed #262626; }
+.pl2 .pl-add { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.pl2 .pl-add button { flex: 1; min-width: 120px; padding: 14px; border-radius: 8px; border: 1px dashed color-mix(in srgb, var(--c) 55%, #333); background: color-mix(in srgb, var(--c) 6%, #0a0a0a); color: var(--c); font: 800 14px var(--sans); cursor: pointer; }
+.pl-srcl { padding-left: 18px; display: grid; gap: 8px; font-size: 13px; color: #b5b5b5; line-height: 1.55; }
+@media (max-width: 720px) { .pl2 .pl-bb2 { grid-template-columns: 1fr; } .ui-step { height: 44px; } .ui-step button { width: 44px; } }

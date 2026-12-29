@@ -79,83 +79,72 @@
       { ...BLK("파트 3 · 나눠서", "SIT"), post: "MV", min: "", org: "1 · 2파트 결과를 보고 나눔 — GK 1명은 동작 변화 훈련(MV), 나머지는 필드 선수와 4v3 전환 같은 팀 훈련(TEAM)" }] }) },
   ];
 
+  // 키퍼랩 예시 틀 (12/29 회의: 한 번 누르고 조금 고쳐 저장 · 키퍼랩 제안 · 근거 아님)
+  const TPL = [
+    { id: "air", n: "공중볼", ic: "✈", make: () => ({ ...blank(), title: "공중볼 · 크로스 처리", tags: ["SD.AERIAL.CLAIM", "SD.AERIAL.PUNCH2"], blocks: [
+      { ...BLK("스텝 · 점프 워밍업", "WU", 15) }, { ...BLK("하이볼 캐치 (정면 → 측면)", "TEC", 15), sets: "3", reps: "6", tags: ["SD.AERIAL.CLAIM"] },
+      { ...BLK("크로스 판단 · 나갈까 말까", "SIT", 20), sets: "3", reps: "5", tags: ["SD.AERIAL.CLAIM", "SD.AERIAL.PUNCH2"] }, { ...BLK("크로스 게임", "GAME", 20) }, { ...BLK("마무리", "CD", 10) }] }) },
+    { id: "one", n: "1대1", ic: "⚔", make: () => ({ ...blank(), title: "1대1 · 각도 좁히기", tags: ["SD.TAKEON.VS1", "GD.SAVE.XBLOCK"], blocks: [
+      { ...BLK("발놀림 · 셋 워밍업", "WU", 15) }, { ...BLK("각도 좁히기 · 낮은 자세", "TEC", 15), sets: "3", reps: "6", dpr: "1", tags: ["SD.ENGAGE.GO"] },
+      { ...BLK("1대1 막기 (X블록 · 스무더)", "SIT", 20), sets: "3", reps: "5", dpr: "1", tags: ["SD.TAKEON.VS1", "GD.SAVE.XBLOCK"] }, { ...BLK("1대1 게임", "GAME", 20) }, { ...BLK("마무리", "CD", 10) }] }) },
+    { id: "build", n: "빌드업", ic: "⇄", make: () => ({ ...blank(), title: "빌드업 · 받기 · 배급", tags: ["AT.BUILD.SUPPORT", "AT.FOOT.BACKPASS_S"], blocks: [
+      { ...BLK("패스 워밍업", "WU", 15) }, { ...BLK("받기 · 첫 터치 · 몸 열기", "TEC", 15), sets: "3", reps: "8", dpr: "0", tags: ["AT.BUILD.RECEIVE"] },
+      { ...BLK("압박 속 빌드업 (마네킹 → 압박 1명 → 2명)", "SIT", 20), dpr: "0", tags: ["AT.BUILD.SUPPORT", "AT.FOOT.BACKPASS_S"] }, { ...BLK("빌드업 게임", "GAME", 20), dpr: "0" }, { ...BLK("마무리", "CD", 10) }] }) },
+    { id: "md1", n: "경기 전날", ic: "◔", make: () => ({ ...blank(), title: "경기 전날 · 가볍게 활성화", md: "MD-1", rpeT: "3", blocks: [
+      { ...BLK("활성화 워밍업", "WU", 15) }, { ...BLK("짧은 반응 · 캐치", "TEC", 15), sets: "2", reps: "5", dpr: "1", rpeT: "4" }, { ...BLK("세트피스 위치 · 지시", "SIT", 10), rpeT: "3", tags: ["SP.SET.CORNER", "SP.SET.WALL"] }, { ...BLK("마무리", "CD", 5) }] }) },
+  ];
   function open(host, data, onSave) {
     let p = norm(data && data.blocks ? data : null);
-    host.classList.add("kt-tool");
-    let B = null;
+    host.classList.add("kt-tool", "pl2");
+    const UI = KT.ui; let B = null, headOpen = false; const more = new Set();
+    const sel = (k, opts, v, attr = "k") => `<select data-${attr}="${k}">${opts.map(([a, b]) => `<option value="${a}" ${String(v) === String(a) ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`;
     const sumHtml = () => { const c = calc(p); return `<div class="pl-sum">
         <div><small>총 시간</small><b>${c.min}<i>분</i></b></div>
-        <div class="${c.over ? "warn" : ""}"><small>예상 다이빙 / GK</small><b>${c.dive}<i>회</i></b>${c.cap != null ? `<em>한도 ${c.cap}</em>` : ""}</div>
-        <div><small>예상 점프 / GK</small><b>${c.jump}<i>회</i></b></div>
-        <div><small>계획 sRPE <button type="button" class="pl-i" data-info="srpe">i</button></small><b>${c.srpe == null ? "—" : c.srpe}<i>AU</i></b></div>
-        <div><small>기술 : 상황 <button type="button" class="pl-i" data-info="tec">i</button></small><b>${c.tec == null ? "—" : `${c.tec}<i>%</i> : ${100 - c.tec}<i>%</i>`}</b></div>
-      </div>${c.over ? `<p class="pl-warn">예상 다이빙 ${c.dive}회가 정해 둔 한도 ${c.cap}회보다 많아요.</p>` : ""}${profile(p)}<p class="pl-legend">${KINDS.map(([k, n, col]) => `<span><i style="background:${col}"></i>${n}</span>`).join("")}<span class="mn-small">막대 높이 = 목표 RPE</span></p>`; };
-    const sel = (k, opts, v, attr = "k") => `<select data-${attr}="${k}">${opts.map(([a, b]) => `<option value="${a}" ${String(v) === String(a) ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`;
-    const info = (key) => `<button type="button" class="pl-i" data-info="${key}" aria-label="근거 보기">i</button>`;
+        <div class="${c.over ? "warn" : ""}"><small>다이빙 / GK</small><b>${c.dive}<i>회</i></b>${c.cap != null ? `<em>한도 ${c.cap}</em>` : ""}</div>
+        <div><small>점프 / GK</small><b>${c.jump}<i>회</i></b></div>
+        <div><small>계획 sRPE</small><b>${c.srpe == null ? "—" : c.srpe}<i>AU</i></b></div>
+        <div><small>기술 : 상황</small><b>${c.tec == null ? "—" : `${c.tec}:${100 - c.tec}`}</b></div></div>${profile(p)}`; };
     const draw = () => {
-      host.innerHTML = `<div class="mn-card">
-          <div class="pl-top"><h4>세션 정보</h4><button type="button" class="mn-btn ghost sm" data-ex>예시 세션 불러오기</button></div>
-          <div class="mn-grid pl-head">
-          <label class="mn-fld span2"><span>세션 제목 *</span><input data-k="title" maxlength="60" value="${esc(p.title)}" placeholder="예) 하이볼 캐치 · 크로스 처리" /></label>
-          <label class="mn-fld"><span>날짜 *</span><input type="date" data-k="date" value="${esc(p.date)}" /></label>
-          <label class="mn-fld"><span>경기일 기준 (MD)</span>${sel("md", MDS.map((x) => [x, x || "—"]), p.md)}</label>
-          <label class="mn-fld"><span>그룹 이름표</span><input data-k="label" maxlength="20" value="${esc(p.label)}" placeholder="예) U15 GK (실명 X)" /></label>
-          <label class="mn-fld"><span>연령대</span>${sel("age", AGES.map((x) => [x, x || "—"]), p.age)}</label>
-          <label class="mn-fld"><span>골키퍼 인원</span><input data-k="gks" inputmode="numeric" maxlength="2" value="${esc(p.gks)}" placeholder="예) 4" /></label>
-          <label class="mn-fld"><span>코치 · 도우미</span><input data-k="coaches" maxlength="30" value="${esc(p.coaches)}" placeholder="예) GK 코치 1 · 키커 1" /></label>
-          <label class="mn-fld span2"><span>공간</span><input data-k="space" maxlength="40" value="${esc(p.space)}" placeholder="예) 페널티 박스 · 골대 1개" /></label>
-          <label class="mn-fld span2"><span>오늘 목표</span><textarea data-k="goal" rows="2" maxlength="300" placeholder="예) 크로스 때 첫 위치 · 나갈지 말지 판단">${esc(p.goal)}</textarea></label>
-          <label class="mn-fld"><span>PoST 단계 ${info("post")}</span>${sel("post", [["", "—"], ...POST.map(([a, b]) => [a, b])], p.post)}</label>
-          <label class="mn-fld"><span>목표 세션 RPE (0~10)</span><input data-k="rpeT" inputmode="numeric" maxlength="2" value="${esc(p.rpeT)}" placeholder="예) 6" /></label>
-          <label class="mn-fld"><span>오늘 다이빙 한도 / GK ${info("dive")}</span><input data-k="diveCap" inputmode="numeric" maxlength="3" value="${esc(p.diveCap)}" placeholder="코치가 정함 (빈칸 = 안 봄)" /></label>
-          <div class="mn-fld"><span>주제 태그</span><div class="pl-tags">${TG.chips(p.tags)}<button type="button" class="mn-btn ghost sm" data-tags="head">${p.tags.length ? "고치기" : "+ 태그"}</button></div></div>
-          </div></div>
+      host.innerHTML = `<div class="pl-tpl"><span>빠른 시작</span>${TPL.map((t) => `<button type="button" data-tpl="${t.id}"><i>${t.ic}</i>${esc(t.n)}</button>`).join("")}<button type="button" class="pl-tplmore" data-ex>공개 자료 세션 ›</button></div>
+        <div class="mn-card pl-head2"><input class="pl-title" data-k="title" maxlength="60" value="${esc(p.title)}" placeholder="세션 제목 (예: 하이볼 캐치)" />
+          <div class="pl-hrow"><input type="date" data-k="date" value="${esc(p.date)}" />${sel("md", MDS.map((x) => [x, x || "MD —"]), p.md)}${UI.step("gks", p.gks, { label: "GK", min: 1, max: 12 })}<button type="button" class="tp-btn" data-head>${headOpen ? "접기 ▴" : "자세히 ▾"}</button></div>
+          ${headOpen ? `<div class="mn-grid pl-hmore"><label class="mn-fld"><span>그룹 이름표</span><input data-k="label" maxlength="20" value="${esc(p.label)}" placeholder="U15 GK" /></label><label class="mn-fld"><span>연령대</span>${sel("age", AGES.map((x) => [x, x || "—"]), p.age)}</label><label class="mn-fld"><span>코치 · 도우미</span><input data-k="coaches" maxlength="30" value="${esc(p.coaches)}" /></label><label class="mn-fld"><span>공간</span><input data-k="space" maxlength="40" value="${esc(p.space)}" /></label>
+            <label class="mn-fld span2"><span>오늘 목표</span><textarea data-k="goal" rows="2" maxlength="300">${esc(p.goal)}</textarea></label><label class="mn-fld"><span>PoST 단계</span>${sel("post", [["", "—"], ...POST.map(([a, b]) => [a, b])], p.post)}</label><div class="mn-fld"><span>다이빙 한도 / GK</span>${UI.step("diveCap", p.diveCap, { min: 0, max: 200, inc: 5 })}</div>
+            <div class="mn-fld"><span>세션 RPE</span>${UI.rpe("rpeT", p.rpeT, { sm: true })}</div><div class="mn-fld span2"><span>주제 태그</span><div class="pl-tags">${TG.chips(p.tags)}<button type="button" class="mn-btn ghost sm" data-tags="head">${p.tags.length ? "고치기" : "+ 태그"}</button></div></div></div>` : ""}</div>
         <div class="mn-card pl-sumcard" data-r="sum">${sumHtml()}</div>
-        ${p.blocks.map((b, i) => { const k = KN(b.kind), d = blockDive(b), j = blockJump(b), en = b.energy || autoEnergy(num(b.work));
-          return `<section class="mn-card mn-block pl-block" data-i="${i}" style="--kc:${k[2]}">
-          <div class="mn-bhead"><span class="mn-num">${String(i + 1).padStart(2, "0")}</span>${sel("kind", KINDS.map(([a, n]) => [a, n]), b.kind, "b")}<input class="mn-bname" data-b="name" maxlength="40" value="${esc(b.name)}" placeholder="훈련 이름 *" /><label class="mn-min"><input data-b="min" inputmode="numeric" maxlength="3" value="${esc(b.min)}" />분</label>
-            <button type="button" class="mn-ic" data-act="up" ${i ? "" : "disabled"} aria-label="위로">↑</button><button type="button" class="mn-ic" data-act="down" ${i < p.blocks.length - 1 ? "" : "disabled"} aria-label="아래로">↓</button><button type="button" class="mn-ic" data-act="dup" aria-label="복사">⧉</button><button type="button" class="mn-ic" data-act="rm" aria-label="빼기">✕</button></div>
-          <div class="pl-load">
-            <label><span>세트</span><input data-b="sets" inputmode="numeric" maxlength="2" value="${esc(b.sets)}" /></label>
-            <label><span>반복 / 세트</span><input data-b="reps" inputmode="numeric" maxlength="2" value="${esc(b.reps)}" title="GK 1명이 하는 반복 수" /></label>
-            <label><span>동작 (초)</span><input data-b="work" inputmode="numeric" maxlength="3" value="${esc(b.work)}" /></label>
-            <label><span>반복 사이 쉼 (초)</span><input data-b="restR" inputmode="numeric" maxlength="3" value="${esc(b.restR)}" /></label>
-            <label><span>세트 사이 쉼 (초)</span><input data-b="restS" inputmode="numeric" maxlength="3" value="${esc(b.restS)}" /></label>
-            <div class="pl-auto"><span>일 : 쉼 ${info("rest")}</span><b>${wr(b) || "—"}</b></div>
-            <label><span>에너지</span>${sel("energy", ENERGY, en, "b")}</label>
-            <label><span>목표 RPE</span><input data-b="rpeT" inputmode="numeric" maxlength="2" value="${esc(b.rpeT)}" placeholder="${esc(p.rpeT)}" /></label>
-            <label><span>다이빙 / 반복</span><input data-b="dpr" inputmode="numeric" maxlength="1" value="${esc(b.dpr)}" /></label>
-            <label><span>점프 / 반복</span><input data-b="jpr" inputmode="numeric" maxlength="1" value="${esc(b.jpr)}" /></label>
-            <div class="pl-auto"><span>예상 다이빙 / GK</span><b>${d == null ? "—" : d}</b></div>
-            <div class="pl-auto"><span>예상 점프 / GK</span><b>${j == null ? "—" : j}</b></div>
-            <label><span>PoST</span>${sel("post", [["", "세션과 같음"], ...POST.map(([a, n]) => [a, n])], b.post, "b")}</label>
-            <label><span>스테이션당 GK</span><input data-b="gkPer" inputmode="numeric" maxlength="1" value="${esc(b.gkPer)}" /></label>
-          </div>
-          ${en && REST_TIP[en] ? `<p class="pl-tip">${REST_TIP[en]} ${info("rest")}</p>` : ""}
-          <div class="pl-row2"><div class="pl-tags">${TG.chips(b.tags)}<button type="button" class="mn-btn ghost sm" data-tags="${i}">${b.tags.length ? "기술 태그 고치기" : "+ 기술 태그"}</button></div>
-            <div class="pl-equip">${EQUIP.map((e) => `<button type="button" data-eq="${esc(e)}" class="${b.equip.includes(e) ? "on" : ""}">${esc(e)}</button>`).join("")}</div></div>
-          <div class="mn-bbody"><div class="mn-bimg">${b.img ? `<img src="${b.img}" alt="" />` : "<span>택티컬 장면 없음</span>"}<button type="button" class="mn-btn ghost sm" data-act="pad">${b.img ? "장면 고치기" : "+ 택티컬 장면"}</button></div>
-            <div class="mn-btxt"><label class="mn-fld"><span>진행 방법 · 조직</span><textarea data-b="org" rows="3" maxlength="600" placeholder="인원 배치 · 순서 · 거리 · 공간 크기">${esc(b.org)}</textarea></label>
-            <label class="mn-fld"><span>코칭 포인트</span><textarea data-b="points" rows="3" maxlength="600" placeholder="한 줄에 하나씩">${esc(b.points)}</textarea></label></div></div>
+        ${p.blocks.map((b, i) => { const k = KN(b.kind), d = blockDive(b), open = more.has(i), en = b.energy || autoEnergy(num(b.work));
+          return `<section class="mn-card pl-block pl-b2" data-i="${i}" style="--kc:${k[2]}">
+          <div class="pl-bh"><span class="mn-num">${String(i + 1).padStart(2, "0")}</span><input class="mn-bname" data-b="name" maxlength="40" value="${esc(b.name)}" placeholder="훈련 이름" /><span class="pl-bact"><button type="button" class="mn-ic" data-act="up" ${i ? "" : "disabled"} aria-label="위로">↑</button><button type="button" class="mn-ic" data-act="down" ${i < p.blocks.length - 1 ? "" : "disabled"} aria-label="아래로">↓</button><button type="button" class="mn-ic" data-act="dup" aria-label="복사">⧉</button><button type="button" class="mn-ic" data-act="rm" aria-label="빼기">✕</button></span></div>
+          ${UI.kinds("kind", b.kind, KINDS)}
+          <div class="pl-steps">${UI.step("min", b.min, { label: "분", min: 0, max: 90, inc: 5 })}${UI.step("sets", b.sets, { label: "세트", min: 1, max: 10 })}${UI.step("reps", b.reps, { label: "반복", min: 1, max: 30 })}${UI.step("dpr", b.dpr, { label: "다이빙/반복", min: 0, max: 4 })}<span class="pl-dive"><small>다이빙</small><b>${d == null ? "—" : d}</b></span></div>
+          ${UI.rpe("rpeT", b.rpeT, { sm: true })}
+          <div class="pl-bb2"><button type="button" class="pl-board" data-act="pad">${b.img ? `<img src="${b.img}" alt="" />` : `<span>＋ 작전판 그리기</span>`}</button><textarea data-b="points" rows="3" maxlength="600" placeholder="코칭 포인트 (한 줄에 하나)">${esc(b.points)}</textarea></div>
+          <button type="button" class="pl-more" data-more="${i}">${open ? "접기 ▴" : "자세히 ▾ 동작 · 쉼 · 태그 · 도구 · 진행 방법"}</button>
+          ${open ? `<div class="pl-moreb"><div class="pl-steps">${UI.step("work", b.work, { label: "동작(초)", min: 1, max: 300, inc: 1 })}${UI.step("restR", b.restR, { label: "쉼(초)", min: 0, max: 600, inc: 5 })}${UI.step("restS", b.restS, { label: "세트 쉼(초)", min: 0, max: 900, inc: 15 })}${UI.step("jpr", b.jpr, { label: "점프/반복", min: 0, max: 4 })}<span class="pl-dive"><small>일 : 쉼</small><b>${wr(b) || "—"}</b></span></div>
+            <div class="pl-hrow"><span class="mn-small">에너지</span>${sel("energy", ENERGY, en, "b")}<span class="mn-small">PoST</span>${sel("post", [["", "세션과 같음"], ...POST.map(([a, n]) => [a, n])], b.post, "b")}</div>
+            <div class="pl-tags">${TG.chips(b.tags)}<button type="button" class="mn-btn ghost sm" data-tags="${i}">${b.tags.length ? "기술 태그" : "+ 기술 태그"}</button></div>
+            <div class="pl-equip">${EQUIP.map((e) => `<button type="button" data-eq="${esc(e)}" class="${b.equip.includes(e) ? "on" : ""}">${esc(e)}</button>`).join("")}</div>
+            <textarea class="pl-org" data-b="org" rows="2" maxlength="600" placeholder="진행 방법 · 배치 · 거리">${esc(b.org)}</textarea></div>` : ""}
         </section>`; }).join("")}
-        <div class="mn-row"><button type="button" class="mn-btn ghost" data-add="TEC">+ 기술 블록</button><button type="button" class="mn-btn ghost" data-add="SIT">+ 상황 블록</button><button type="button" class="mn-btn ghost" data-add="GAME">+ 게임형 블록</button></div>
-        <p class="mn-small pl-src">출처: FIFA Training Centre 골키핑 용어 · UEFA GK 코칭(2023) · PoST(Otte 외 2019) · sRPE(Foster 외 2001) · ⓘ 근거 보기</p>`;
+        <div class="pl-add">${KINDS.filter(([k]) => ["TEC", "SIT", "GAME"].includes(k)).map(([k, n, c]) => `<button type="button" data-add="${k}" style="--c:${c}">＋ ${n}</button>`).join("")}</div>
+        <p class="pl-src"><button type="button" class="tp-btn" data-src>출처 · 근거</button></p>`;
       B = bar(host, () => p, onSave, print, (d) => (!d.title.trim() ? "세션 제목을 넣어 주세요" : !d.date ? "날짜를 넣어 주세요" : d.blocks.some((x) => !String(x.name).trim()) ? "훈련 이름이 빈 블록이 있어요" : ""));
-      const refresh = () => { $("[data-r=sum]", host).innerHTML = sumHtml(); bindInfo(); B.upd(); };
-      const bindInfo = () => $$("[data-info]", host).forEach((el) => (el.onclick = (e) => { e.preventDefault(); modal(`<h3>근거</h3><p class="mn-small" style="font-size:14px">${esc(NOTE[el.dataset.info] || "")}</p>`); }));
-      $$("[data-k]", host).forEach((el) => (el.oninput = el.onchange = () => { const k = el.dataset.k; p[k] = ["gks", "rpeT", "diveCap"].includes(k) ? el.value.replace(/\D/g, "") : el.value; if (k === "rpeT" && +p.rpeT > 10) p.rpeT = "10"; refresh(); }));
-      const NUMK = ["min", "sets", "reps", "work", "restR", "restS", "rpeT", "dpr", "jpr", "gkPer"], REDRAW = ["sets", "reps", "work", "restR", "dpr", "jpr", "kind", "energy"];
-      $$("[data-b]", host).forEach((el) => {
-        const h = () => { const i = +el.closest("[data-i]").dataset.i, k = el.dataset.b, b = p.blocks[i];
-          b[k] = NUMK.includes(k) ? el.value.replace(/\D/g, "") : el.value; if (k === "rpeT" && +b.rpeT > 10) b.rpeT = "10";
-          if (k === "work" && !b._enSet) b.energy = autoEnergy(num(b.work)); if (k === "energy") b._enSet = true;
-          if (REDRAW.includes(k)) { const y = window.scrollY; draw(); window.scrollTo(0, y); const n = host.querySelector(`[data-i="${i}"] [data-b="${k}"]`); if (n && n.tagName === "INPUT") { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }
-          else refresh(); };
-        if (el.tagName === "SELECT") el.onchange = h; else el.oninput = h;
-      });
+      bind();
+    };
+    function bind() {
+      const re = () => { const y = window.scrollY; draw(); window.scrollTo(0, y); };
+      const refresh = () => { $("[data-r=sum]", host).innerHTML = sumHtml(); B.upd(); };
+      $$("[data-k]", host).forEach((el) => (el.oninput = el.onchange = () => { p[el.dataset.k] = el.value; refresh(); }));
+      // 머리 줄 (GK 수 · 한도 · 세션 RPE)
+      const head = $(".pl-head2", host);
+      UI.bind(head, (k, v) => { p[k] = v; refresh(); });
+      $("[data-head]", host).onclick = () => { headOpen = !headOpen; re(); };
+      $$(".pl-b2", host).forEach((card) => { const i = +card.dataset.i, b = p.blocks[i];
+        UI.bind(card, (k, v) => { b[k] = v; if (k === "work" && !b._enSet) b.energy = autoEnergy(num(v)); if (["kind", "sets", "reps", "dpr", "work", "restR"].includes(k)) re(); else refresh(); });
+        card.querySelectorAll("[data-b]").forEach((el) => (el.oninput = el.onchange = () => { b[el.dataset.b] = el.value; if (el.dataset.b === "energy") b._enSet = true; refresh(); })); });
+      $$("[data-more]", host).forEach((el) => (el.onclick = () => { const i = +el.dataset.more; more.has(i) ? more.delete(i) : more.add(i); re(); }));
       $$("[data-eq]", host).forEach((el) => (el.onclick = () => { const b = p.blocks[+el.closest("[data-i]").dataset.i], e = el.dataset.eq; b.equip = b.equip.includes(e) ? b.equip.filter((x) => x !== e) : [...b.equip, e]; el.classList.toggle("on"); B.upd(); }));
-      $$("[data-tags]", host).forEach((el) => (el.onclick = () => { const t = el.dataset.tags, cur = t === "head" ? p.tags : p.blocks[+t].tags; TG.picker(cur, (v) => { if (t === "head") p.tags = v; else p.blocks[+t].tags = v; const y = window.scrollY; draw(); window.scrollTo(0, y); }, { title: t === "head" ? "세션 주제 태그" : `블록 ${+t + 1} 기술 태그` }); }));
-      bindInfo();
+      $$("[data-tags]", host).forEach((el) => (el.onclick = () => { const t = el.dataset.tags, cur = t === "head" ? p.tags : p.blocks[+t].tags; TG.picker(cur, (v) => { if (t === "head") p.tags = v; else p.blocks[+t].tags = v; re(); }, { title: t === "head" ? "세션 주제" : `블록 ${+t + 1} 기술` }); }));
       $$("[data-act]", host).forEach((el) => (el.onclick = () => {
         const i = +el.closest("[data-i]").dataset.i, a = el.dataset.act;
         if (a === "up") [p.blocks[i - 1], p.blocks[i]] = [p.blocks[i], p.blocks[i - 1]];
@@ -163,15 +152,16 @@
         else if (a === "dup") p.blocks.splice(i + 1, 0, { ...clone(p.blocks[i]), name: p.blocks[i].name + " (2)" });
         else if (a === "rm") { if (!confirm(`'${p.blocks[i].name || "훈련"}'을 뺄까요?`)) return; p.blocks.splice(i, 1); }
         else if (a === "pad") return padEditor(p.blocks[i], draw);
-        const y = window.scrollY; draw(); window.scrollTo(0, y);
+        more.clear(); re();
       }));
-      $$("[data-add]", host).forEach((el) => (el.onclick = () => { const k = el.dataset.add, last = p.blocks[p.blocks.length - 1]; p.blocks.splice(last && last.kind === "CD" ? p.blocks.length - 1 : p.blocks.length, 0, BLK(KN(k)[1], k, 15)); draw(); }));
+      $$("[data-add]", host).forEach((el) => (el.onclick = () => { const k = el.dataset.add, last = p.blocks[p.blocks.length - 1]; p.blocks.splice(last && last.kind === "CD" ? p.blocks.length - 1 : p.blocks.length, 0, BLK(KN(k)[1], k, 15)); re(); }));
+      $$("[data-tpl]", host).forEach((el) => (el.onclick = () => { if (p.blocks.some((b) => b.org || b.points || b.img) && !confirm("지금 적은 내용 대신 이 틀로 바꿀까요?")) return; const t = TPL.find((x) => x.id === el.dataset.tpl); p = norm({ ...t.make(), date: p.date }); more.clear(); re(); toast(`${t.n} 틀 · 키퍼랩 예시 (근거 아님) — 고쳐서 쓰세요`); }));
       $("[data-ex]", host).onclick = () => {
-        const m = modal(`<h3>예시 세션 불러오기</h3><p class="mn-small">공개 자료의 구조와 숫자만 옮겼어요. 공개되지 않은 값(시간 · 다이빙 수)은 빈칸이에요. 지금 적은 내용은 바뀌어요.</p>
-          <div class="pl-exlist">${EX.map((x) => `<button type="button" data-x="${x.id}"><b>${esc(x.n)}</b><small>${esc(x.src)}</small></button>`).join("")}</div>`);
-        m.el.querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => { const x = EX.find((y) => y.id === b.dataset.x); p = norm(x.make()); m.close(); draw(); toast("예시를 불러왔어요 · 우리 팀에 맞게 고쳐 주세요"); }));
+        const m = modal(`<h3>공개 자료 세션</h3><p class="mn-small">공개된 구조 · 숫자만 · 없는 값은 빈칸</p><div class="pl-exlist">${EX.filter((x) => x.id !== "base").map((x) => `<button type="button" data-x="${x.id}"><b>${esc(x.n)}</b><small>${esc(x.src)}</small></button>`).join("")}</div>`);
+        m.el.querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => { const x = EX.find((y) => y.id === b.dataset.x); p = norm(x.make()); m.close(); more.clear(); re(); }));
       };
-    };
+      $("[data-src]", host).onclick = () => modal(`<h3>출처 · 근거</h3><ul class="pl-srcl">${[TG.SOURCE, NOTE.post, NOTE.srpe, NOTE.dive, NOTE.tec, NOTE.rest].map((t) => `<li>${esc(t)}</li>`).join("")}<li>빠른 시작 틀(공중볼 · 1대1 · 빌드업 · 경기 전날)은 키퍼랩 예시예요. 근거 아님.</li></ul>`, true);
+    }
     draw();
     return { get: () => clone(p) };
   }

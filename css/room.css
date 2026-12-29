@@ -879,3 +879,6 @@ body.vwide .main { padding-top: 14px; }
 .gk-wsum b { font-variant-numeric: tabular-nums; } .gk-wsum .sub { flex-basis: 100%; }
 .gk-ref { margin-top: 12px; } .gk-rt { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13px; } .gk-rt td { padding: 6px 4px; border-bottom: 1px solid var(--ln); }
 @media (max-width: 760px) { .gk-dload { grid-template-columns: repeat(2, 1fr); } .gk-wbs { grid-template-columns: 1fr; } .gk-sum { grid-template-columns: repeat(2, 1fr); } }
+.gk-pl { display: grid; gap: 6px; flex: 1 1 100%; padding: 8px 0 4px 44px; }
+.gk-plst { display: flex; flex-wrap: wrap; gap: 6px; }
+.gk-pl .ui-rpe { max-width: 520px; }
