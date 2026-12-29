@@ -1024,7 +1024,7 @@
   function renderSegs() {
     if (!pad) return;
     const st = pad.state;
-    $("#pitchPicker").innerHTML = Object.entries(T3.ANGLES).map(([id, a]) => `
+    $("#pitchPicker").innerHTML = (T3.anglesFor ? T3.anglesFor(st.turf) : Object.entries(T3.ANGLES)).map(([id, a]) => `
       <button type="button" role="radio" aria-checked="${st.angle === id}" data-angle="${id}" title="${a.name}">
         <img src="${T3.boardImage({ angle: id, turf: st.turf }, 240, 150)}" alt="" /><span>${a.name}</span>
       </button>`).join("");

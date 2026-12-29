@@ -79,7 +79,7 @@
     const el = m.el;
     const pad = T3.createPad({ stage: $(".pad-stage", el), palette: $(".pad-palette", el), hint: $(".pad-hint", el),
       onPlayChange: (on) => { $("[data-a=play]", el).textContent = on ? "■ 정지" : "▶ 재생"; }, onChange: () => segs() });
-    const segs = () => { $("[data-r=pitch]", el).innerHTML = Object.entries(T3.ANGLES).map(([k, a]) => `<button type="button" role="radio" aria-checked="${pad.state.angle === k}" data-angle="${k}" title="${a.name}"><img src="${T3.boardImage({ angle: k, turf: pad.state.turf }, 240, 150)}" alt="" /><span>${a.name}</span></button>`).join(""); };
+    const segs = () => { $("[data-r=pitch]", el).innerHTML = (T3.anglesFor ? T3.anglesFor(pad.state.turf) : Object.entries(T3.ANGLES)).map(([k, a]) => `<button type="button" role="radio" aria-checked="${pad.state.angle === k}" data-angle="${k}" title="${a.name}"><img src="${T3.boardImage({ angle: k, turf: pad.state.turf }, 240, 150)}" alt="" /><span>${a.name}</span></button>`).join(""); };
     pad.load(block.board ? clone(block.board) : EMPTY_BOARD());
     segs(); requestAnimationFrame(() => pad.refresh()); setTimeout(() => pad.refresh(), 250);
     if (T3.ready) T3.ready.then(segs);

@@ -382,7 +382,7 @@
   }
   function renderSegs() {
     if (!PAD) return; const T3 = window.Tactics3D, st = PAD.pad.state, el = PAD.el;
-    $("[data-r=pitch]", el).innerHTML = Object.entries(T3.ANGLES).map(([id, a]) => `<button type="button" role="radio" aria-checked="${st.angle === id}" data-angle="${id}" title="${a.name}"><img src="${T3.boardImage({ angle: id, turf: st.turf }, 240, 150)}" alt="" /><span>${a.name}</span></button>`).join("");
+    $("[data-r=pitch]", el).innerHTML = (T3.anglesFor ? T3.anglesFor(st.turf) : Object.entries(T3.ANGLES)).map(([id, a]) => `<button type="button" role="radio" aria-checked="${st.angle === id}" data-angle="${id}" title="${a.name}"><img src="${T3.boardImage({ angle: id, turf: st.turf }, 240, 150)}" alt="" /><span>${a.name}</span></button>`).join("");
     $("[data-r=turf]", el).innerHTML = Object.entries(T3.TURFS).map(([id, n]) => `<button type="button" role="radio" data-turf="${id}" aria-checked="${st.turf === id}">${n}</button>`).join("");
     $("[data-a=undo]", el).disabled = !PAD.pad.canUndo; $("[data-a=redo]", el).disabled = !PAD.pad.canRedo;
   }

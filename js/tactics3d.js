@@ -51,7 +51,12 @@
     cR:    { name: "코너 · 오른쪽", p: [-31, 14, -7], t: [3, 0, 15] },
     mid:   { name: "가운데 · 비스듬히", p: [0, 30, 88], t: [0, 0, 52.5], fig: 1.4 },
     ftop:  { name: "풀 코트 · 위에서", p: [0, 118, 62], t: [0, 0, 52.5], fig: 1.9 },
+    // 12/30 그라운드만 (잔디만 · 블랙만) 전용 두 칸: 가까이 · 멀리
+    pnear: { name: "가까이", p: [0, 5.2, 11], t: [0, 0.5, 4], plain: 1 },
+    pfar:  { name: "멀리", p: [0, 10.5, 21], t: [0, 0, 5.5], plain: 1 },
   };
+  // 잔디 종류에 맞는 각도만 (그라운드만 → 가까이 · 멀리 두 칸)
+  const anglesFor = (turf) => Object.entries(ANGLES).filter(([, a]) => !!a.plain === !!(TURF_STYLE[turf] || {}).plain);
   const TURFS = { green: "초록 잔디", dark: "블랙", green_plain: "잔디만", dark_plain: "블랙만" };
 
   function makeCamera(angle) {
@@ -2043,6 +2048,8 @@
 
   const imgCache = new Map();
   function boardImage(state, w = 640, h = 400) {
+    // 그라운드만 칸 그림: 빈 바닥이면 거리감이 안 보여서 골키퍼 · 공 하나를 예시로
+    if (state && !state.items && (ANGLES[state.angle] || {}).plain) state = { ...state, items: [{ kind: "gk", pose: "ready", x: 0, z: 4.5, rot: 0, label: "1" }, { kind: "ball", x: 1.6, z: 7 }] };
     const s = normalize(state);
     const key = JSON.stringify(s) + w + "x" + h;
     if (imgCache.has(key)) return imgCache.get(key);
@@ -2430,23 +2437,47 @@
       if (rec) needs = overNeeds = true; // 녹화 중엔 매 프레임 그려야 영상에 담김
       if (needs) { renderer.render(world.scene, camera); needs = false; }
       if (overNeeds) { drawOver(); overNeeds = false; }
-      if (rec) compose(rec.g);
+      if (rec) compose(rec.g, rec.R);
     })();
 
     /* ----- 저장: 3D 화면 + 2D 레이어를 한 장으로 합침 ----- */
-    const outSize = () => { const k = Math.min(window.devicePixelRatio || 1, 2); return [Math.round(W * k / 2) * 2, Math.round(H * k / 2) * 2]; };
-    function compose(g) {
-      const { width: w, height: h } = g.canvas;
-      g.drawImage(canvas, 0, 0, w, h);
-      g.drawImage(over, 0, 0, w, h);
+    // 12/30: 넓은 화면(가로로 긴 모니터 · 전체화면)에서도 저장은 보드 구도 16:10 만 — 옆으로 더 보이던 부분은 잘라 냄
+    // + 선수 · 선 · 표시가 있는 곳에 맞춰 조금 당겨서 (모든 장면 위치 포함 · 16:10 유지 · 최대 60%까지만 당김 → 화질 유지)
+    const fullRect = () => { let cw = W, ch = H; if (W / H > ASPECT) cw = H * ASPECT; else ch = W / ASPECT; return [(W - cw) / 2, (H - ch) / 2, cw, ch]; };
+    function cropRect() {
+      const full = fullRect(), [fx, fy, fw, fh] = full, P = [];
+      const add = (x, z, hgt) => { if (x == null || z == null) return; [0, hgt || 0].forEach((y) => { const v = V3(x, y, z).project(camera); if (v.z < 1 && v.z > -1) P.push([(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]); }); };
+      const base = baseItems || state.items, hOf = (it) => (it && isPerson(it.kind) ? 2.2 : 0.6);
+      base.forEach((it) => add(it.x, it.z, hOf(it)));
+      (state.scenes || []).forEach((scn) => Object.entries(scn || {}).forEach(([id, q]) => { if (q && q.x != null) add(q.x, q.z, hOf(base.find((b) => b.id === id))); }));
+      (state.lines || []).forEach((l) => (l.pts || []).forEach((q) => add(q[0], q[1], 0)));
+      (state.marks || []).forEach((m) => add(m.x, m.z, 0.4));
+      // 경기장이면 골대 가까이 있을 때 골대도 같이
+      if (!(TURF_STYLE[state.turf] || {}).plain && base.some((it) => it.z < 20)) [-3.66, 3.66].forEach((x) => add(x, 0, 2.44));
+      if (!P.length) return full;
+      let x0 = Math.min(...P.map((q) => q[0])), x1 = Math.max(...P.map((q) => q[0])), y0 = Math.min(...P.map((q) => q[1])), y1 = Math.max(...P.map((q) => q[1]));
+      const m = Math.max(40, 0.1 * fw);
+      let bw = x1 - x0 + 2 * m, bh = y1 - y0 + 2 * m;
+      if (bw / bh > ASPECT) bh = bw / ASPECT; else bw = bh * ASPECT;
+      if (bw < fw * 0.6) { bw = fw * 0.6; bh = bw / ASPECT; }
+      if (bw >= fw) return full;
+      const cx = Math.min(fx + fw - bw, Math.max(fx, (x0 + x1) / 2 - bw / 2)), cy = Math.min(fy + fh - bh, Math.max(fy, (y0 + y1) / 2 - bh / 2));
+      return [cx, cy, bw, bh];
+    }
+    const outSize = (r) => { const k = Math.min(window.devicePixelRatio || 1, 2), [, , cw, ch] = r || cropRect(), up = Math.max(1, 1600 / (cw * k)); return [Math.round(cw * k * up / 2) * 2, Math.round(ch * k * up / 2) * 2]; };
+    function compose(g, r) {
+      const { width: w, height: h } = g.canvas, [cx, cy, cw, ch] = r || cropRect();
+      const part = (src) => { const sx = src.width / W, sy = src.height / H; g.drawImage(src, cx * sx, cy * sy, cw * sx, ch * sy, 0, 0, w, h); };
+      part(canvas);
+      part(over);
       if (window.GK3D_BRAND) try { window.GK3D_BRAND(g, w, h); } catch (e) { /* 로고 없이 */ }
     }
     function snapshot() {
-      const [w, h] = outSize();
+      const R = cropRect(), [w, h] = outSize(R);
       const c = document.createElement("canvas"); c.width = w; c.height = h;
       const s0 = sel; sel = null; // 선택 표시는 빼고
       renderer.render(world.scene, camera); drawOver();
-      compose(c.getContext("2d"));
+      compose(c.getContext("2d"), R);
       sel = s0; dirty();
       return new Promise((res) => c.toBlob(res, "image/png"));
     }
@@ -2456,16 +2487,16 @@
       const type = recType();
       if (!type || rec) return null;
       if (playing) stop();
-      const [w, h] = outSize();
+      const R = cropRect(), [w, h] = outSize(R);
       const c = document.createElement("canvas"); c.width = w; c.height = h;
       const g = c.getContext("2d");
       const s0 = sel; sel = null; dirty();
-      renderer.render(world.scene, camera); drawOver(); compose(g);
+      renderer.render(world.scene, camera); drawOver(); compose(g, R);
       if (!play()) { sel = s0; dirty(); return false; }
       const mr = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 12e6 }); // 싸카매니저: 영상 화질 조금 올림
       const parts = [];
       mr.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
-      rec = { g, mr };
+      rec = { g, mr, R };
       mr.start();
       return new Promise((res) => {
         mr.onstop = () => res(new Blob(parts, { type: type.split(";")[0] }));
@@ -3466,7 +3497,12 @@
         camera = makeCamera(a); fitCam(camera, W / H);
         rebuildAll(); renderToolbar();
       },
-      setTurf(t) { if (!TURF_STYLE[t]) return; pushUndo(); state.turf = t; world.setTurf(t); dirty(); },
+      setTurf(t) {
+        if (!TURF_STYLE[t]) return; pushUndo(); state.turf = t; world.setTurf(t);
+        // 그라운드만 ↔ 경기장: 각도도 그 종류의 첫 칸으로
+        if (!!(ANGLES[state.angle] || {}).plain !== !!TURF_STYLE[t].plain) { state.angle = TURF_STYLE[t].plain ? "pnear" : "fbox"; camera = makeCamera(state.angle); fitCam(camera, W / H); rebuildAll(); renderToolbar(); }
+        dirty();
+      },
       getState: () => { const o = JSON.parse(snap()); delete o._sc; return o; },
       load(s) { pushUndo(); load(s); },
       undo() { const prev = undoS.pop(); if (!prev) return false; redoS.push(snap()); load(JSON.parse(prev)); onChange && onChange(); return true; },
@@ -3487,5 +3523,5 @@
 
   // 3D 선수를 불러오면 썸네일 · 아이콘을 새로 그림
   GK3D.ready.then((ok) => { if (ok) { imgCache.clear(); figIconCache.clear(); } });
-  window.Tactics3D = { ready: GK3D.ready, createPad, boardImage, figureIcon, ANGLES, TURFS, POSES, EQUIP, POSE_ART, normalize };
+  window.Tactics3D = { ready: GK3D.ready, createPad, boardImage, figureIcon, ANGLES, anglesFor, TURFS, POSES, EQUIP, POSE_ART, normalize };
 })();
