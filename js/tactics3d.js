@@ -52,8 +52,11 @@
     mid:   { name: "가운데 · 비스듬히", p: [0, 30, 88], t: [0, 0, 52.5], fig: 1.4 },
     ftop:  { name: "풀 코트 · 위에서", p: [0, 118, 62], t: [0, 0, 52.5], fig: 1.9 },
     // 12/30 그라운드만 (잔디만 · 블랙만) 전용 두 칸: 가까이 · 멀리
-    pnear: { name: "가까이", p: [0, 10.5, 21], t: [0, 0, 5.5], plain: 1 },
-    pfar:  { name: "멀리", p: [0, 17.5, 35], t: [0, 0, 8], plain: 1 },
+    pfront:{ name: "정면", p: [0, 3.9, 15], t: [0, 0, 4.5], plain: 1 },
+    pabove:{ name: "약간 위", p: [0, 6.5, 16], t: [0, 0.4, 4.5], plain: 1 },
+    pside: { name: "사이드", p: [13, 4.7, 5.2], t: [0, 0, 5.2], plain: 1 },
+    pnear: { name: "위 · 가까이", p: [0, 10.5, 21], t: [0, 0, 5.5], plain: 1 },
+    pfar:  { name: "위 · 멀리", p: [0, 17.5, 35], t: [0, 0, 8], plain: 1 },
   };
   // 잔디 종류에 맞는 각도만 (그라운드만 → 가까이 · 멀리 두 칸)
   const anglesFor = (turf) => Object.entries(ANGLES).filter(([, a]) => !!a.plain === !!(TURF_STYLE[turf] || {}).plain);
@@ -94,7 +97,8 @@
     g.translate(-R.x[0], -R.z[0]);
     g.fillStyle = st.base; g.fillRect(R.x[0], R.z[0], W, H);
     // 그라운드만: 깎은 줄무늬도 없이 한 색 (12/30 대표: 줄이 어색)
-    if (st.plain) { g.fillStyle = st.b; g.fillRect(R.x[0], R.z[0], W, H); }
+    // 그라운드만: 줄무늬를 선수 크기에 맞게 좁게 (1.5m)
+    if (st.plain) { for (let z = Math.floor(R.z[0] / 1.5) * 1.5, i = 0; z < R.z[1]; z += 1.5, i++) { g.fillStyle = i % 2 ? st.a : st.b; g.fillRect(R.x[0], z, W, 1.5); } }
     else for (let i = -2; i < 23; i++) { g.fillStyle = i % 2 ? st.a : st.b; g.fillRect(R.x[0], i * 5.25, W, 5.25); }
     g.strokeStyle = st.line; g.fillStyle = st.line;
     g.lineWidth = 0.12;
@@ -3502,7 +3506,7 @@
       setTurf(t) {
         if (!TURF_STYLE[t]) return; pushUndo(); state.turf = t; world.setTurf(t);
         // 그라운드만 ↔ 경기장: 각도도 그 종류의 첫 칸으로
-        if (!!(ANGLES[state.angle] || {}).plain !== !!TURF_STYLE[t].plain) { state.angle = TURF_STYLE[t].plain ? "pnear" : "fbox"; camera = makeCamera(state.angle); fitCam(camera, W / H); rebuildAll(); renderToolbar(); }
+        if (!!(ANGLES[state.angle] || {}).plain !== !!TURF_STYLE[t].plain) { state.angle = TURF_STYLE[t].plain ? "pabove" : "fbox"; camera = makeCamera(state.angle); fitCam(camera, W / H); rebuildAll(); renderToolbar(); }
         dirty();
       },
       getState: () => { const o = JSON.parse(snap()); delete o._sc; return o; },
