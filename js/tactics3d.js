@@ -2761,8 +2761,12 @@
         if (canRotate(it.kind)) html += B("rotL", "⟲", "왼쪽으로 돌리기") + B("rotR", "⟳", "오른쪽으로 돌리기");
         if (person) html += B("mirror", "⇋", "좌우 반전") + B("kit", "색", "유니폼 색 바꾸기 (상의 · 반바지 · 양말)", `class="${kitOpen === (it.pid || it.id) ? "on" : ""}"`);
         html += B("front", "⤒ 앞으로", "겹칠 때 맨 앞으로") + B("back", "⤓ 뒤로", "겹칠 때 맨 뒤로");
-        if (canSequence(it.kind)) html += B("copy", "＋ 다음 위치", "같은 선수를 복사해서 다음 순서로 (애니메이션)");
-        if (person || it.kind === "ball") html += B("op", "◐", "투명도 바꾸기");
+        // 움직임 표현 두 가지 (12/29 대표): 그림만 쓰면 [잔상 남기기] → 흐린 지금 자리 + 진한 다음 자리 · 영상으로 쓰면 [＋ 다음 위치] → 장면 순서
+        html += B("ghost", "잔상 남기기", "그림용: 지금 자리를 흐리게 남기고, 복사본을 다음 자리로 옮겨요 (도구 · 공도 됨)");
+        if (canSequence(it.kind)) html += B("copy", "＋ 다음 위치", "영상용: 같은 선수를 복사해서 다음 순서로 (재생하면 움직임)");
+        const opv = Math.round((it.op == null ? 1 : it.op) * 100);
+        html += `<span class="ftb-br"></span><span class="ftb-name ftb-part">진하기</span>` + [100, 70, 40, 20].map((v) => B("opv", v + "%", `진하기 ${v}%`, `data-v="${v}" class="tg ${opv === v ? "on" : ""}"`)).join("")
+          + `<label class="ftb-range" title="진하기 직접"><input type="range" min="10" max="100" step="5" value="${opv}" data-oprange="1" aria-label="진하기 %" /><span>${opv}%</span></label>`;
         if (it.kind === "ball") html += B("ballH", it.h > 0.3 ? "⬇" : "⬆", it.h > 0.3 ? "땅으로" : "공중으로");
         if (it.step) html += B("unseq", "순서 빼기", "애니메이션 순서에서 빼기");
         if (!person && it.kind !== "ball") {
@@ -2863,6 +2867,14 @@
           overNeeds = true;
         }
         else if (a === "op") update(it, { op: it.op == null || it.op > 0.8 ? 0.45 : it.op > 0.3 ? 0.2 : 1 });
+        else if (a === "opv") update(it, { op: +v >= 100 ? 1 : +v / 100 });
+        else if (a === "ghost") { // 잔상: 지금 것은 40%로 흐리게 남기고 진한 복사본을 옆에 → 끌어서 다음 자리로
+          const c = JSON.parse(JSON.stringify(it));
+          it.op = 0.4; rebuildItem(it);
+          c.op = 1; c.id = uid(); delete c.pid; delete c.step; delete c.layer; [c.x, c.z] = clampXZ(c.x + 1.2, c.z + 0.6);
+          state.items.push(c); world.itemsG.add(makeItem(c)); select({ t: "item", it: c }); dirty();
+          if (hint) hint.textContent = "진한 쪽을 다음 자리로 끌어 옮기세요 · 흐린 쪽이 지금 자리예요"; return;
+        }
         else if (a === "ballH") update(it, { h: it.h > 0.3 ? 0 : 1.6 });
         else if (a === "act") {
           delete it.pt;
@@ -2910,6 +2922,8 @@
     });
     let typing = false;
     ftb.addEventListener("input", (e) => {
+      const rg = e.target.closest("input[data-oprange]");
+      if (rg && sel && sel.t === "item") { const v = +rg.value; sel.it.op = v >= 100 ? 1 : v / 100; rebuildItem(sel.it); overNeeds = true; const lb = rg.nextElementSibling; if (lb) lb.textContent = v + "%"; return; }
       if (e.target.dataset.f !== "label" || !sel || sel.t !== "mark") return;
       if (!typing) { pushUndo(); typing = true; }
       state.marks[sel.i].label = e.target.value;

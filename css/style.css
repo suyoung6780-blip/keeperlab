@@ -1436,3 +1436,5 @@ a.lab-card { text-decoration: none; }
 .tp-note { margin: 0 0 14px; padding: 10px 14px; border: 1px dashed var(--line-2); border-radius: 8px; }
 .tp-choose { grid-template-columns: 1fr 1fr; margin-bottom: 14px; }
 @media (max-width: 720px) { .tac-parts { grid-template-columns: repeat(2, 1fr); } .tp-acts { margin-left: 0; } }
+.ftb .ftb-range { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; font: 12px var(--mono); color: var(--mute-2); }
+.ftb .ftb-range input { width: 90px; accent-color: #fff; }
