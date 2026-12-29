@@ -1280,17 +1280,21 @@
   /* ---------- GK 훈련 블록 · 선수별 부하 (12/29 · 키퍼랩 도구와 같은 기준 · js/gkcore.js) ---------- */
   const GK_NUMK = ["sets", "reps", "work", "restR", "rpeT", "dpr"];
   function gkDrillHtml(d) {
-    const G = window.GK; if (!G) return "";
-    const f = (k, l, w = "") => `<label class="fld"><span>${l}</span><input class="inp mono" data-dk="${k}" inputmode="numeric" maxlength="3" value="${esc(d[k] ?? "")}" ${w} /></label>`;
-    return `<div class="w2 gk-dload"><p class="gk-cap">부하 · 기술 <small>예상 다이빙 = 다이빙/반복 × 반복 × 세트</small></p>
-      <label class="fld"><span>종류</span><select class="inp" data-dk="kind">${G.KINDS.map(([k, n]) => `<option value="${k}" ${(d.kind || "") === k ? "selected" : ""}>${n}</option>`).join("")}</select></label>
-      ${f("sets", "세트")}${f("reps", "반복 / 세트", 'title="GK 1명이 하는 반복 수"')}${f("work", "동작 (초)")}${f("restR", "반복 사이 쉼 (초)")}${f("rpeT", "목표 RPE (0~10)")}${f("dpr", "다이빙 / 반복")}
-      <div class="fld"><span>예상 다이빙 / GK</span><b class="gk-auto" id="drDive">${G.drillDive(d) ?? "—"}</b></div>
-      <div class="fld w2"><span>기술 태그 <small>FIFA Training Centre 용어</small></span><div class="gk-tags">${window.KLTools && KLTools.tags ? KLTools.tags.chips(d.tags || []) : ""}<button class="b sm" type="button" id="drTags">${(d.tags || []).length ? "고치기" : "+ 태그"}</button></div></div></div>`;
+    const G = window.GK, U = window.KLTools && KLTools.ui; if (!G || !U) return "";
+    const dv = G.drillDive(d);
+    return `<div class="w2 gk-dload" data-gkd><div class="gk-dh"><b>부하 · 기술</b>${U.kinds("kind", d.kind || "", G.KINDS.filter(([k]) => k))}</div>
+      <div class="gk-dsteps">${U.step("sets", d.sets ?? "", { label: "세트", min: 1, max: 10 })}${U.step("reps", d.reps ?? "", { label: "반복", min: 1, max: 30 })}${U.step("dpr", d.dpr ?? "", { label: "다이빙/반복", min: 0, max: 4 })}${U.step("work", d.work ?? "", { label: "동작(초)", min: 1, max: 300 })}${U.step("restR", d.restR ?? "", { label: "쉼(초)", min: 0, max: 600, inc: 5 })}<span class="gk-dv"><small>예상 다이빙 / GK</small><b id="drDive">${dv ?? "—"}</b></span></div>
+      <div class="gk-drpe"><small>목표 RPE</small>${U.rpe("rpeT", d.rpeT ?? "", { sm: true })}</div>
+      <div class="gk-tags">${window.KLTools.tags ? KLTools.tags.chips(d.tags || []) : ""}<button class="b sm" type="button" id="drTags">${(d.tags || []).length ? "기술 태그" : "+ 기술 태그"}</button></div></div>`;
   }
   function gkSumHtml(s) {
     const G = window.GK; if (!G) return ""; const c = G.sessionCalc(s);
     return `<div><small>세션 시간</small><b>${c.min}<i>분</i></b></div><div><small>예상 다이빙 / GK</small><b>${c.dive}<i>회</i></b></div><div><small>계획 sRPE</small><b>${c.srpe == null ? "—" : c.srpe}<i>AU</i></b></div><div><small>기술 : 상황</small><b>${c.tec == null ? "—" : `${c.tec}:${100 - c.tec}`}</b></div>`;
+  }
+  function gkLogMdHtml(s) {
+    const M = window.KLTools && KLTools.md; if (!M || !s.date) return ""; const x = gkMdDay(s.date), g = M.guide(x.md);
+    if (!x.md) return `<p class="sub gk-mdhint">이날은 경기와 멀어요 · 일정에 경기를 넣으면 MD 추천이 떠요</p>`;
+    return `<div class="gk-mdhint" style="--ic:${GK_INTC[x.int] || "#888"}"><b class="gk-mdtag">${x.md === "MD" ? "⚽ MD" : x.md}</b><span>${g ? `강도 ${M.INT_NAME[g.int]} · 다이빙 ${g.dive} · 위주 ${(x.focus.length ? x.focus : g.focus).map(M.focusName).join(" · ")}` : ""}</span></div>`;
   }
   function gkRefresh(s) { const G = window.GK; if (!G) return; const e = $("#sesSum"); if (e) e.innerHTML = gkSumHtml(s); const dd = $("#drDive"); if (dd) dd.textContent = G.drillDive(s.drills[dsel]) ?? "—"; }
   function gkPlHtml(s, pid) {
@@ -1311,7 +1315,7 @@
           <div class="form3"><label class="fld"><span>번호</span><input class="inp mono" data-k="no" value="${esc(s.no || nextNo(s.theme))}" /></label><label class="fld"><span>날짜</span><input class="inp mono" type="date" data-k="date" value="${esc(s.date)}" /></label><label class="fld"><span>인원</span><input class="inp mono" data-k="num" value="${esc(s.num)}" /></label>
             <label class="fld w2" style="grid-column:1/-1"><span>주제 (영어)</span><input class="inp" data-k="en" value="${esc(s.en)}" /></label><label class="fld" style="grid-column:1/-1"><span>주제 (한글)</span><input class="inp" data-k="ko" value="${esc(s.ko)}" /></label></div>
           <table class="mini" style="margin-top:12px"><tr><th style="width:40px">NO</th><th>세션</th><th style="width:64px">MIN</th><th style="width:30px"></th></tr>${s.items.map((it, i) => `<tr><td class="num">${i + 1}</td><td><input data-it="${i}" data-f="0" value="${esc(it[0])}" /></td><td><input class="num" data-it="${i}" data-f="1" value="${esc(it[1])}" /></td><td><button data-rm="${i}" style="background:none;border:0;color:var(--mu)" aria-label="줄 지우기">✕</button></td></tr>`).join("")}</table>
-          <button class="b sm" id="addIt" style="margin-top:8px">+ 줄</button><div class="gk-sum" id="sesSum">${gkSumHtml(s)}</div></div></div>
+          <button class="b sm" id="addIt" style="margin-top:8px">+ 줄</button><div class="gk-sum" id="sesSum">${gkSumHtml(s)}</div>${gkLogMdHtml(s)}</div></div>
         <div class="panel span2"><div class="ph"><h3>훈련 그림 · 순서 <small>TACTICAL PAD</small></h3><span class="sub">출력하면 한 장에 훈련 2개</span></div><div class="pb">
           <div class="dtabs">${s.drills.map((d, i) => `<button data-d="${i}" class="${i === dsel ? "on" : ""}">훈련${i + 1}${d.t ? " · " + esc(d.t.slice(0, 20)) : ""}</button>`).join("")}<button class="add" id="addDrill">+ 훈련</button></div>
           <div class="pad-host" id="padHost"></div>
@@ -1349,8 +1353,9 @@
     $("#addIt").onclick = () => { s.items.push(["", 10]); snapCur().then(logEdit); };
     $$("[data-dk]").forEach((i) => i.addEventListener("input", () => { const d = s.drills[dsel], k = i.dataset.dk; d[k] = k === "steps" ? i.value.split("\n").map((x) => x.trim()).filter(Boolean) : k === "m" ? +i.value || 0 : GK_NUMK.includes(k) ? i.value.replace(/\D/g, "") : i.value; if (GK_NUMK.includes(k) && i.value !== d[k]) i.value = d[k]; gkRefresh(s); draft(); drawPrev(); }));
     const dtg = $("#drTags"); if (dtg) dtg.onclick = () => gkTagPick(s.drills[dsel].tags || [], (v) => { s.drills[dsel].tags = v; draft(); snapCur().then(logEdit); });
+    const gkd = $("[data-gkd]"); if (gkd && window.KLTools && KLTools.ui) KLTools.ui.bind(gkd, (k, v) => { s.drills[dsel][k] = v; gkRefresh(s); draft(); drawPrev(); });
     $$("[data-plw]").forEach((w) => KLTools.ui.bind(w, (k, v) => { const pid = w.dataset.plw; s.pl ||= {}; s.pl[pid] = { ...(s.pl[pid] || {}), [k]: v }; draft(); }));
-    $$("[data-d]").forEach((b) => b.onclick = async () => { await snapCur(); dsel = +b.dataset.d; logEdit(); $("#padHost").scrollIntoView({ block: "center" }); });
+    [...$$("[data-d]")].filter((b) => !b.closest(".ui-step")).forEach((b) => b.onclick = async () => { await snapCur(); dsel = +b.dataset.d; logEdit(); $("#padHost").scrollIntoView({ block: "center" }); });
     $("#addDrill").onclick = async () => { await snapCur(); s.drills.push({ t: "", m: 20, steps: [], warn: "", state: null }); dsel = s.drills.length - 1; logEdit(); };
     const rmD = $("#rmDrill"); if (rmD) rmD.onclick = () => { s.drills.splice(dsel, 1); dsel = Math.max(0, dsel - 1); draft(); logEdit(); };
     $("#loadPrev").onchange = (e) => { const [lid, i] = e.target.value.split("|"); const src = D.logs.find((x) => x.id === lid); if (!src) return; s.drills[dsel].state = JSON.parse(JSON.stringify(src.drills[+i].state)); s.drills[dsel].img = ""; if (!s.drills[dsel].t) s.drills[dsel].t = src.drills[+i].t; draft(); logEdit(); toast("지난 그림을 불러왔어요"); };
@@ -1559,7 +1564,7 @@
     if (cview === "month") {
       const first = new Date(ref.getFullYear(), ref.getMonth(), 1), start = new Date(first); start.setDate(1 - first.getDay());
       let h = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].map((d) => `<div class="h">${d}</div>`).join("");
-      for (let i = 0; i < 42; i++) { const d = new Date(start); d.setDate(start.getDate() + i); const ds = ymd(d); const mdx = gkMdDay(ds); h += `<div class="c ${d.getMonth() !== ref.getMonth() ? "out" : ""} ${ds === today() ? "today" : ""}" data-day="${ds}"><span class="n">${d.getDate()}${mdx.md ? `<em class="gk-md gk-i-${mdx.int}">${mdx.md}</em>` : ""}</span>${logEvs(ds)}${dayEvs(ds).map(evHtml).join("")}</div>`; }
+      for (let i = 0; i < 42; i++) { const d = new Date(start); d.setDate(start.getDate() + i); const ds = ymd(d); const mdx = gkMdDay(ds); h += `<div class="c ${d.getMonth() !== ref.getMonth() ? "out" : ""} ${ds === today() ? "today" : ""}" data-day="${ds}"><div class="gk-ch"><span class="n">${d.getDate()}</span>${mdx.md ? `<b class="gk-mdtag" style="--ic:${mdx.md === "MD" ? "#f4f4f2" : GK_INTC[mdx.int] || "#888"}">${mdx.md === "MD" ? "⚽ MD" : mdx.md}</b>` : ""}</div>${logEvs(ds)}${dayEvs(ds).map(evHtml).join("")}</div>`; }
       b.innerHTML = `<div class="cal">${h}</div>`;
     } else if (cview === "week") {
       const s = new Date(ref); s.setDate(s.getDate() - s.getDay()); let h = "";
@@ -1568,7 +1573,7 @@
       let wMin = 0, wDive = 0, wS = 0, wHas = false;
       for (let i = 0; i < 7; i++) { const d = new Date(s); d.setDate(s.getDate() + i); const ds = ymd(d); const mx = gkMdDay(ds), md = mx.md || "", df = md && md !== "MD" ? [mx.type, GK_INTN[mx.int] || ""] : null;
         D.logs.filter((l) => l.date === ds).forEach((l) => { const c = G ? G.sessionCalc(l) : null; if (c) { wMin += c.min; wDive += c.dive; wS += c.srpe || 0; wHas = true; } });
-        h += `<div class="wd ${ds === today() ? "today" : ""} ${md === "MD" ? "gk-mdday" : ""}" data-day="${ds}"><h4><span>${WD[i]}</span><b>${d.getDate()}</b>${md ? `<em class="gk-md">${md}</em>` : ""}</h4>${df && md !== "MD" ? `<p class="gk-dtype"><i class="gk-int gk-int-${df[1] === "높음" ? "h" : df[1] === "중간" ? "m" : "l"}"></i>${df[0]} · ${df[1]}</p>` : ""}${logEvs(ds)}${dayEvs(ds).map(evHtml).join("")}</div>`; }
+        h += `<div class="wd ${ds === today() ? "today" : ""} ${md === "MD" ? "gk-mdday" : ""}" data-day="${ds}"><h4><span>${WD[i]}</span><b>${d.getDate()}</b>${md ? `<b class="gk-mdtag" style="--ic:${md === "MD" ? "#f4f4f2" : GK_INTC[mx.int] || "#888"}">${md === "MD" ? "⚽ MD" : md}</b>` : ""}</h4>${df && md !== "MD" ? `<p class="gk-dtype"><i class="gk-int gk-int-${df[1] === "높음" ? "h" : df[1] === "중간" ? "m" : "l"}"></i>${df[0]} · ${df[1]}</p>` : ""}${logEvs(ds)}${dayEvs(ds).map(evHtml).join("")}</div>`; }
       b.innerHTML = `<div class="week">${h}</div><div class="gk-wsum"><span>이번 주 일지 계획</span><b>${wMin}분</b><b>예상 다이빙 ${wDive}</b><b>계획 sRPE ${wHas && wS ? Math.round(wS) : "—"}</b><span class="sub">${esc(G ? G.MD_NOTE : "")}</span></div>`;
     } else {
       const from = today(), list = D.events.filter((e) => e.date >= from && (!cfil || e.ctx === cfil)).sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || ""))).slice(0, 60);

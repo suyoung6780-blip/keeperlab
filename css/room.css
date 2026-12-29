@@ -917,3 +917,19 @@ h3 .gk-md { font: 700 13px var(--mono, monospace); margin-left: 8px; }
 .gk-rec { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 210, 63, .07); border: 1px solid rgba(255, 210, 63, .25); font-size: 13px; line-height: 1.6; }
 .gk-fo { display: flex; flex-wrap: wrap; gap: 6px; } .gk-fo button { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--ln2); background: var(--p2); color: var(--mu); font-weight: 700; font-size: 12.5px; cursor: pointer; } .gk-fo button.on { background: var(--acc); color: #111; border-color: var(--acc); }
 @media (max-width: 760px) { .gk-aiw { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* 12/29: 일정 글씨 안 잘리게 · MD 크게 · 코치룸 블록 누르기 */
+.cal .c { min-height: 118px; }
+.cal .ev { white-space: normal; overflow: visible; text-overflow: clip; display: block; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+.cal .ev small { display: inline; margin-right: 4px; opacity: .8; }
+.gk-ch { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 2px; }
+.gk-mdtag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font: 800 12px var(--mono, monospace) !important; letter-spacing: .02em !important; color: #0b0b0b !important; background: var(--ic); white-space: nowrap; }
+.week .wd h4 { align-items: center; } .week .wd h4 .gk-mdtag { font-size: 12px !important; }
+.gk-mdhint { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; padding: 8px 10px; border-radius: 8px; border-left: 4px solid var(--ic, #888); background: rgba(255,255,255,.03); font-size: 12.5px; }
+.gk-dload { display: grid !important; grid-template-columns: 1fr !important; gap: 10px; }
+.gk-dh { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; } .gk-dh > b { font-size: 13px; }
+.gk-dsteps { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.gk-dv { display: inline-grid; padding: 2px 12px; border-left: 2px solid var(--acc); } .gk-dv small { font-size: 10.5px; color: var(--mu); } .gk-dv b { font: 800 18px var(--mono, monospace); }
+.gk-drpe small { display: block; font-size: 11px; color: var(--mu); margin-bottom: 4px; font-weight: 700; }
+.gk-dload .ui-step { background: var(--p1); border-color: var(--ln2); } .gk-dload .ui-step button { background: var(--p2); color: var(--tx, #e8ebee); }
+.gk-dload .ui-step em { color: var(--mu); }
+@media (max-width: 900px) { .cal .c { min-height: 90px; } .gk-mdtag { font-size: 10px !important; padding: 1px 5px; } .cal .ev small { display: none; } }
