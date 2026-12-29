@@ -28,6 +28,7 @@
     cam.updateProjectionMatrix();
   }
   const r2 = (n) => Math.round(n * 100) / 100;
+  let FIG_RES = Math.min(window.devicePixelRatio || 1, 2); // 선수 그림 픽셀 배율 (저장할 때 잠깐 올림)
   const uid = () => Math.random().toString(36).slice(2, 9);
 
   /* ---------- 경기장 범위 · 시점 ---------- */
@@ -793,7 +794,8 @@
       const mirror = bl ? (bl[4] >= 0.5 ? eff(poseOf(bl[2], it.kind), bl[3]) : eff(a, bl[1])) : eff(a, it.mirror);
       if (bl && !b && bl[4] >= 0.5) a = poseOf(bl[2], it.kind);
       const cq = cam.getWorldQuaternion(new T.Quaternion());
-      const px = Math.min(260, Math.max(24, Math.round(ppm / 4) * 4));
+      // 12/30: 화면 픽셀 배율(레티나 · 저장할 때 더 촘촘히)만큼 선수 그림도 크게 그려서 선명하게
+      const fr = FIG_RES || 1, px = Math.min(260 * fr, Math.max(24, Math.round((ppm * fr) / 4) * 4));
       const rot = Math.round((it.rot || 0) * 60) / 60;
       const col = colors || KIT_DEFAULT[it.kind] || KIT_DEFAULT.own;
       const run = it._run && it._run.w > 0.03 ? { ph: Math.round(it._run.ph * 16) / 16 % 1, w: Math.round(it._run.w * 6) / 6 } : null;
@@ -2334,7 +2336,7 @@
     }
     function drawOver() {
       if (!playing) syncHeld(down && down.drag && down.drag.it);
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = EXS || Math.min(window.devicePixelRatio || 1, 2);
       if (over.width !== Math.round(W * dpr)) { over.width = Math.round(W * dpr); over.height = Math.round(H * dpr); }
       og.setTransform(dpr, 0, 0, dpr, 0, 0);
       og.clearRect(0, 0, W, H);
@@ -2475,7 +2477,13 @@
       const cx = Math.min(fx + fw - bw, Math.max(fx, (x0 + x1) / 2 - bw / 2)), cy = Math.min(fy + fh - bh, Math.max(fy, (y0 + y1) / 2 - bh / 2));
       return [cx, cy, bw, bh];
     }
-    const outSize = (r) => { const k = Math.min(window.devicePixelRatio || 1, 2), [, , cw, ch] = r || cropRect(), up = Math.max(1, 1600 / (cw * k)); return [Math.round(cw * k * up / 2) * 2, Math.round(ch * k * up / 2) * 2]; };
+    // 12/30 깨짐 고침: 저장할 때만 화면을 더 촘촘하게(픽셀 배율 EXS) 다시 그려서 잘라도 선명하게 — 늘려 붙이지 않음
+    let EXS = null;
+    const baseDpr = () => Math.min(window.devicePixelRatio || 1, 2);
+    const hiRes = (pr) => { EXS = pr; FIG_RES = pr; renderer.setPixelRatio(pr); renderer.setSize(W, H, false); };
+    const loRes = () => { EXS = null; FIG_RES = baseDpr(); renderer.setPixelRatio(baseDpr()); renderer.setSize(W, H, false); dirty(); };
+    const exportPr = (cw, target, cap) => Math.min(cap, Math.max(baseDpr(), target / cw));
+    const outSize = (r, pr) => { const [, , cw, ch] = r || cropRect(), k = pr || baseDpr(); return [Math.round(cw * k / 2) * 2, Math.round(ch * k / 2) * 2]; };
     function compose(g, r) {
       const { width: w, height: h } = g.canvas, [cx, cy, cw, ch] = r || cropRect();
       const part = (src) => { const sx = src.width / W, sy = src.height / H; g.drawImage(src, cx * sx, cy * sy, cw * sx, ch * sy, 0, 0, w, h); };
@@ -2484,11 +2492,13 @@
       if (window.GK3D_BRAND) try { window.GK3D_BRAND(g, w, h); } catch (e) { /* 로고 없이 */ }
     }
     function snapshot() {
-      const R = cropRect(), [w, h] = outSize(R);
+      const R = cropRect(), pr = exportPr(R[2], 2560, 4), [w, h] = outSize(R, pr);
       const c = document.createElement("canvas"); c.width = w; c.height = h;
       const s0 = sel; sel = null; // 선택 표시는 빼고
+      hiRes(pr);
       renderer.render(world.scene, camera); drawOver();
       compose(c.getContext("2d"), R);
+      loRes();
       sel = s0; dirty();
       return new Promise((res) => c.toBlob(res, "image/png"));
     }
@@ -2498,12 +2508,12 @@
       const type = recType();
       if (!type || rec) return null;
       if (playing) stop();
-      const R = cropRect(), [w, h] = outSize(R);
+      const R = cropRect(), pr = exportPr(R[2], 1920, 3), [w, h] = outSize(R, pr);
       const c = document.createElement("canvas"); c.width = w; c.height = h;
       const g = c.getContext("2d");
-      const s0 = sel; sel = null; dirty();
+      const s0 = sel; sel = null; hiRes(pr); dirty();
       renderer.render(world.scene, camera); drawOver(); compose(g, R);
-      if (!play()) { sel = s0; dirty(); return false; }
+      if (!play()) { sel = s0; loRes(); return false; }
       const mr = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 12e6 }); // 싸카매니저: 영상 화질 조금 올림
       const parts = [];
       mr.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
@@ -2511,7 +2521,7 @@
       mr.start();
       return new Promise((res) => {
         mr.onstop = () => res(new Blob(parts, { type: type.split(";")[0] }));
-        rec.done = () => { rec = null; sel = null; setTimeout(() => mr.state !== "inactive" && mr.stop(), 300); };
+        rec.done = () => { rec = null; sel = null; loRes(); setTimeout(() => mr.state !== "inactive" && mr.stop(), 300); };
       });
     }
 
