@@ -42,8 +42,17 @@
     top:   { name: "위에서", p: [0, 40, 25], t: [0, 0, 9] },
     half:  { name: "하프 코트", p: [0, 33, 78], t: [0, 0, 25], fig: 1.5 },
     full:  { name: "풀 코트", p: [104, 82, 52.5], t: [-2, 0, 52.5] },
+    // 12/29 각도 더: 골키퍼 눈 · 골대 뒤 · 측면 · 코너 · 가운데 · 풀 코트 위
+    gk:    { name: "골키퍼 뒤 · 눈높이", p: [0, 2.2, 0.15], t: [0, 0.5, 22] },
+    behind:{ name: "골대 뒤 · 높이", p: [0, 9.5, -13], t: [0, 0, 15] },
+    sL:    { name: "측면 · 왼쪽 터치라인", p: [40, 13, 16], t: [0, 0, 14] },
+    sR:    { name: "측면 · 오른쪽 터치라인", p: [-40, 13, 16], t: [0, 0, 14] },
+    cL:    { name: "코너 · 왼쪽", p: [31, 14, -7], t: [-3, 0, 15] },
+    cR:    { name: "코너 · 오른쪽", p: [-31, 14, -7], t: [3, 0, 15] },
+    mid:   { name: "가운데 · 비스듬히", p: [0, 30, 88], t: [0, 0, 52.5], fig: 1.4 },
+    ftop:  { name: "풀 코트 · 위에서", p: [0, 118, 62], t: [0, 0, 52.5], fig: 1.9 },
   };
-  const TURFS = { green: "초록 잔디", dark: "블랙" };
+  const TURFS = { green: "초록 잔디", dark: "블랙", green_plain: "잔디만", dark_plain: "블랙만" };
 
   function makeCamera(angle) {
     const a = ANGLES[angle] || ANGLES.L;
@@ -60,6 +69,9 @@
     green: { base: "#3f7a33", a: "#4a873c", b: "#437f36", line: "#f2f4ee", tint: 0xb4b4b4, floor: 0x24421e },
     dark:  { base: "#070707", a: "#0b0b0b", b: "#0f0f0f", line: "#e6e6e6", tint: 0x585858, floor: 0x020202 },
   };
+  // 12/29 그라운드만: 골대 · 선 없이 잔디(또는 블랙)만
+  TURF_STYLE.green_plain = { ...TURF_STYLE.green, plain: true };
+  TURF_STYLE.dark_plain = { ...TURF_STYLE.dark, plain: true };
   // 경기장 그림은 앞(골대 쪽)·뒤(반대편) 두 장으로 나눠서 가까운 시점도 선명하게
   const PITCH_PARTS = { near: { x: [-37, 37], z: [-6, 60] }, far: { x: [-37, 37], z: [60, 111] } };
   const texCache = new Map();
@@ -79,6 +91,7 @@
     for (let i = -2; i < 23; i++) { g.fillStyle = i % 2 ? st.a : st.b; g.fillRect(R.x[0], i * 5.25, W, 5.25); }
     g.strokeStyle = st.line; g.fillStyle = st.line;
     g.lineWidth = 0.12;
+    if (!st.plain) {
     g.strokeRect(-34, 0, 68, 105);
     g.beginPath(); g.moveTo(-34, 52.5); g.lineTo(34, 52.5); g.stroke();
     g.beginPath(); g.arc(0, 52.5, 9.15, 0, Math.PI * 2); g.stroke();
@@ -95,6 +108,7 @@
       const corners = farEnd ? [[-34, -Math.PI / 2, 0], [34, Math.PI, Math.PI * 1.5]] : [[-34, 0, Math.PI / 2], [34, Math.PI / 2, Math.PI]];
       corners.forEach(([x, a0, a1]) => { g.beginPath(); g.arc(x, z(0), 1, a0, a1); g.stroke(); });
     });
+    }
     const tex = new T.CanvasTexture(c);
     tex.encoding = T.sRGBEncoding;
     tex.anisotropy = 8;
@@ -1922,13 +1936,14 @@
       plane.receiveShadow = true;
       scene.add(plane);
     });
-    scene.add(goalFrame(3.66, 2.44, 2.0, 0.06));
+    const nearGoal = goalFrame(3.66, 2.44, 2.0, 0.06); scene.add(nearGoal);
     const farGoal = goalFrame(3.66, 2.44, 2.0, 0.06); farGoal.rotation.y = Math.PI; farGoal.position.z = 105; scene.add(farGoal);
     const itemsG = new T.Group();
     scene.add(itemsG);
 
     function setTurf(t) {
       const st = TURF_STYLE[t] || TURF_STYLE.green;
+      nearGoal.visible = farGoal.visible = !st.plain;
       Object.entries(pitchMats).forEach(([k, mat]) => { mat.map = pitchTexture(t, k); mat.color.setHex(st.tint); mat.needsUpdate = true; });
       // 경기장 밖 바닥도 잔디와 같은 색·조명으로 이어지게
       const fc = document.createElement("canvas"); fc.width = fc.height = 2;
