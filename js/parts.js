@@ -11,7 +11,7 @@
   const sec = document.getElementById("tactics"), nav = document.getElementById("tacParts"), box = document.getElementById("toolPart");
   if (!sec || !nav || !box || !window.KLShare || !window.KLTools) return;
   const S = window.KLShare.api, KT = window.KLTools, T = S.TOOL;
-  const PARTS = [["board", "택티컬 작전판", "TACTICAL"], ["plan", "세션 계획표", "SESSION PLAN"], ["match", "경기 분석", "MATCH"], ["measure", "측정 기록", "TEST"]];
+  const PARTS = [["board", "택티컬 작전판", "TACTICAL"], ["plan", "세션 계획표", "SESSION PLAN"], ["week", "주간 계획 (MD)", "WEEK PLAN"], ["load", "부하 기록", "LOAD"], ["match", "경기 분석", "MATCH"], ["measure", "측정 기록", "TEST"]];
   const PN = (k) => (PARTS.find((x) => x[0] === k) || PARTS[0])[1];
   const $ = (s, r = document) => r.querySelector(s);
   const esc = S.esc;
@@ -74,7 +74,9 @@
     };
     KT[k].open($("#tpHost", box), doc ? JSON.parse(JSON.stringify(doc.data || {})) : null, (data) => save(k, doc, data));
   }
-  const titleOf = (k, d) => (k === "plan" ? d.title || "세션 계획" : k === "match" ? `${d.date || ""} vs ${d.opp || "상대"}${d.comp ? ` · ${d.comp}` : ""}` : `${d.title || "측정 기록"}${d.group ? ` · ${d.group}` : ""}`).slice(0, 60);
+  const titleOf = (k, d) => (k === "plan" ? d.title || "세션 계획" : k === "week" ? d.name || "시즌 계획" : k === "load" ? `${d.label || "부하 기록"} · 부하` : k === "match" ? `${d.date || ""} vs ${d.opp || "상대"}${d.comp ? ` · ${d.comp}` : ""}` : `${d.title || "측정 기록"}${d.group ? ` · ${d.group}` : ""}`).slice(0, 60);
+  // 다른 도구가 내 세션을 읽을 때 (주간 계획 · 부하 기록의 '세션 #번호' 채우기)
+  KT.hooks = { async getPlan(no) { const d = await T.get(no, S.tmine.pin(no) || ""); return d && d.kind === "plan" ? d.data : null; } };
 
   async function save(k, doc, data) {
     const t = KT[k].thumb(data), patch = { title: titleOf(k, data), img: (t && t.img) || "", data };
@@ -104,7 +106,7 @@
 
   /* ---------- 주소 ---------- */
   async function route(force) {
-    const m = location.hash.match(/^#\/tactics(?:\/(plan|match|measure|p|t)(?:\/(\w+))?)?/);
+    const m = location.hash.match(/^#\/tactics(?:\/(plan|week|load|match|measure|p|t)(?:\/(\w+))?)?/);
     if (!m) return;
     if (!m[1]) return setPart("board");
     if (m[1] === "p") { // 공개 택티컬

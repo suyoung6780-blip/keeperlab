@@ -127,7 +127,7 @@
         const f = card.querySelector("[data-fill]"); if (f) f.onclick = async () => { const ns = String((p.days[d] || {}).ses || "").split(/[ ,]+/).map((x) => +x.replace(/\D/g, "")).filter(Boolean); let min = 0, dive = 0, rs = 0, ok = 0;
           for (const n of ns) { try { const pl = await KT.hooks.getPlan(n); if (pl && KT.plan) { const c = KT.plan.calc(KT.plan.norm(pl)); min += c.min; dive += c.dive; rs += c.srpe || 0; ok++; } } catch (e) { /* 못 연 세션 */ } }
           if (!ok) return toast("연결한 세션을 열 수 없어요 · 이 기기에서 만든 세션 번호인지 확인해 주세요");
-          p.days[d] = { ...(p.days[d] || {}), minP: String(min), diveP: String(dive), rpeT: min ? String(Math.round(rs / min)) : (p.days[d] || {}).rpeT }; re(); toast(`세션 ${ok}개로 채웠어요`); }; });
+          p.days[d] = { ...(p.days[d] || {}), minP: String(min), diveP: String(dive), rpeT: min && rs ? String(Math.round(rs / min)) : (p.days[d] || {}).rpeT }; re(); toast(`세션 ${ok}개로 채웠어요`); }; });
       $("[data-res]", host).onclick = () => { showRes = !showRes; re(); };
     }
     draw();
