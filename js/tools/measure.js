@@ -82,7 +82,7 @@
             return `<div class="ms-it"><span>${esc(IT(k)[1])}</span><div><input data-v="${k}" inputmode="decimal" maxlength="7" value="${esc((r.vals || {})[k] ?? "")}" /><em>${mx[2]}</em></div>${ms.length > 1 ? sel(`data-m="${k}"`, ms.map(([a, b]) => [a, b]), c) : `<small>${esc(ms[0][1])}</small>`}${["side", "dive", "s505"].includes(k) ? sel(`data-sd="${k}"`, [["", "좌/우"], ["L", "왼쪽"], ["R", "오른쪽"], ["B", "둘 다"]], (r.side || {})[k]) : ""}</div>`; }).join("")}</div>
           <label class="mn-fld"><span>코치 노트</span><textarea data-r="note" rows="2" maxlength="600" placeholder="좋아진 점 · 다음에 볼 점">${esc(r.note || "")}</textarea></label></section>`).join("")}
         <button type="button" class="mn-btn ghost full" data-add>+ 측정 추가</button>
-        <p class="mn-small pl-src">측정 방법 · 기준값 조사: 키퍼랩 리서치팀 (Rebelo-Gonçalves 2016 · Rebelo 2013 · Bujnovsky 2019 · Abe 2022 · Knoop 2013 · González-Jarrín 2025 리뷰). 변화 색은 같은 방법 연구의 측정 오차(CV)보다 클 때만 칠해요.</p>`;
+        <p class="mn-small pl-src">출처: Rebelo-Gonçalves 2016 · Rebelo 2013 · Bujnovsky 2019 · Abe 2022 · Knoop 2013 · González-Jarrín 2025 · 변화 색 = 측정 오차(CV)보다 클 때만</p>`;
       B = bar(host, () => p, onSave, print, (x) => ((x.rows || []).length ? "" : "측정을 하나 이상 넣어 주세요"));
       bind();
     };

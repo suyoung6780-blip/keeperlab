@@ -75,10 +75,10 @@
           <label class="mn-fld"><span>그룹 이름표</span><input data-k="label" maxlength="20" value="${esc(p.label)}" placeholder="예) U15 GK (실명 X)" /></label>
         </div>${seasonSvg(p, wk)}<p class="pl-legend">${POST.slice(1).map(([, n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")}<span><i style="background:#ffcf1f;border-radius:50%"></i>공식 경기</span><span><i style="background:#8b8b8b;border-radius:50%"></i>연습 경기</span></p></div>
 
-        <div class="mn-card"><div class="wk-h"><h4>경기 날짜 <small>${p.matches.length}경기 · MD 이름이 여기서 자동으로 정해져요</small></h4><button type="button" class="mn-btn ghost sm" data-addm>+ 경기</button></div>
-          <div class="wk-list">${p.matches.map((m, i) => `<div class="wk-row" data-m="${i}"><input type="date" data-mf="date" value="${esc(m.date)}" /><input data-mf="opp" maxlength="30" value="${esc(m.opp)}" placeholder="상대" /><input data-mf="comp" maxlength="30" value="${esc(m.comp)}" placeholder="대회" />${sel("mf", "type", MTYPE, m.type || "OFF")}<button type="button" class="mn-ic" data-rmm aria-label="빼기">✕</button></div>`).join("") || `<p class="mn-small">경기를 넣으면 날마다 MD+1 · MD-1 같은 이름이 붙어요</p>`}</div></div>
+        <div class="mn-card"><div class="wk-h"><h4>경기 날짜 <small>${p.matches.length}경기 · MD 자동</small></h4><button type="button" class="mn-btn ghost sm" data-addm>+ 경기</button></div>
+          <div class="wk-list">${p.matches.map((m, i) => `<div class="wk-row" data-m="${i}"><input type="date" data-mf="date" value="${esc(m.date)}" /><input data-mf="opp" maxlength="30" value="${esc(m.opp)}" placeholder="상대" /><input data-mf="comp" maxlength="30" value="${esc(m.comp)}" placeholder="대회" />${sel("mf", "type", MTYPE, m.type || "OFF")}<button type="button" class="mn-ic" data-rmm aria-label="빼기">✕</button></div>`).join("") || `<p class="mn-small">경기 없음</p>`}</div></div>
 
-        <div class="mn-card"><div class="wk-h"><h4>블록 (몇 주 단위 주제) <small>길이 · 가벼운 주는 코치가 정해요 (GK 연구 근거 없음)</small></h4><button type="button" class="mn-btn ghost sm" data-addb>+ 블록</button></div>
+        <div class="mn-card"><div class="wk-h"><h4>블록 (몇 주 단위 주제) <small>길이 · 가벼운 주: 코치가 정함</small></h4><button type="button" class="mn-btn ghost sm" data-addb>+ 블록</button></div>
           <div class="wk-blocks">${p.blocks.map((b, i) => `<div class="wk-blk" data-b="${i}" style="--pc:${PC(b.post)[2]}"><input class="wk-bname" data-bf="name" maxlength="30" value="${esc(b.name)}" /><label><span>시작 주</span><input type="date" data-bf="start" value="${esc(b.start)}" /></label><label><span>주</span><input data-bf="weeks" inputmode="numeric" maxlength="1" value="${esc(b.weeks)}" /></label><label><span>PoST 중심</span>${sel("bf", "post", POST.map(([a, n]) => [a, n]), b.post)}</label><label><span>가벼운 주</span>${sel("bf", "deload", [["", "없음"], ["LAST", "마지막 주"]], b.deload)}</label><button type="button" class="mn-ic" data-rmb aria-label="빼기">✕</button>
             <div class="wk-btags">${TG.chips(b.tags)}<button type="button" class="mn-btn ghost sm" data-btag>${b.tags.length ? "주제 고치기" : "+ 주제"}</button><input class="wk-goal" data-bf="goal" maxlength="200" value="${esc(b.goal)}" placeholder="블록 목표" /></div></div>`).join("")}</div></div>
 
@@ -94,7 +94,7 @@
               <input class="wk-note" data-df="note" maxlength="200" value="${esc(x.note ?? "")}" placeholder="메모" /></div>`; }).join("")}</div>
           <div class="wk-tot"><span>이번 주 계획</span><b>${T.min}분</b><b>다이빙 ${T.dive}회</b><b>sRPE ${Math.round(T.srpe)} AU</b><button type="button" class="mn-btn ghost sm" data-res>${showRes ? "연구 예시 닫기" : "연구 예시 보기"}</button></div>
           ${showRes ? resHtml(p, days) : ""}
-          <p class="mn-small">날 성격 · 강도 기본값은 키퍼랩 제안이에요 (MD-1 = 낮음만 연구 4편이 같아요). 고치면 그날은 직접 정한 값으로 남아요.</p></div>`;
+          <p class="mn-small">기본값: 키퍼랩 제안 · MD-1 낮음만 연구 4편 공통 · 고친 날은 직접 정한 값 유지</p></div>`;
       B = bar(host, () => p, onSave, print, (d) => (!d.name.trim() ? "시즌 이름을 넣어 주세요" : !d.start || !d.end ? "시작 · 끝 날짜를 넣어 주세요" : d.end < d.start ? "끝이 시작보다 빨라요" : diff(d.start, d.end) > 460 ? "시즌은 15개월까지예요" : ""));
       bind();
     };

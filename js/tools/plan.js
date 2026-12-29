@@ -49,7 +49,7 @@
 
   // 세션 강도 그래프: 가로 = 시간(분), 막대 높이 = 목표 RPE (없으면 낮게 흐리게), 색 = 블록 종류
   function profile(p, print) {
-    const B = p.blocks || [], tot = Math.max(1, B.reduce((s, b) => s + (num(b.min) || 0), 0)), W = 640, H = 120, base = H - 18;
+    const B = p.blocks || [], tot = Math.max(1, B.reduce((s, b) => s + (num(b.min) || 0), 0)), W = print ? 640 : 1280, H = print ? 120 : 140, base = H - 18;
     let x = 0;
     const bars = B.map((b, i) => { const w = ((num(b.min) || 0) / tot) * W, r = num(b.rpeT) != null ? num(b.rpeT) : num(p.rpeT), h = r != null ? Math.max(6, (r / 10) * (base - 14)) : 8, c = KN(b.kind)[2];
       const s = `<rect x="${x + 1}" y="${base - h}" width="${Math.max(2, w - 2)}" height="${h}" rx="3" fill="${c}" opacity="${r != null ? 0.9 : 0.35}"><title>${esc(b.name)} · ${b.min || 0}분${r != null ? ` · RPE ${r}` : ""}</title></rect>${w > 34 ? `<text x="${x + w / 2}" y="${base + 13}" text-anchor="middle" font-size="10" fill="${print ? "#555" : "#8b8b8b"}">${i + 1}</text>` : ""}${r != null && w > 26 ? `<text x="${x + w / 2}" y="${base - h - 4}" text-anchor="middle" font-size="10" fill="${print ? "#111" : "#e8ebee"}">${r}</text>` : ""}`;
@@ -94,7 +94,7 @@
     const info = (key) => `<button type="button" class="pl-i" data-info="${key}" aria-label="근거 보기">i</button>`;
     const draw = () => {
       host.innerHTML = `<div class="mn-card">
-          <div class="pl-top"><p class="mn-small">세션 머리 · 별표(*)는 꼭 적어요</p><button type="button" class="mn-btn ghost sm" data-ex>예시 세션 불러오기</button></div>
+          <div class="pl-top"><h4>세션 정보</h4><button type="button" class="mn-btn ghost sm" data-ex>예시 세션 불러오기</button></div>
           <div class="mn-grid pl-head">
           <label class="mn-fld span2"><span>세션 제목 *</span><input data-k="title" maxlength="60" value="${esc(p.title)}" placeholder="예) 하이볼 캐치 · 크로스 처리" /></label>
           <label class="mn-fld"><span>날짜 *</span><input type="date" data-k="date" value="${esc(p.date)}" /></label>
@@ -139,7 +139,7 @@
             <label class="mn-fld"><span>코칭 포인트</span><textarea data-b="points" rows="3" maxlength="600" placeholder="한 줄에 하나씩">${esc(b.points)}</textarea></label></div></div>
         </section>`; }).join("")}
         <div class="mn-row"><button type="button" class="mn-btn ghost" data-add="TEC">+ 기술 블록</button><button type="button" class="mn-btn ghost" data-add="SIT">+ 상황 블록</button><button type="button" class="mn-btn ghost" data-add="GAME">+ 게임형 블록</button></div>
-        <p class="mn-small pl-src">${esc(TG.SOURCE)} ⓘ를 누르면 근거가 보여요. 선수 이름은 적지 말아 주세요.</p>`;
+        <p class="mn-small pl-src">출처: FIFA Training Centre 골키핑 용어 · UEFA GK 코칭(2023) · PoST(Otte 외 2019) · sRPE(Foster 외 2001) · ⓘ 근거 보기</p>`;
       B = bar(host, () => p, onSave, print, (d) => (!d.title.trim() ? "세션 제목을 넣어 주세요" : !d.date ? "날짜를 넣어 주세요" : d.blocks.some((x) => !String(x.name).trim()) ? "훈련 이름이 빈 블록이 있어요" : ""));
       const refresh = () => { $("[data-r=sum]", host).innerHTML = sumHtml(); bindInfo(); B.upd(); };
       const bindInfo = () => $$("[data-info]", host).forEach((el) => (el.onclick = (e) => { e.preventDefault(); modal(`<h3>근거</h3><p class="mn-small" style="font-size:14px">${esc(NOTE[el.dataset.info] || "")}</p>`); }));

@@ -96,9 +96,9 @@
         <label class="mn-fld"><span>xGOT (옮겨 적기)</span><input data-k="xgot" inputmode="decimal" maxlength="5" value="${esc(m.xgot)}" placeholder="예) 1.8" /></label>
         <label class="mn-fld span2"><span>xGOT 출처 · 확인 날짜</span><input data-k="xgotSrc" maxlength="80" value="${esc(m.xgotSrc)}" placeholder="예) FotMob 경기 페이지 · 2026-12-29 확인" /></label>
       </div>
-      <div class="mn-kpis" data-kpis>${kpiHtml()}</div><p class="mn-small"><button type="button" class="mn-btn ghost sm" data-def>지표 정의 보기</button> 선방률 · 실수는 Opta 공개 정의, 크로스 · 스위핑 · 1:1은 FIFA Training Centre 골키핑 용어를 따랐어요. xGOT는 직접 계산하지 않아요.</p>
+      <div class="mn-kpis" data-kpis>${kpiHtml()}</div><p class="mn-small"><button type="button" class="mn-btn ghost sm" data-def>지표 정의</button> Opta · FIFA Training Centre 정의 · xGOT는 옮겨 적기</p>
       <div class="mn-counters">${STATS.map(([k, nm, t]) => `<div class="mn-ctr ${t}"><span>${nm}</span><div><button type="button" data-d="-1" data-s="${k}" aria-label="${nm} 빼기">−</button><b data-v="${k}">${n(m, k)}</b><button type="button" data-d="1" data-s="${k}" aria-label="${nm} 더하기">+</button></div></div>`).join("")}</div>
-      <div class="mn-card"><div class="wk-h"><h4>장면 기록 <small>선택 · 장면을 적으면 숫자와 골문 9칸이 함께 채워져요</small></h4><div class="mn-row">${m.events.length ? `<button type="button" class="mn-btn ghost sm" data-sync>장면으로 숫자 다시 세기</button>` : ""}${ev ? "" : `<button type="button" class="mn-btn sm" data-evnew>+ 장면</button>`}</div></div>
+      <div class="mn-card"><div class="wk-h"><h4>장면 기록 <small>선택 · 숫자 · 골문 9칸 자동</small></h4><div class="mn-row">${m.events.length ? `<button type="button" class="mn-btn ghost sm" data-sync>장면으로 숫자 다시 세기</button>` : ""}${ev ? "" : `<button type="button" class="mn-btn sm" data-evnew>+ 장면</button>`}</div></div>
         ${ev ? evForm() : ""}<div class="ld-rows">${evList() || `<p class="mn-small">예) 23' 슛 대응 · 선방(쳐냄) · 아래 왼 · 기술: 다이빙</p>`}</div>
         ${m.events.some((e) => e.gm) ? goalMap(m) : ""}</div>
       <label class="mn-fld"><span>코치 메모</span><textarea data-k="note" rows="4" maxlength="800" placeholder="잘한 장면 · 고칠 점 (선수 이름은 적지 말아 주세요)">${esc(m.note)}</textarea></label>`;

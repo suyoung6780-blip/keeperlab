@@ -71,7 +71,7 @@
           <label class="mn-fld"><span>선수 이름표 *</span><input data-k="label" maxlength="20" value="${esc(p.label)}" placeholder="예) U15 GK-1 (실명 X)" /></label>
           <div class="mn-fld"><span>보기</span><div class="ld-tg"><label><input type="checkbox" data-tg="wellOn" ${p.wellOn ? "checked" : ""} /> 컨디션 4문항 ${info("well")}</label><label><input type="checkbox" data-tg="adv" ${p.adv ? "checked" : ""} /> 고급 보기 (단조로움 · 스트레인)</label></div></div>
         </div></div>
-        <div class="mn-card ld-form"><h4>${edit ? "기록 고치기" : "오늘 기록"} <small>끝난 뒤 · 세션 전체를 돌아보고 한 숫자 ${info("srpe")}</small></h4>
+        <div class="mn-card ld-form"><h4>${edit ? "기록 고치기" : "기록 입력"} <small>세션 후 · 전체 기준 ${info("srpe")}</small></h4>
           <div class="ld-types">${TYPES.map(([k, n]) => `<button type="button" data-type="${k}" class="${f.type === k ? "on" : ""}">${n}</button>`).join("")}</div>
           <div class="ld-g"><label><span>날짜 *</span><input type="date" data-f="date" value="${esc(f.date)}" /></label><label><span>실제 시간 (분) *</span><input data-f="min" inputmode="numeric" maxlength="3" value="${esc(f.min)}" ${f.type === "OFF" ? "disabled" : ""} /></label>
             <label><span>MD</span><select data-f="md">${["", "MD+1", "MD+2", "MD+3", "MD-5", "MD-4", "MD-3", "MD-2", "MD-1", "MD"].map((m) => `<option ${f.md === m ? "selected" : ""} value="${m}">${m || "—"}</option>`).join("")}</select></label>
@@ -90,14 +90,14 @@
           ${last ? `<div class="pl-sum ld-sum"><div><small>sRPE</small><b>${Math.round(last.srpe)}<i>AU</i></b>${prev ? `<em>지난주 대비 ${pct(last.srpe, prev.srpe) == null ? "-" : (pct(last.srpe, prev.srpe) > 0 ? "+" : "") + pct(last.srpe, prev.srpe) + "%"}</em>` : ""}</div>
             <div><small>다이빙</small><b>${last.dive}<i>회</i></b>${prev ? `<em>지난주 ${prev.dive}</em>` : ""}</div><div><small>점프</small><b>${last.jump}<i>회</i></b>${prev ? `<em>지난주 ${prev.jump}</em>` : ""}</div>
             <div><small>계획 vs 실제 sRPE ${info("plan")}</small><b>${last.pSrpe != null ? `${Math.round(last.srpe - last.pSrpe) > 0 ? "+" : ""}${Math.round(last.srpe - last.pSrpe)}` : "—"}<i>AU</i></b></div>
-            <div><small>아픈 곳 기록</small><b>${last.pain}<i>번</i></b></div></div>` : `<p class="mn-small">기록을 더하면 주간 합계와 그래프가 생겨요.</p>`}
+            <div><small>아픈 곳 기록</small><b>${last.pain}<i>번</i></b></div></div>` : `<p class="mn-small">기록 없음</p>`}
           ${chart(W)}
           ${p.adv ? `<div class="ld-adv"><p class="mn-small">${esc(NOTE.adv)}</p><table class="ld-tbl"><tr><th>주</th><th>sRPE 합</th><th>단조로움</th><th>스트레인</th></tr>${W.slice(-8).map((w) => `<tr><td>${fmtD(w.k)}</td><td>${Math.round(w.srpe)}</td><td>${w.mono == null ? "계산 안 됨" : w.mono.toFixed(2)}</td><td>${w.strain == null ? "-" : Math.round(w.strain)}</td></tr>`).join("")}</table></div>` : ""}
           <details class="ld-why"><summary>왜 ACWR(급성:만성 비율)은 없나요?</summary><p>${esc(NOTE.acwr)}</p></details>
           <h4 style="margin-top:16px">MD별 평균 RPE <small>내 기록만</small></h4>${mdChart(p, W)}</div>
 
         <div class="mn-card"><h4>기록 <small>${p.rows.length}개</small></h4><div class="ld-rows">${p.rows.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).map((r) => `<div class="ld-r" data-rid="${r.id}"><b>${fmtD(r.date)}</b><span class="ld-t">${TN(r.type)}${r.md ? " · " + r.md : ""}</span><span>${r.type === "OFF" ? "쉼" : `${r.min || "-"}분 · RPE ${r.rpe ?? "-"} · <b>${srpe(r) ?? "-"}</b> AU`}</span><span>다이빙 ${diveOf(r) ?? "-"}${r.diveL || r.diveR ? ` (좌${r.diveL || 0}/우${r.diveR || 0})` : ""} · 점프 ${r.jump || "-"}</span>${r.pain === "Y" ? `<span class="ld-pain">아픔: ${esc((r.painAt || []).join(", ") || "있음")}</span>` : ""}${r.ses ? `<a href="#/tactics/t/${esc(r.ses)}">#${esc(r.ses)}</a>` : ""}<button type="button" class="mn-ic" data-ed aria-label="고치기">✎</button><button type="button" class="mn-ic" data-rm aria-label="지우기">✕</button></div>`).join("") || `<p class="mn-small">아직 기록이 없어요</p>`}</div></div>
-        <p class="mn-small pl-src">${esc(NOTE.srpe)}</p>`;
+        <p class="mn-small pl-src">출처: sRPE Foster 외(2001) · 리뷰 Haddad 외(2017) · GK 다이빙 Wright(2024) · 단조로움 · 스트레인 Foster(1998) · ⓘ 근거 보기</p>`;
       B = bar(host, () => p, onSave, print, (d) => (!d.label.trim() ? "선수 이름표를 넣어 주세요 (예: U15 GK-1)" : !d.rows.length ? "기록을 하나 이상 더해 주세요" : ""));
       bind();
     };
