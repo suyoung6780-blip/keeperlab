@@ -192,6 +192,62 @@ service cloud.firestore {
       allow create: if request.auth != null && rid.matches('^[0-9]{6}_' + request.auth.uid + '$')
         && request.resource.data.keys().hasOnly(['no']);
     }
+    // ---------- 택티컬 도구 문서 (비공개 · 12/29): 본인(번호 + 4자리 비밀번호)과 관리자 · 코치룸 코치만 열람 ----------
+    function isRoomCoach() {
+      return request.auth != null && request.auth.token.email != null
+        && request.auth.token.email.matches('^coach-[a-z0-9]+@coach[.]keeperlab[.]co[.]kr$');
+    }
+    function toolProofAfter(id) {
+      return request.auth != null
+        && getAfter(shareDoc('toolProof', id)).data.by == request.auth.uid
+        && getAfter(shareDoc('toolProof', id)).data.h == get(shareDoc('toolKeys', id)).data.h;
+    }
+    function toolProofNow(id) {
+      return request.auth != null && exists(shareDoc('toolProof', id))
+        && get(shareDoc('toolProof', id)).data.by == request.auth.uid
+        && get(shareDoc('toolProof', id)).data.h == get(shareDoc('toolKeys', id)).data.h;
+    }
+    function toolFieldsOk(d) {
+      return d.kind in ['plan', 'match', 'measure', 'week', 'load']
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 60
+        && d.nick is string && d.nick.size() <= 20
+        && d.img is string && d.data is map;
+    }
+    match /toolDocs/{id} {
+      allow get: if isAdmin() || isRoomCoach()
+        || (request.auth != null && resource.data.owner == request.auth.uid)
+        || toolProofNow(id);
+      allow list: if isAdmin() || isRoomCoach();
+      allow create: if request.auth != null && id.matches('^[0-9]{6}$')
+        && request.resource.data.keys().hasOnly(['kind', 'title', 'nick', 'img', 'data', 'no', 'owner', 'createdAt'])
+        && toolFieldsOk(request.resource.data)
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.no == int(id)
+        && getAfter(shareDoc('toolMeta', 'counter')).data.n == request.resource.data.no
+        && existsAfter(shareDoc('toolKeys', id));
+      allow update: if isAdmin()
+        || (toolProofAfter(id)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'nick', 'img', 'data', 'editedAt'])
+            && toolFieldsOk(request.resource.data));
+      allow delete: if isAdmin() || toolProofAfter(id);
+    }
+    match /toolMeta/counter {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.resource.data.keys().hasOnly(['n'])
+        && request.resource.data.n == (resource == null ? 1 : resource.data.n + 1);
+    }
+    match /toolKeys/{id} {
+      allow read: if false;
+      allow create: if request.auth != null && !exists(shareDoc('toolKeys', id))
+        && getAfter(shareDoc('toolDocs', id)).data.owner == request.auth.uid
+        && request.resource.data.keys().hasOnly(['h']) && request.resource.data.h is string;
+      allow delete: if isAdmin() || toolProofAfter(id);
+    }
+    match /toolProof/{id} {
+      allow read: if false;
+      allow write: if request.auth != null && request.resource.data.keys().hasOnly(['h', 'by'])
+        && request.resource.data.by == request.auth.uid;
+    }
     match /{document=**} {
       allow read, write: if false;
     }

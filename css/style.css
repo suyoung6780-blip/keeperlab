@@ -1441,3 +1441,6 @@ a.lab-card { text-decoration: none; }
 /* 선수 메뉴가 선수를 가리지 않게 (12/29): 빈자리가 없으면 경기장 바로 아래에 붙음 */
 .ftb-dock { position: relative; }
 .ftb.docked { position: static; transform: none; width: 100%; max-width: none; flex-wrap: wrap; justify-content: flex-start; white-space: normal; row-gap: 4px; border-radius: 0; border-left: 0; border-right: 0; box-shadow: none; }
+.tp-scope { font-size: 12.5px; color: var(--mute); }
+.tool-part .tp-open input { width: 70px; }
+.tool-part .tp-open input[name=pin] { width: 84px; }

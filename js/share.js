@@ -109,6 +109,59 @@
     };
   })();
   const DB = DEMO ? Demo : Fire;
+
+  /* ---------- 도구 문서 (계획표 · 경기 분석 · 측정 · 주간 계획 · 부하) — 비공개 (12/29 대표 지시) ----------
+     본인(번호 + 비밀번호)과 관리자만 열람. 공개 게시판(sharePosts)과 따로: toolDocs/{000014} · toolKeys · toolProof · toolMeta/counter
+     다른 기기: 번호 + 비밀번호 → 확인 문서(toolProof)를 먼저 쓰고 읽음 (규칙이 비밀번호 지문을 대조) */
+  const TMINE_KEY = DEMO ? "kl_tool_demo_mine" : "kl_tool_mine";
+  const tmine = { all() { try { return JSON.parse(localStorage.getItem(TMINE_KEY)) || []; } catch { return []; } }, put(no, pin) { const a = tmine.all().filter((x) => x.no !== no); a.unshift({ no, pin }); localStorage.setItem(TMINE_KEY, JSON.stringify(a)); }, drop(no) { localStorage.setItem(TMINE_KEY, JSON.stringify(tmine.all().filter((x) => x.no !== no))); }, pin(no) { const x = tmine.all().find((y) => y.no === no); return x && x.pin; } };
+  const DEMO_ADMIN = DEMO && new URLSearchParams(location.search).has("admin"); // 미리보기에서 관리자 화면 보기
+  const tAdmin = () => DEMO_ADMIN || isAdmin();
+  const ToolDemo = (() => {
+    const K = "kl_tool_demo_db";
+    const read = () => { try { return JSON.parse(localStorage.getItem(K)) || { n: 0, docs: {}, keys: {} }; } catch { return { n: 0, docs: {}, keys: {} }; } };
+    const write = (d) => { try { localStorage.setItem(K, JSON.stringify(d)); } catch { throw new Error("브라우저 저장 공간이 꽉 찼어요"); } };
+    const check = async (d, no, pin) => { if (!tAdmin() && d.keys[idOf(no)] !== (await keyOf(no, pin))) throw { code: "pin" }; };
+    return {
+      async get(no, pin) { const d = read(), p = d.docs[idOf(no)]; if (!p) return null; await check(d, no, pin); return p; },
+      async listAll(kind) { return Object.values(read().docs).filter((p) => !kind || p.kind === kind).sort((x, y) => y.no - x.no); },
+      async create(doc, pin) { const d = read(), no = d.n + 1; d.n = no; d.docs[idOf(no)] = { ...doc, no, createdAt: Date.now() }; d.keys[idOf(no)] = await keyOf(no, pin); write(d); return no; },
+      async update(no, pin, patch) { const d = read(); await check(d, no, pin); Object.assign(d.docs[idOf(no)], patch, { editedAt: Date.now() }); write(d); },
+      async remove(no, pin) { const d = read(); await check(d, no, pin); delete d.docs[idOf(no)]; delete d.keys[idOf(no)]; write(d); },
+    };
+  })();
+  const ToolFire = (() => {
+    let fb = null;
+    const boot = async () => { fb = await KLFB.boot(); if (!fb.auth.currentUser) await fb.auth.signInAnonymously(); return fb; };
+    const col = () => fb.db.collection("toolDocs");
+    const proofSet = async (no, pin) => fb.db.doc(`toolProof/${idOf(no)}`).set({ h: await keyOf(no, pin), by: fb.auth.currentUser.uid });
+    const proofBatch = async (no, pin) => { const b = fb.db.batch(); b.set(fb.db.doc(`toolProof/${idOf(no)}`), { h: await keyOf(no, pin), by: fb.auth.currentUser.uid }); return b; };
+    return {
+      async get(no, pin) {
+        await boot();
+        if (!isAdmin() && pin) await proofSet(no, pin);
+        try { const d = await col().doc(idOf(no)).get(); return d.exists ? d.data() : null; }
+        catch (e) { if (/permission/.test(e.code || "")) throw { code: "pin" }; throw e; }
+      },
+      async listAll(kind) { await boot(); return (await col().orderBy("no", "desc").limit(200).get()).docs.map((d) => d.data()).filter((p) => !kind || p.kind === kind); }, // 관리자만 (규칙)
+      async create(doc, pin) {
+        await boot(); const uid = fb.auth.currentUser.uid, meta = fb.db.doc("toolMeta/counter");
+        return fb.db.runTransaction(async (tx) => {
+          const m = await tx.get(meta), no = (m.exists ? m.data().n : 0) + 1;
+          tx.set(meta, { n: no });
+          tx.set(col().doc(idOf(no)), { ...doc, no, owner: uid, createdAt: fb.FV.serverTimestamp() });
+          tx.set(fb.db.doc(`toolKeys/${idOf(no)}`), { h: await keyOf(no, pin) });
+          return no;
+        });
+      },
+      async update(no, pin, patch) { await boot(); const b = isAdmin() ? fb.db.batch() : await proofBatch(no, pin); b.update(col().doc(idOf(no)), { ...patch, editedAt: fb.FV.serverTimestamp() }); await b.commit(); },
+      async remove(no, pin) { await boot(); const b = isAdmin() ? fb.db.batch() : await proofBatch(no, pin); b.delete(col().doc(idOf(no))); b.delete(fb.db.doc(`toolKeys/${idOf(no)}`)); await b.commit(); },
+    };
+  })();
+  const TOOL = DEMO ? ToolDemo : ToolFire;
+  ["create", "update", "remove"].forEach((m) => { const f = TOOL[m]; TOOL[m] = async (...a) => { const r = await f(...a); window.dispatchEvent(new Event("kltool-change")); return r; }; });
+  // 이 기기의 내 문서 (번호 + 비밀번호로 하나씩 열기)
+  TOOL.listMine = async (kind) => (await Promise.all(tmine.all().map((x) => TOOL.get(x.no, x.pin).catch(() => null)))).filter((p) => p && (!kind || p.kind === kind));
   // 저장 · 고치기 · 내리기 · 신고가 끝나면 알림 (택티컬 파트 목록이 새로 그림)
   ["create", "update", "remove", "report"].forEach((m) => { const f = DB[m]; DB[m] = async (...a) => { const r = await f(...a); window.dispatchEvent(new Event("klshare-change")); return r; }; });
   const errMsg = (e) => (e && e.code === "pin") || /permission/.test((e && e.code) || "") ? "번호와 비밀번호가 맞지 않아요" : /network|unavailable/.test((e && e.code) || "") ? "인터넷 연결을 확인해 주세요" : (e && e.message) || "문제가 생겼어요 · 잠시 후 다시";
@@ -345,7 +398,7 @@
 
   // 택티컬 패드에서 부름: KLShare.fromPad({ state, img, title, body })
   window.KLShare = {
-    api: { DB, mine, noTxt, idOf, when, esc, errMsg, openModal, closeModal, toast, copyText, linkOf, isAdmin, delPost, report, detail, renderTac },
+    api: { DB, mine, TOOL, tmine, tAdmin, noTxt, idOf, when, esc, errMsg, openModal, closeModal, toast, copyText, linkOf, isAdmin, delPost, report, detail, renderTac },
     fromPad(o) { setTimeout(() => compose(null, "", { kind: "board", title: o.title || "", body: o.body || "", data: { state: o.state, img: o.img } }), 60); },
   };
 
