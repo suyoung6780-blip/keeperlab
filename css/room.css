@@ -933,3 +933,50 @@ h3 .gk-md { font: 700 13px var(--mono, monospace); margin-left: 8px; }
 .gk-dload .ui-step { background: var(--p1); border-color: var(--ln2); } .gk-dload .ui-step button { background: var(--p2); color: var(--tx, #e8ebee); }
 .gk-dload .ui-step em { color: var(--mu); }
 @media (max-width: 900px) { .cal .c { min-height: 90px; } .gk-mdtag { font-size: 10px !important; padding: 1px 5px; } .cal .ev small { display: none; } }
+
+/* 12/29 일정: 본 팀 / 부수 일정 · 적기 화면 */
+.ev.sub2 { opacity: .72; border-left-style: dashed !important; font-weight: 400; background: transparent !important; }
+.ev.main { font-weight: 600; }
+.gk-mainb { font-style: normal; font-size: 10px; font-weight: 800; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: #f4f4f2; color: #111; }
+.gk-mainsel { display: inline-flex; align-items: center; gap: 8px; margin-left: 12px; font-size: 12px; }
+.gk-mainsel span { font-weight: 800; }
+.gk-mainsel select { background: var(--bg2, #16181c); color: inherit; border: 1px solid var(--ln, #2a2d33); border-radius: 8px; padding: 5px 8px; font: inherit; }
+.gk-mainsel small { color: var(--mu, #8a8f98); }
+.ef-sec { margin-bottom: 16px; }
+.ef-k { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 12px; font-weight: 800; letter-spacing: .02em; color: var(--mu, #8a8f98); }
+.ef-k b { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #ffd23f; color: #111; font-size: 11px; }
+.ef-who { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 10px; align-items: stretch; }
+.ef-main { text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--ln, #2a2d33); background: var(--bg2, #16181c); color: inherit; cursor: pointer; border-left: 4px solid var(--c); }
+.ef-main em { font-style: normal; font-size: 10px; font-weight: 800; color: #111; background: #f4f4f2; border-radius: 999px; padding: 1px 7px; align-self: flex-start; }
+.ef-main b { font-size: 15px; }
+.ef-main small { color: var(--mu, #8a8f98); font-size: 11px; }
+.ef-main.on { border-color: #ffd23f; box-shadow: 0 0 0 1px #ffd23f inset; border-left-color: var(--c); }
+.ef-subs { padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--ln, #2a2d33); }
+.ef-subs > small { display: block; color: var(--mu, #8a8f98); font-size: 11px; margin-bottom: 6px; }
+.ef-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; margin-bottom: 10px; }
+.ef-types button { padding: 10px 6px; border-radius: 10px; border: 1px solid var(--ln, #2a2d33); background: var(--bg2, #16181c); color: inherit; font-weight: 700; cursor: pointer; border-top: 3px solid var(--c); }
+.ef-types button.on { background: color-mix(in srgb, var(--c) 22%, transparent); border-color: var(--c); }
+.ef-times { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ef-times button { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--ln, #2a2d33); background: transparent; color: inherit; font: 600 12px/1 ui-monospace, monospace; cursor: pointer; }
+.ef-times button.on, .ef-times button:hover { border-color: #ffd23f; color: #ffd23f; }
+.ef-md { display: flex; gap: 12px; align-items: center; padding: 12px 14px; margin-bottom: 16px; border-radius: 12px; border: 1px solid var(--ln, #2a2d33); background: var(--bg2, #16181c); }
+.ef-md:not(.pro) > div, .ef-mdh > div { display: flex; flex-direction: column; gap: 3px; }
+.ef-md small { color: var(--mu, #8a8f98); font-size: 12px; }
+.ef-md.game { border-color: #ff7a45; background: color-mix(in srgb, #ff7a45 10%, transparent); }
+.ef-md.sub2 { border-style: dashed; }
+.ef-md.pro { display: block; }
+.ef-mdh { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.ef-mdh > div { flex: 1; }
+.ef-md.pro .gk-pk { margin-top: 10px; }
+.ef-md .gk-mdtag { font-size: 14px !important; padding: 4px 10px; }
+.ef-rec { font-size: 13px; padding: 8px 10px; border-radius: 8px; background: rgba(255, 255, 255, .04); margin-bottom: 10px; line-height: 1.5; }
+.ef-rec em { font-style: normal; color: #ffd23f; }
+.ef-more { margin-bottom: 12px; border: 1px solid var(--ln, #2a2d33); border-radius: 12px; padding: 10px 14px; }
+.ef-more summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--mu, #8a8f98); }
+.ef-more[open] summary { margin-bottom: 10px; }
+@media (max-width: 640px) { .ef-who { grid-template-columns: 1fr; } }
+/* 한달 일정표 PDF · 매치데이 줄 */
+.ms2 .mmd { border-left: 3px solid var(--ic); padding: 2px 4px; line-height: 1.25; }
+.ms2 .mmd b { display: block; font-size: 11px; }
+.ms2 .mmd span { display: block; font-size: 9px; opacity: .75; }
+.ms2 .mmd.g { background: color-mix(in srgb, #ff7a45 18%, transparent); }
