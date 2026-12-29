@@ -155,3 +155,54 @@ body.mn-lock { overflow: hidden; }
 .kt-size.over { color: #ff8a7f; }
 .mn-eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: .2em; color: var(--mute); margin: 0 0 10px; }
 .mn-card { border: 1px solid var(--line); border-radius: 12px; background: var(--ink); padding: 18px; margin-bottom: 14px; text-align: left; }
+
+/* ---------- GK 기술 태그 (12/29) ---------- */
+.gk-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 12px; color: var(--white); background: color-mix(in srgb, var(--c) 18%, transparent); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); white-space: nowrap; }
+.gk-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.gk-tabs button { display: inline-flex; gap: 6px; align-items: center; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line-2); background: none; color: var(--mute-2); font: 600 13px var(--sans); cursor: pointer; }
+.gk-tabs button b { font: 700 11px var(--mono); color: var(--c); }
+.gk-tabs button.on { border-color: var(--c); color: var(--white); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.gk-body { display: grid; gap: 14px; max-height: 48vh; overflow-y: auto; padding-right: 4px; }
+.gk-grp > p { margin: 0 0 6px; font-size: 12.5px; color: var(--mute); font-weight: 700; }
+.gk-grp > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.gk-grp button { text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--ink); color: var(--white); font: 600 13px var(--sans); cursor: pointer; display: grid; gap: 2px; }
+.gk-grp button small { font-weight: 400; font-size: 11px; color: var(--mute); line-height: 1.35; }
+.gk-grp button.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, var(--ink)); }
+.gk-sel { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; min-height: 26px; }
+
+/* ---------- 세션 계획표 (12/29 전문화) ---------- */
+.pl-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.pl-head select, .pl-load select, .mn-bhead select { width: 100%; padding: 10px 10px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--ink); color: var(--white); font: 14px var(--sans); }
+.pl-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pl-i { width: 17px; height: 17px; padding: 0; border-radius: 50%; border: 1px solid var(--line-2); background: none; color: var(--mute-2); font: 700 10px var(--mono); cursor: pointer; vertical-align: 1px; }
+.pl-sumcard { padding-bottom: 10px; }
+.pl-sum { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.pl-sum > div { padding: 10px 12px; border-radius: 10px; background: var(--ink-2); border: 1px solid var(--line); display: grid; gap: 4px; }
+.pl-sum small { font-size: 11.5px; color: var(--mute); display: flex; gap: 4px; align-items: center; }
+.pl-sum b { font: 400 26px/1 var(--display); color: var(--pure); }
+.pl-sum b i { font: 600 11px var(--sans); font-style: normal; color: var(--mute-2); margin-left: 3px; }
+.pl-sum em { font-style: normal; font-size: 11px; color: var(--mute); }
+.pl-sum > .warn { border-color: #ffcf1f; background: rgba(255, 207, 31, .08); }
+.pl-warn { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: rgba(255, 207, 31, .12); color: #ffd84d; font-size: 13px; }
+.pl-prof { width: 100%; height: auto; margin-top: 12px; display: block; }
+.pl-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 6px 0 0; font-size: 12px; color: var(--mute-2); }
+.pl-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.pl-block { border-left: 3px solid var(--kc); }
+.pl-block .mn-bhead select { width: auto; min-width: 92px; padding: 8px; color: var(--kc); font-weight: 700; }
+.pl-load { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 12px 0 6px; }
+.pl-load label, .pl-auto { display: grid; gap: 4px; font-size: 11.5px; color: var(--mute); }
+.pl-load input { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--ink); color: var(--white); font: 14px var(--mono); }
+.pl-load select { padding: 8px; font-size: 12.5px; }
+.pl-auto b { padding: 8px; border-radius: 8px; background: var(--ink-2); border: 1px dashed var(--line-2); color: var(--pure); font: 600 14px var(--mono); min-height: 37px; display: flex; align-items: center; }
+.pl-tip { margin: 0 0 8px; font-size: 12px; color: var(--mute-2); }
+.pl-row2 { display: grid; gap: 8px; margin: 6px 0 12px; }
+.pl-equip { display: flex; flex-wrap: wrap; gap: 5px; }
+.pl-equip button { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-2); background: none; color: var(--mute-2); font: 12px var(--sans); cursor: pointer; }
+.pl-equip button.on { border-color: var(--pure); color: var(--black); background: var(--pure); }
+.pl-src { margin-top: 14px; }
+.pl-exlist { display: grid; gap: 8px; margin-top: 12px; }
+.pl-exlist button { text-align: left; display: grid; gap: 3px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--ink); color: var(--white); font: 600 14px var(--sans); cursor: pointer; }
+.pl-exlist button small { font-weight: 400; color: var(--mute); font-size: 12px; }
+.pl-exlist button:hover { border-color: var(--mute); }
+@media (max-width: 760px) { .pl-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pl-load { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media print { .pl-prof { max-height: 90px; } }
