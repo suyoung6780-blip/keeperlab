@@ -390,3 +390,43 @@ body.mn-lock { overflow: hidden; }
 .tool-part .pl-top h4 { margin: 0; font-size: 13px; letter-spacing: .02em; }
 .tool-part .pl-top { margin-bottom: 8px; }
 .tool-part .pl-prof { max-height: 150px; } @media (max-width: 720px) { .tool-part .pl-prof { min-height: 60px; } }
+
+/* =========================================================
+   포인트 (12/29 대표: 색 · 글씨체 · 그림으로 더 편하게) — 파트마다 색(--tp-acc) · 선 아이콘 · 읽기 편한 숫자
+   ========================================================= */
+.tac-parts a { position: relative; padding-left: 52px; min-height: 64px; align-content: center; }
+.tac-parts a .tp-ico { position: absolute; left: 14px; top: 50%; width: 26px; height: 26px; transform: translateY(-50%); color: var(--pc); opacity: .85; }
+.tac-parts a small { color: color-mix(in srgb, var(--pc) 70%, #8b8b8b); }
+.tac-parts a.on { border-color: var(--pc); background: color-mix(in srgb, var(--pc) 10%, #0b0b0b); box-shadow: inset 0 -3px 0 var(--pc); }
+.tac-parts a.on .tp-ico { opacity: 1; }
+/* 글씨: 숫자는 Pretendard 굵게 + 같은 폭 (기계 같은 고정폭 글꼴 대신) */
+.tool-part, .tool-part input, .tool-part select, .tool-part textarea { font-family: var(--sans) !important; }
+.tool-part .pl-sum b, .tool-part .mn-kpis b, .tool-part .pl-auto b, .tool-part .sh-thumb b, .tool-part .ld-rpe button b, .tool-part .wk-tot b, .tool-part .mt-z b, .tool-part .ld-md b { font-family: var(--sans) !important; font-weight: 800 !important; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.tool-part .pl-sum b { font-size: 24px; }
+.tool-part .mn-fld > span, .tool-part .pl-load label > span, .tool-part .pl-auto > span, .tool-part .ld-g label > span, .tool-part .ms-meta label > span, .tool-part .wk-day label > span, .tool-part .wk-blk label > span, .tool-part .pl-sum small {
+  text-transform: none; letter-spacing: 0; font: 600 11.5px/1.3 var(--sans); color: #9aa0a6; }
+/* 머리줄 · 카드 제목에 파트 색 */
+.tp-hico { width: 22px; height: 22px; color: var(--tp-acc); align-self: center; }
+.tp-id small { color: var(--tp-acc) !important; }
+.tool-part .mn-card { position: relative; }
+.tool-part .mn-card > h4:first-child, .tool-part .pl-top h4, .tool-part .wk-h h4, .tool-part .tp-lh h3 { display: flex; align-items: center; gap: 8px; }
+.tool-part .mn-card > h4:first-child::before, .tool-part .pl-top h4::before, .tool-part .wk-h h4::before, .tool-part .tp-lh h3::before { content: ""; width: 4px; height: 15px; border-radius: 2px; background: var(--tp-acc); }
+.tool-part .pl-sum > div { box-shadow: inset 0 2px 0 color-mix(in srgb, var(--tp-acc) 70%, transparent); }
+.tool-part .pl-sum > .warn { box-shadow: inset 0 2px 0 #ffcf1f; }
+.tool-part .mn-kpis > div { box-shadow: inset 0 2px 0 color-mix(in srgb, var(--tp-acc) 70%, transparent); }
+.tool-part .kt-bar .mn-btn:not(.ghost) { background: var(--tp-acc); border-color: var(--tp-acc); color: #0b0b0b; }
+.tool-part .mn-btn.ghost:hover, .tool-part .tp-btn:hover { border-color: var(--tp-acc); }
+.tool-part .tp-badge { border-color: color-mix(in srgb, var(--tp-acc) 55%, #333); color: var(--tp-acc); }
+.tool-part .ld-types button.on, .tool-part .pl-equip button.on, .tool-part .mn-chips button.on { background: var(--tp-acc) !important; border-color: var(--tp-acc) !important; color: #0b0b0b !important; }
+.tool-part .sh-card.is-open { outline-color: var(--tp-acc); }
+.tool-part .sh-thumb { background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--tp-acc) 16%, #0f0f0f), #0d0d0d 70%); }
+.tool-part .sh-thumb b { color: var(--tp-acc); }
+/* 빈 목록 그림 */
+.tp-empty { display: grid; justify-items: center; gap: 6px; padding: 30px 16px !important; }
+.tp-empty b { color: var(--white); font-size: 14px; } .tp-empty span { font-size: 12.5px; color: #8b8b8b; }
+.tp-eico { width: 44px; height: 44px; color: var(--tp-acc); opacity: .7; margin-bottom: 4px; }
+/* 블록 · 날 카드 조금 더 부드럽게 */
+.tool-part .pl-block { background: linear-gradient(90deg, color-mix(in srgb, var(--kc) 6%, #0b0b0b), #0b0b0b 40%); }
+.tool-part .wk-day { background: #101010; }
+.tool-part .wk-day.match { background: color-mix(in srgb, #ffcf1f 9%, #101010); }
+.tool-part .mn-fld textarea { min-height: 58px; } .tool-part .pl-head textarea { height: 64px; }

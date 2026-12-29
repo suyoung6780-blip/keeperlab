@@ -17,10 +17,22 @@
   let part = "board", cur = null, curPin = "", mode = "new", handle = null; // mode: new | mine | shared
   const drafts = {}; // 파트마다 저장 안 한 새 문서 (다른 파트에 갔다 와도 남음)
 
-  nav.innerHTML = PARTS.map(([k, n, en]) => `<a href="#/tactics${k === "board" ? "" : "/" + k}" data-part="${k}"><small>${en}</small><b>${n}</b></a>`).join("");
+  // 파트마다 색 · 선 아이콘 (12/29 대표: "색 · 글씨체 · 그림 포인트로 더 편하게")
+  const ACC = { board: "#e8ebee", plan: "#4fc3f7", week: "#6fdc8c", load: "#ff9f43", match: "#ff6b5e", measure: "#b49cff" };
+  const ICON = {
+    board: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M12 5v14M3 9.5h3v5H3M21 9.5h-3v5h3"/><circle cx="12" cy="12" r="2"/>',
+    plan: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 13.5h7M8.5 17h4"/>',
+    week: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M7.5 13h2M11 13h2M14.5 13h2M7.5 16.5h2" />',
+    load: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
+    match: '<path d="M3 18V7h18v11"/><path d="M3 11h18M9 7v11M15 7v11" opacity=".45"/><circle cx="17.5" cy="16" r="2.3"/>',
+    measure: '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V9.5M10 3h4M18.5 7l1.5-1.5"/>',
+  };
+  const ico = (k, cls = "tp-ico") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+  KT.ico = ico; // 도구 화면에서도 씀
+  nav.innerHTML = PARTS.map(([k, n, en]) => `<a href="#/tactics${k === "board" ? "" : "/" + k}" data-part="${k}" style="--pc:${ACC[k]}">${ico(k)}<small>${en}</small><b>${n}</b></a>`).join("");
   function setPart(k) {
     if (handle && mode === "new" && part !== "board") drafts[part] = handle.get();
-    part = k; sec.dataset.part = k; handle = null;
+    part = k; sec.dataset.part = k; handle = null; box.style.setProperty("--tp-acc", ACC[k] || "#ff7a45"); box.dataset.k = k;
     nav.querySelectorAll("[data-part]").forEach((a) => a.classList.toggle("on", a.dataset.part === k));
     box.hidden = k === "board";
   }
@@ -29,7 +41,7 @@
   function workspace(k, doc, pin, how) {
     mode = how; cur = doc || null; curPin = pin || "";
     const shared = how === "shared";
-    box.innerHTML = `<div class="tp-bar"><div class="tp-id"><small>${PE(k)}</small><b>${how === "new" ? "새 문서" : `${shared ? "공유 " : ""}${S.noTxt(doc.no)} · ${esc(doc.title)}`}</b>${how === "mine" ? `<span class="tp-badge">비공개</span>` : shared ? `<span class="tp-badge pub">공유됨 · ${esc(doc.nick || "코치")}</span>` : ""}</div>
+    box.innerHTML = `<div class="tp-bar"><div class="tp-id">${ico(k, "tp-hico")}<small>${PE(k)}</small><b>${how === "new" ? "새 문서" : `${shared ? "공유 " : ""}${S.noTxt(doc.no)} · ${esc(doc.title)}`}</b>${how === "mine" ? `<span class="tp-badge">비공개</span>` : shared ? `<span class="tp-badge pub">공유됨 · ${esc(doc.nick || "코치")}</span>` : ""}</div>
         <div class="tp-acts">${how !== "new" ? `<a class="tp-btn" href="#/tactics/${k}" data-new>새 문서</a>` : `<button type="button" class="tp-btn" data-reset>비우기</button>`}${how === "mine" ? `<button type="button" class="tp-btn" data-share>공유하기</button><button type="button" class="tp-btn danger" data-del>지우기</button>` : ""}${shared && S.mine.pin(doc.no) ? `<button type="button" class="tp-btn danger" data-unshare>공유 내리기</button>` : ""}</div></div>
       ${shared ? `<p class="tp-note">공유된 문서예요. 고쳐서 [저장]하면 내 문서로 복사돼요 (원본은 그대로).</p>` : ""}
       <div id="tpHost"></div>
@@ -69,14 +81,14 @@
       const mine = (admin ? await T.listAll(k) : await T.listMine(k)).sort((a, b) => b.no - a.no);
       if (part !== k) return;
       $("#tpMineN", box).textContent = mine.length + (admin ? " · 관리자 보기" : "");
-      $("#tpMine", box).innerHTML = mine.map((p) => card(p, "mine")).join("") || `<div class="empty sh-gempty">저장한 ${PN(k)}이 없어요</div>`;
+      $("#tpMine", box).innerHTML = mine.map((p) => card(p, "mine")).join("") || `<div class="empty sh-gempty tp-empty">${ico(k, "tp-eico")}<b>저장한 ${PN(k)}이 없어요</b><span>위에서 작성하고 [저장]을 누르면 여기에 쌓여요</span></div>`;
       $("#tpMine", box).onclick = (e) => { const c = e.target.closest("[data-mine]"); if (c) location.hash = "#/tactics/t/" + c.dataset.mine; };
     } catch (e) { $("#tpMine", box).innerHTML = `<div class="empty sh-gempty">불러오지 못했어요 · ${esc(S.errMsg(e))}</div>`; }
     try {
       const pub = (await S.DB.recent()).filter((p) => p.kind === k);
       if (part !== k) return;
       $("#tpPubN", box).textContent = pub.length;
-      $("#tpPub", box).innerHTML = pub.map((p) => card(p, "pub")).join("") || `<div class="empty sh-gempty">아직 공유된 ${PN(k)}이 없어요</div>`;
+      $("#tpPub", box).innerHTML = pub.map((p) => card(p, "pub")).join("") || `<div class="empty sh-gempty tp-empty">${ico(k, "tp-eico")}<b>아직 공유된 ${PN(k)}이 없어요</b><span>내 문서를 열고 [공유하기]로 나눌 수 있어요</span></div>`;
       $("#tpPub", box).onclick = (e) => { const c = e.target.closest("[data-pub]"); if (c) location.hash = "#/tactics/s/" + c.dataset.pub; };
     } catch (e) { $("#tpPub", box).innerHTML = `<div class="empty sh-gempty">불러오지 못했어요</div>`; }
   }
