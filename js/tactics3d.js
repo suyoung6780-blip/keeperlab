@@ -2214,6 +2214,7 @@
     let nextNum = 1;
     let down = null, draft = null;
     let kitOpen = null;       // 선수 색 고르기가 열린 선수 (pid)
+    let ecolOpen = null; // 도구 색 줄 열림 (도구 id)
     let kitScope = "one";     // 색 바꾸기 범위: one 이 선수만 · team 팀 전체
     let rec = null;           // 영상 저장 중 { g, mr, done }
 
@@ -2762,14 +2763,15 @@
         if (it.kind === "ball") html += B("act", "잡기", "이 장면에서 가장 가까운 선수가 잡음 (다시 누르면 끔)", `data-v="catch" class="${it.act === "catch" ? "on" : ""}"`) + B("act", "쳐내기", "이 장면에서 가장 가까운 선수 손에 맞고 튕김 (다시 누르면 끔)", `data-v="punch" class="${it.act === "punch" ? "on" : ""}"`);
         if (canRotate(it.kind)) html += B("rotL", "⟲", "왼쪽으로 돌리기") + B("rotR", "⟳", "오른쪽으로 돌리기");
         if (person) html += B("mirror", "⇋", "좌우 반전") + B("kit", "색", "유니폼 색 바꾸기 (상의 · 반바지 · 양말)", `class="${kitOpen === (it.pid || it.id) ? "on" : ""}"`);
+        if (!person && it.kind !== "ball") html += B("ecol", "색", "도구 색 바꾸기", `class="${ecolOpen === it.id ? "on" : ""}"`); // 12/29 대표: 도구도 선수처럼 위 메뉴의 [색]
         html += B("front", "⤒ 앞으로", "겹칠 때 맨 앞으로") + B("back", "⤓ 뒤로", "겹칠 때 맨 뒤로");
         // 12/29 대표: [다음 위치] · [잔상 남기기] 빼고 진하기(%)만 — 움직임은 [+ 장면]으로
         const opv = Math.round((it.op == null ? 1 : it.op) * 100);
-        html += `<span class="ftb-br"></span><span class="ftb-name ftb-part">진하기</span>` + [100, 70, 40, 20].map((v) => B("opv", v + "%", `진하기 ${v}%`, `data-v="${v}" class="tg ${opv === v ? "on" : ""}"`)).join("")
+        if (!(ecolOpen === it.id && !person)) html += `<span class="ftb-br"></span><span class="ftb-name ftb-part">진하기</span>` + [100, 70, 40, 20].map((v) => B("opv", v + "%", `진하기 ${v}%`, `data-v="${v}" class="tg ${opv === v ? "on" : ""}"`)).join("")
           + `<label class="ftb-range" title="진하기 직접"><input type="range" min="10" max="100" step="5" value="${opv}" data-oprange="1" aria-label="진하기 %" /><span>${opv}%</span></label>`;
         if (it.kind === "ball") html += B("ballH", it.h > 0.3 ? "⬇" : "⬆", it.h > 0.3 ? "땅으로" : "공중으로");
         if (it.step) html += B("unseq", "순서 빼기", "애니메이션 순서에서 빼기");
-        if (!person && it.kind !== "ball") {
+        if (!person && it.kind !== "ball" && ecolOpen === it.id) {
           html += `<span class="ftb-br"></span><span class="ftb-name ftb-part">색</span>`
             + EQ_COLORS.map((c) => `<button type="button" class="sw ${(it.color || "") === c ? "on" : ""}" data-a="ecolor" data-v="${c}" style="--c:${c}" title="도구 색"></button>`).join("")
             + `<label class="pk-pick" title="직접 고르기"><input type="color" data-e="1" value="${it.color || "#ff6a1a"}" aria-label="도구 색 직접 고르기" /></label>`
@@ -2877,6 +2879,7 @@
         else if (a === "kit") { undoS.pop(); kitOpen = kitOpen === (it.pid || it.id) ? null : it.pid || it.id; renderToolbar(); }
         else if (a === "kscope") { undoS.pop(); kitScope = v; renderToolbar(); }
         else if (a === "kc") setKit(it, b.dataset.p, v);
+        else if (a === "ecol") { undoS.pop(); ecolOpen = ecolOpen === it.id ? null : it.id; renderToolbar(); }
         else if (a === "ecolor") update(it, { color: v });
         else if (a === "ecolorReset") { delete it.color; rebuildItem(it); renderToolbar(); }
         else if (a === "pkitReset") {
