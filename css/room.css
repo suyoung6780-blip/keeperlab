@@ -980,3 +980,20 @@ h3 .gk-md { font: 700 13px var(--mono, monospace); margin-left: 8px; }
 .ms2 .mmd b { display: block; font-size: 11px; }
 .ms2 .mmd span { display: block; font-size: 9px; opacity: .75; }
 .ms2 .mmd.g { background: color-mix(in srgb, #ff7a45 18%, transparent); }
+
+/* 12/29 일정 · 훈련 주제 3 큰 틀 */
+.ef-th { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.ef-th button { text-align: left; padding: 12px; border-radius: 12px; border: 1px solid var(--ln, #2a2d33); border-top: 4px solid var(--c); background: var(--bg2, #16181c); color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.ef-th button b { font-size: 12px; letter-spacing: .04em; }
+.ef-th button small { color: var(--mu, #8a8f98); font-size: 12px; }
+.ef-th button.on { background: color-mix(in srgb, var(--c) 18%, transparent); border-color: var(--c); }
+.ef-progs { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.ef-progs button { text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--ln, #2a2d33); border-left: 4px solid var(--c); background: transparent; color: inherit; cursor: pointer; font-size: 14px; }
+.ef-progs button i { font-style: normal; font: 700 12px ui-monospace, monospace; margin-right: 8px; color: var(--c); }
+.ef-progs button.on { background: color-mix(in srgb, var(--c) 16%, transparent); border-color: var(--c); font-weight: 700; }
+.ef-thx { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.ef-thx select { flex: 1; min-width: 0; }
+.ef-hint { margin: 0 0 10px; }
+.ef-det { margin-top: 10px; }
+.ef-det summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--mu, #8a8f98); }
+@media (max-width: 640px) { .ef-th { grid-template-columns: 1fr; } }
