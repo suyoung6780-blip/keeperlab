@@ -46,6 +46,7 @@
     back: '<path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     x: '<path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     msg: '<path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+    pulse: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   };
   const ic = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 
@@ -123,6 +124,7 @@
     function fill(obj, imgs) { if (Array.isArray(obj)) return obj.map((x) => fill(x, imgs)); if (obj && typeof obj === "object") { const o = {}; for (const k in obj) o[k] = fill(obj[k], imgs); return o; } if (typeof obj === "string" && obj.startsWith("@img:")) return imgs[obj.slice(5)] || ""; return obj; }
     const CH = 250000; // 조각 크기 (글자)
     async function push() {
+      if (me && me.demo) { setSt("미리보기 · 이 브라우저에만"); return; } // 예시 · 미리보기 코치는 서버에 안 올림
       if (!me || busy) { again = true; return; }
       busy = true; again = false; setSt("저장 중…");
       try {
@@ -350,6 +352,8 @@
     return d;
   }
   function upgrade(d) {
+    // 12/29: GK 측정 항목 (LS-Keeper · S-Keeper · G-RAT · 5m · T-test · 505) — 없으면 더함 (예전 기록은 그대로)
+    if (window.GK && d.metrics) GK.NEW_METRICS.forEach((m) => { if (!d.metrics.some((x) => x.k === m.k)) d.metrics.push({ ...m }); });
     d.matches ||= []; d.evals ||= []; d.labReps ||= []; d.ctxs ||= DEF_CTX.slice(); d.vnotes ||= [];
     // 내 훈련: 처음이면 지금까지 일지의 작전판 훈련을 모아서
     if (!d.drills) { d.drills = []; (d.logs || []).forEach((l) => (l.drills || []).forEach((x) => { if (x.state && x.t && !d.drills.some((y) => y.t === x.t)) d.drills.push({ id: uid(), t: x.t, theme: l.theme, m: x.m, steps: x.steps || [], warn: x.warn || "", state: x.state, img: x.img || "", used: 1, upd: Date.parse(l.date) || 0 }); })); }
@@ -662,6 +666,28 @@
       });
   }
   // 경기 기록: 골키퍼 여러 명을 한 번에 · 달력에도
+  // 경기 장면 기록 (12/29): 슈팅마다 골문 9칸(슈터 시점) · 결과 → 선수 경기 화면에 누적 골문 그림
+  function gkScenes(g, after) {
+    const G = window.GK; if (!G) return toast("불러오지 못했어요");
+    g.events ||= []; let e = { t: "", act: "SHOT", res: "", gm: "" };
+    modal(`<h3>장면 기록 · 골문 9칸</h3><p class="note">슈터 시점(차는 사람이 골대를 보는 방향)이에요. 선방률 · 9칸은 Opta 정의(막은 유효 슈팅)로 셉니다.</p><div id="scBody"></div>
+      <div class="acts" style="justify-content:flex-end;margin-top:12px"><button class="b pri" data-x>닫기</button></div>`, (c, close) => {
+      const draw = () => {
+        $("#scBody", c).innerHTML = `<div class="form3"><label class="fld"><span>분</span><input class="inp mono" id="scT" inputmode="numeric" maxlength="3" value="${esc(e.t)}" /></label>
+          <label class="fld"><span>행동</span><select class="inp" id="scA">${G.ACT.map(([k, n]) => `<option value="${k}" ${e.act === k ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+          <label class="fld"><span>결과</span><select class="inp" id="scR"><option value="">—</option>${G.RES.map(([k, n]) => `<option value="${k}" ${e.res === k ? "selected" : ""}>${n}</option>`).join("")}</select></label></div>
+          <div class="gk-pick">${G.GM.map(([k, n]) => `<button type="button" data-gm="${k}" class="${e.gm === k ? "on" : ""}">${n}</button>`).join("")}</div>
+          <div class="acts" style="margin:8px 0 12px"><button class="b sm pri" id="scAdd" type="button">장면 넣기</button></div>
+          <div class="gk-slist">${g.events.map((x, i) => `<div class="row"><b class="num">${x.t ? x.t + "'" : "-"}</b><span>${(G.ACT.find((y) => y[0] === x.act) || [, ""])[1]} · ${(G.RES.find((y) => y[0] === x.res) || [, "—"])[1]} · ${(G.GM.find((y) => y[0] === x.gm) || [, "—"])[1]}</span><button class="b sm ghost" data-out="${i}">빼기</button></div>`).join("") || `<div class="sub">아직 장면이 없어요</div>`}</div>
+          ${g.events.some((x) => x.gm) ? G.goalHtml(g.events) : ""}`;
+        $("#scT", c).oninput = (ev) => (e.t = ev.target.value.replace(/\D/g, "")); $("#scA", c).onchange = (ev) => (e.act = ev.target.value); $("#scR", c).onchange = (ev) => (e.res = ev.target.value);
+        $$("[data-gm]", c).forEach((b) => b.onclick = () => { e.gm = e.gm === b.dataset.gm ? "" : b.dataset.gm; $$("[data-gm]", c).forEach((x) => x.classList.toggle("on", x.dataset.gm === e.gm)); });
+        $("#scAdd", c).onclick = () => { g.events.push({ ...e }); e = { t: "", act: e.act, res: "", gm: "" }; draw(); };
+        $$("[data-out]", c).forEach((b) => b.onclick = () => { g.events.splice(+b.dataset.out, 1); draw(); });
+      };
+      draw(); $("[data-x]", c).onclick = () => { close(); after && after(); };
+    });
+  }
   function matchForm(m, presetPid, pre) {
     const isNew = !m;
     const st = m ? JSON.parse(JSON.stringify(m)) : { id: uid(), date: today(), time: "", comp: "", opp: "", venue: "홈", team: (presetPid && PL(presetPid) ? PL(presetPid).team : teams()[0]) || "", gf: 0, ga: 0, memo: "", gks: presetPid ? [{ pid: presetPid, mins: 90, ga: 0, saves: 0, rating: 6.5, eval: "" }] : [] };
@@ -677,10 +703,12 @@
       <label class="fld"><span>경기 메모</span><textarea class="inp" data-m="memo" placeholder="실점 장면 · 영상 시간 · 전술">${esc(st.memo || "")}</textarea></label>`,
       `${!isNew ? `<button class="b ghost danger" id="mDel">지우기</button>` : ""}<span class="sp"></span><button class="b ghost" data-close2>취소</button><button class="b pri" id="mOk">저장</button>`, (d, close) => {
         const rowsH = () => { $("#mRows", d).innerHTML = st.gks.map((g, i) => { const p = PL(g.pid); return `<div class="panel"><div class="pb" style="display:grid;gap:10px"><div class="cell-p">${avaHtml(p)}<b>${esc(p ? p.n : "")}</b></div>
-          <div class="form3">${[["mins", "출전 (분)"], ["ga", "실점"], ["saves", "세이브"]].map(([k, l]) => `<label class="fld"><span>${l}</span><input class="inp mono" type="number" min="0" data-g="${i}" data-gk="${k}" value="${g[k] ?? ""}" /></label>`).join("")}</div>
+          <div class="form3">${[["mins", "출전 (분)"], ["ga", "실점"], ["saves", "세이브"], ["rpe", "RPE (0~10)"], ["dive", "다이빙 수"], ["xgot", "xGOT (FotMob 등)"]].map(([k, l]) => `<label class="fld"><span>${l}</span><input class="inp mono" type="number" min="0" ${k === "xgot" ? 'step="0.1"' : k === "rpe" ? 'max="10"' : ""} data-g="${i}" data-gk="${k}" value="${g[k] ?? ""}" /></label>`).join("")}</div>
+          <div class="gk-mrow"><button class="b sm" type="button" data-scn="${i}">장면 기록 · 골문 9칸</button><span class="sub">${(g.events || []).length ? `장면 ${(g.events || []).length}개` : "선택 · 슈팅마다 골문 어디로 · 결과"}${g.xgot !== "" && g.xgot != null ? ` · Goals prevented ${(Math.round((+g.xgot - (+g.ga || 0)) * 10) / 10 > 0 ? "+" : "") + Math.round((+g.xgot - (+g.ga || 0)) * 10) / 10}` : ""}</span></div>
           <label class="fld"><span>평점 (1–10)</span><div class="rng"><input type="range" min="1" max="10" step="0.5" data-g="${i}" data-gk="rating" value="${g.rating || 6}" /><b data-ro="${i}">${g.rating || 6}</b></div></label>
           <label class="fld"><span>경기 평가 한 줄</span><input class="inp" data-g="${i}" data-gk="eval" value="${esc(g.eval || "")}" placeholder="판단 · 실점 원인 · 잘한 장면" /></label></div></div>`; }).join("");
-          $$("[data-gk]", d).forEach((inp) => inp.oninput = () => { const g = st.gks[+inp.dataset.g], k = inp.dataset.gk; g[k] = k === "eval" ? inp.value : +inp.value; if (k === "rating") $(`[data-ro="${inp.dataset.g}"]`, d).textContent = inp.value; }); };
+          $$("[data-gk]", d).forEach((inp) => inp.oninput = () => { const g = st.gks[+inp.dataset.g], k = inp.dataset.gk; g[k] = k === "eval" ? inp.value : ["rpe", "dive", "xgot"].includes(k) && inp.value === "" ? "" : +inp.value; if (k === "rpe" && +g.rpe > 10) g.rpe = 10; if (k === "rating") $(`[data-ro="${inp.dataset.g}"]`, d).textContent = inp.value; });
+          $$("[data-scn]", d).forEach((b) => b.onclick = () => gkScenes(st.gks[+b.dataset.scn], rowsH)); };
         rowsH();
         $$("#mG [data-p]", d).forEach((b) => b.onclick = () => { const id = b.dataset.p, i = st.gks.findIndex((g) => g.pid === id); if (i >= 0) st.gks.splice(i, 1); else st.gks.push({ pid: id, mins: 90, ga: +st.ga || 0, saves: 0, rating: 6.5, eval: "" }); b.classList.toggle("on"); rowsH(); });
         $$("#mV button", d).forEach((b) => b.onclick = () => { st.venue = b.dataset.v; $$("#mV button", d).forEach((x) => x.classList.toggle("on", x === b)); });
@@ -766,7 +794,7 @@
   const alertsHtml = (al, max = 99) => al.length ? `<div class="alerts">${al.slice(0, max).map((a) => `<div class="al" style="--c:${LV[a.lv][1]}"><span class="lv">${LV[a.lv][0]}</span><div><b>${esc(a.t)}</b><span>${esc(a.d)}</span>${a.h ? `<em>${esc(a.h)}</em>` : ""}</div>${a.go ? `<a class="b sm" href="${a.go}">측정하기</a>` : ""}</div>`).join("")}</div>` : `<div class="sub">특별히 떨어진 기록이 없어요</div>`;
 
   /* ---------- 선수 한 명: 색으로 나눈 카드 6개 → 누르면 그 칸 전용 화면 (왼쪽 보기 · 오른쪽 바로 쓰기) ---------- */
-  const PSEC = [["eval", "평가", "#ffd23f", "star"], ["match", "경기", "#ff9f43", "ball"], ["lab", "측정", "#3fd0e0", "lab"], ["body", "신체", "#6fdc8c", "body"], ["vid", "영상 분석", "#ff6b81", "video"], ["more", "훈련 · 상담 · 파일", "#b49cff", "log"]];
+  const PSEC = [["eval", "평가", "#ffd23f", "star"], ["load", "부하", "#ff7a45", "pulse"], ["match", "경기", "#ff9f43", "ball"], ["lab", "측정", "#3fd0e0", "lab"], ["body", "신체", "#6fdc8c", "body"], ["vid", "영상 분석", "#ff6b81", "video"], ["more", "훈련 · 상담 · 파일", "#b49cff", "log"]];
   const PS = (k) => PSEC.find((x) => x[0] === k) || PSEC[0];
   const PTAB2SEC = { eval: "eval", match: "match", spec: "lab", body: "body", mind: "more", log: "more", file: "more", vid: "vid" };
   const pRefresh = (id) => { if (location.hash.startsWith("#p/")) { const y = window.scrollY; route(); requestAnimationFrame(() => window.scrollTo(0, y)); } else V.p(id); };
@@ -903,6 +931,7 @@
       kpis = kp("경기", ms.n, "", `${ms.mins}분 출전`) + kp("평균 평점", ms.rating ? ms.rating.toFixed(1) : "—", "", rows[0] ? `최근 ${rows[0].g.rating || "—"}` : "") + kp("세이브율", ms.svp != null ? ms.svp.toFixed(0) : "—", "%", `세이브 ${ms.sv} · 실점 ${ms.ga}`) + kp("90분당 실점", ms.gaP90 != null ? ms.gaP90.toFixed(2) : "—", "", `클린시트 ${ms.cs}`) + kp("피드백 안 씀", noFb.length, "경기", "", noFb.length ? "var(--or)" : "");
       left = rows.length ? `<div class="panel"><div class="ph"><h3>평점 흐름</h3></div><div class="pb"><canvas id="rtChart" style="width:100%;height:170px;display:block"></canvas></div></div>
         <h4 class="dh">경기 ${rows.length}</h4><div class="mlist">${rows.map(({ m, g }) => { const [rs, rc] = resOf(m), fe = matchEvalOf(id, m.id); return `<div class="mrow" data-mt="${m.id}"><div class="d"><b class="num">${fmtD(m.date)}</b><span>${esc(m.comp || "")}</span></div><div class="o"><b>vs ${esc(m.opp)}</b><span><b style="color:${rc}">${rs}</b> ${m.gf}:${m.ga} · ${g.mins ?? "—"}분 · 실점 ${g.ga ?? 0} · 세이브 ${g.saves ?? 0}</span>${g.eval ? `<em>${esc(g.eval)}</em>` : ""}</div><b class="disp rt" style="color:${+g.rating >= 7 ? "var(--gr)" : +g.rating < 5.5 ? "var(--rd)" : "var(--tx)"}">${g.rating || "—"}</b>${fbBtn(id, m.id)}${hasFb(fe) ? `<div class="mfb">${fbHtml(fe)}</div>` : ""}</div>`; }).join("")}</div>` : `<div class="empty"><b>경기 기록이 없어요</b><span>오른쪽에서 바로 기록해요</span></div>`;
+      { const G = window.GK, ev2 = rows.flatMap(({ g }) => g.events || []); if (G && ev2.some((e) => e.gm)) left = `<div class="panel"><div class="ph"><h3>골문 9칸 누적 <small>경기 장면 ${ev2.length}개</small></h3></div><div class="pb">${G.goalHtml(ev2)}</div></div>` + left; }
     } else if (sec === "lab") {
       const labBad = labMets.filter((c) => c.m.b && (c.st === "low" || c.st === "down")), labUp = labMets.filter((c) => c.m.b && c.st === "up");
       kpis = kp("측정", labs.length, "회", labs[0] ? `마지막 ${fmtD(labs[0].date)}` : "") + kp("어디서", labs[0] && labs[0].place ? esc(labs[0].place.split(" · ").pop()) : "—", "", labs[0] && labs[0].place ? esc(labs[0].place) : "") + kp("좋아짐", labUp.length, "개", "", "var(--gr)") + kp("나빠짐 · 평균 아래", labBad.length, "개", "", labBad.length ? "var(--rd)" : "");
@@ -920,6 +949,20 @@
       left = (tg.length ? `<div class="panel"><div class="ph"><h3>문제 종류</h3></div><div class="pb skbars">${tg.map(([t, n]) => `<div class="skb"><span>${esc(t)}</span><div class="bar red"><i style="width:${n / tg[0][1] * 100}%"></i></div><b class="num">${n}</b><em></em></div>`).join("")}</div></div>` : "") + `<h4 class="dh">영상 분석 ${vns.length} <small>누르면 열려요</small></h4><div class="vnl">${vns.map(vnCard).join("") || `<div class="sub">영상 분석이 없어요</div>`}</div>`;
       right = `<div class="iform"><header><h3>영상 분석 쓰기</h3></header><div class="db"><p class="sub" style="margin:0">영상을 열고 보다가 [지금 장면 추가] → 안 좋은 점 · 고칠 점. 영상은 이 컴퓨터에서만 재생돼요.</p>
         <div class="fld"><span>어느 경기 (선택)</span><select class="inp" id="vnM"><option value="">훈련 영상</option>${rows.map((r) => `<option value="${r.m.id}">${fmtD(r.m.date)} vs ${esc(r.m.opp)}</option>`).join("")}</select></div></div><footer><span class="sp"></span><button class="b pri" id="vnGo">${ic("video")}영상 열고 시작</button></footer></div>`;
+    } else if (sec === "load") {
+      // 부하 (12/29): 일지(참여 · 선수별 RPE · 다이빙 · 점프) + 경기 출전 → 주간 sRPE · 다이빙 · 점프 · 계획 vs 실제
+      const G = window.GK, rws = G ? G.loadRows(id, D) : [], W = G ? G.weeks(rws) : [], l = W[W.length - 1], pr = W[W.length - 2], L8 = W.slice(-8);
+      const pc = l && pr && pr.srpe ? Math.round(((l.srpe - pr.srpe) / pr.srpe) * 100) : null;
+      kpis = kp("이번 주 sRPE", l ? Math.round(l.srpe) : "—", "AU", pc != null ? `지난주 대비 ${pc > 0 ? "+" : ""}${pc}%` : l ? `${fmtD(l.k)} 주` : "") + kp("다이빙", l ? l.dive : "—", "회", l && l.diveP ? `계획 ${l.diveP}` : "") + kp("점프", l ? l.jump : "—", "회") + kp("RPE 빈 기록", l ? l.noRpe : 0, "개", l && l.noRpe ? "일지에서 적어 주세요" : "", l && l.noRpe ? "var(--or)" : "");
+      const mx = (f) => Math.max(1, ...L8.map(f)), bars = (ttl, a, b, u) => { const m = mx((w) => Math.max(a(w) || 0, b ? b(w) || 0 : 0)); return `<div class="gk-wb"><p>${ttl}</p><div class="gk-bars">${L8.map((w) => `<div title="${fmtD(w.k)} 주"><span class="g" style="height:${b && b(w) != null ? (b(w) / m) * 100 : 0}%"></span><span class="o" style="height:${((a(w) || 0) / m) * 100}%"></span><small>${+w.k.slice(5, 7)}/${+w.k.slice(8)}</small></div>`).join("")}</div></div>`; };
+      const mon = today().slice(0, 7), tagMin = {}; logs.filter((x) => x.date.startsWith(mon)).forEach((x) => (x.drills || []).forEach((d) => (d.tags || []).forEach((t) => { tagMin[t] = (tagMin[t] || 0) + (+d.m || 0); })));
+      const tagRows = Object.entries(tagMin).sort((a, b) => b[1] - a[1]), tmax = tagRows[0] ? tagRows[0][1] : 1, TG = window.KLTools && KLTools.tags;
+      left = rws.length ? `<div class="panel"><div class="ph"><h3>주간 부하 <small>최근 8주 · 회색 = 계획</small></h3></div><div class="pb gk-wbs">${bars("sRPE (AU)", (w) => w.srpe, (w) => w.pSrpe)}${bars("다이빙 (회)", (w) => w.dive, (w) => w.diveP)}${bars("점프 (회)", (w) => w.jump)}</div></div>
+        <div class="panel tbl"><table><tr><th>주</th><th class="r">세션</th><th class="r">분</th><th class="r">sRPE</th><th class="r">계획 sRPE</th><th class="r">다이빙</th><th class="r">점프</th><th class="r">단조로움</th></tr>${W.slice().reverse().slice(0, 12).map((w) => `<tr><td class="num">${fmtD(w.k)}</td><td class="r num">${w.n}</td><td class="r num">${w.min}</td><td class="r num"><b>${Math.round(w.srpe)}</b></td><td class="r num">${w.pSrpe == null ? "—" : Math.round(w.pSrpe)}</td><td class="r num">${w.dive}${w.diveP ? `<span class="sub"> / ${w.diveP}</span>` : ""}</td><td class="r num">${w.jump || "—"}</td><td class="r num">${w.mono == null ? "—" : w.mono.toFixed(2)}</td></tr>`).join("")}</table></div>
+        <h4 class="dh">기록 ${rws.length} <small>일지 · 경기에서 자동</small></h4><div class="panel jlist">${rws.slice().reverse().slice(0, 30).map((r) => `<div class="jrow gk-lrow" ${r.kind === "훈련" ? `data-log="${r.src}"` : ""}><b class="num">${fmtD(r.date)}</b><span class="tchip" style="--c:${r.kind === "경기" ? "#ff9f43" : "#4fc3f7"}">${r.kind}</span><span>${esc(r.ref)} ${esc(r.title)}</span><span class="num">${r.min}분 · RPE ${r.rpe ?? "—"} · <b>${r.srpe == null ? "—" : r.srpe}</b> AU</span><span class="num sub">다이빙 ${r.dive ?? "—"}${r.diveP ? ` / 계획 ${r.diveP}` : ""}${r.jump != null ? ` · 점프 ${r.jump}` : ""}</span></div>`).join("")}</div>`
+        : `<div class="empty"><b>부하 기록이 없어요</b><span>일지에서 이 선수를 참여로 고르고 RPE · 다이빙을 적으면 여기 쌓여요</span></div>`;
+      left += `<h4 class="dh">이번 달 기술 훈련 시간 <small>일지 훈련의 기술 태그 · 분</small></h4>${tagRows.length && TG ? `<div class="panel"><div class="pb skbars">${tagRows.slice(0, 12).map(([t, n]) => `<div class="skb"><span>${esc(TG.name(t))}</span><div class="bar"><i style="width:${(n / tmax) * 100}%;background:${TG.colorOf(t)}"></i></div><b class="num">${n}분</b></div>`).join("")}</div></div>` : `<div class="sub">일지의 훈련에 기술 태그를 달면 여기 모여요</div>`}`;
+      right = `<div class="iform"><header><h3>부하 적는 법</h3></header><div class="db"><ol class="howto"><li>일지 › 끝나고 평가 · 참여에서 이 선수를 고르기</li><li>선수 옆 칸에 <b>RPE</b>(0~10, 세션 전체가 얼마나 힘들었나) · 다이빙 · 점프</li><li>훈련마다 세트 · 반복 · 다이빙/반복을 적으면 <b>계획</b>이 자동으로 잡혀요</li><li>경기는 경기 기록의 RPE · 다이빙 칸</li></ol><p class="sub">${esc(G ? G.LOAD_NOTE : "")}</p></div><footer><span class="sp"></span><a class="b pri" href="#log/new">${ic("plus")}일지 쓰기</a></footer></div>`;
     } else {
       const fsN = "";
       kpis = kp("참여한 훈련", logs.length, "번", logs[0] ? `최근 ${fmtD(logs[0].date)}` : "") + kp("이번 달", logs.filter((l) => l.date.startsWith(today().slice(0, 7))).length, "번") + kp("상담", minds.length, "번", minds[0] ? `최근 ${fmtD(minds[0].date)}` : "");
@@ -997,11 +1040,22 @@
     x.beginPath(); v.forEach((a, i) => (i ? x.lineTo(X(i), Y(a)) : x.moveTo(X(i), Y(a)))); x.strokeStyle = "#ffd23f"; x.lineWidth = 1.6; x.stroke();
     x.fillStyle = "#fff"; x.beginPath(); x.arc(X(v.length - 1), Y(v[v.length - 1]), 2.6, 0, 7); x.fill();
   }
+  // 측정 연구 예시 · 내 최고 대비 · 측정 오차보다 큰 변화 (12/29 · js/gkcore.js)
+  function gkRefHtml(k, rs, m) {
+    const G = window.GK; if (!G) return ""; const R = G.REFS[k], vals = rs.map((r) => +r.v).filter((v) => !isNaN(v));
+    if (!R && !vals.length) return "";
+    const low = m.b === -1, best = vals.length ? (low ? Math.min(...vals) : Math.max(...vals)) : null, last = vals[vals.length - 1], first = vals[0];
+    const ofBest = best && last ? Math.round((low ? best / last : last / best) * 1000) / 10 : null, ch = vals.length > 1 && first ? Math.round(((last - first) / first) * 1000) / 10 : null;
+    const good = ch == null ? "" : (low ? ch < 0 : ch > 0) ? "up" : "down", sig = R && R.cv != null && ch != null ? Math.abs(ch) > R.cv : null;
+    return `<div class="panel gk-ref"><div class="ph"><h3>비교 · 연구 예시</h3></div><div class="pb"><div class="gk-sum"><div><small>내 최고</small><b>${best == null ? "—" : fmtV(best)}<i>${esc(m.u)}</i></b></div><div><small>최근 = 최고의</small><b>${ofBest == null ? "—" : ofBest}<i>%</i></b></div><div class="${sig ? "gk-" + good : ""}"><small>처음 대비</small><b>${ch == null ? "—" : (ch > 0 ? "+" : "") + ch}<i>%</i></b><em>${sig === true ? "측정 오차보다 큼" : sig === false ? `측정 오차 안 (약 ${R.cv}%)` : "오차 기준 없음"}</em></div></div>
+      ${R ? `<p class="sub"><b>방법:</b> ${esc(R.how)}</p><table class="gk-rt">${R.refs.map(([v, who]) => `<tr><td>${esc(v)}</td><td class="sub">${esc(who)}</td></tr>`).join("")}</table>` : `<p class="sub">공개 기준 없음 · 내 기록 변화로 봐요</p>`}<p class="sub">${esc(G.REF_NOTE)}</p></div></div>`;
+  }
   function metricDetail(pid, k) {
     const host = $("#mdet"); if (!host) return; const m = MT(k), rs = recsOf(pid, k);
     host.innerHTML = `<div class="panel"><div class="ph"><h3>${esc(m.n)} <small>${esc(m.u)} · ${m.b === 1 ? "높을수록 좋음" : m.b === -1 ? "낮을수록 좋음" : ""}</small></h3></div><div class="pb"><canvas id="mchart" style="width:100%;height:200px;display:block"></canvas>
       <div class="tbl" style="margin-top:10px"><table><tr><th>날짜</th><th class="r">값</th><th>어디서 · 메모</th><th></th></tr>${rs.slice().reverse().map((r) => `<tr><td class="num">${r.date}</td><td class="r num">${fmtV(r.v)} ${esc(m.u)}</td><td class="sub">${esc(r.note || "")}</td><td class="r"><button class="b sm ghost" data-rdel="${r.id}">지우기</button></td></tr>`).join("")}</table></div></div></div>`;
     chart($("#mchart"), rs, m);
+    host.insertAdjacentHTML("beforeend", gkRefHtml(k, rs, m));
     $$("[data-rdel]", host).forEach((b) => armDel(b, () => { D.records = D.records.filter((r) => r.id !== b.dataset.rdel); save(); pRefresh(pid); }, "지울까요?"));
   }
   function chart(c, rs, m) {
@@ -1219,6 +1273,27 @@
       });
   }
   // 양식 일지 (코치님 키노트 칸 그대로) + 작전판
+  /* ---------- GK 훈련 블록 · 선수별 부하 (12/29 · 키퍼랩 도구와 같은 기준 · js/gkcore.js) ---------- */
+  const GK_NUMK = ["sets", "reps", "work", "restR", "rpeT", "dpr"];
+  function gkDrillHtml(d) {
+    const G = window.GK; if (!G) return "";
+    const f = (k, l, w = "") => `<label class="fld"><span>${l}</span><input class="inp mono" data-dk="${k}" inputmode="numeric" maxlength="3" value="${esc(d[k] ?? "")}" ${w} /></label>`;
+    return `<div class="w2 gk-dload"><p class="gk-cap">부하 · 기술 <small>예상 다이빙 = 다이빙/반복 × 반복 × 세트</small></p>
+      <label class="fld"><span>종류</span><select class="inp" data-dk="kind">${G.KINDS.map(([k, n]) => `<option value="${k}" ${(d.kind || "") === k ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+      ${f("sets", "세트")}${f("reps", "반복 / 세트", 'title="GK 1명이 하는 반복 수"')}${f("work", "동작 (초)")}${f("restR", "반복 사이 쉼 (초)")}${f("rpeT", "목표 RPE (0~10)")}${f("dpr", "다이빙 / 반복")}
+      <div class="fld"><span>예상 다이빙 / GK</span><b class="gk-auto" id="drDive">${G.drillDive(d) ?? "—"}</b></div>
+      <div class="fld w2"><span>기술 태그 <small>FIFA Training Centre 용어</small></span><div class="gk-tags">${window.KLTools && KLTools.tags ? KLTools.tags.chips(d.tags || []) : ""}<button class="b sm" type="button" id="drTags">${(d.tags || []).length ? "고치기" : "+ 태그"}</button></div></div></div>`;
+  }
+  function gkSumHtml(s) {
+    const G = window.GK; if (!G) return ""; const c = G.sessionCalc(s);
+    return `<div><small>세션 시간</small><b>${c.min}<i>분</i></b></div><div><small>예상 다이빙 / GK</small><b>${c.dive}<i>회</i></b></div><div><small>계획 sRPE</small><b>${c.srpe == null ? "—" : c.srpe}<i>AU</i></b></div><div><small>기술 : 상황</small><b>${c.tec == null ? "—" : `${c.tec}:${100 - c.tec}`}</b></div>`;
+  }
+  function gkRefresh(s) { const G = window.GK; if (!G) return; const e = $("#sesSum"); if (e) e.innerHTML = gkSumHtml(s); const dd = $("#drDive"); if (dd) dd.textContent = G.drillDive(s.drills[dsel]) ?? "—"; }
+  function gkPlHtml(s, pid) {
+    const x = (s.pl || {})[pid] || {}, G = window.GK;
+    return `<span class="gk-pl"><select class="inp" data-pl="${pid}" data-plk="rpe" title="세션 RPE (0~10)"><option value="">RPE</option>${(G ? G.RPE : []).map((t, i) => `<option value="${i}" ${String(x.rpe ?? "") === String(i) ? "selected" : ""}>${i}${t ? " · " + t : ""}</option>`).join("")}</select><input class="inp mono" data-pl="${pid}" data-plk="dive" inputmode="numeric" maxlength="3" placeholder="다이빙" value="${esc(x.dive ?? "")}" /><input class="inp mono" data-pl="${pid}" data-plk="jump" inputmode="numeric" maxlength="3" placeholder="점프" value="${esc(x.jump ?? "")}" /><input class="inp mono" data-pl="${pid}" data-plk="min" inputmode="numeric" maxlength="3" placeholder="분" value="${esc(x.min ?? "")}" /></span>`;
+  }
+  function gkTagPick(cur, done) { if (window.KLTools && KLTools.tags) KLTools.tags.picker(cur, done, { title: "GK 기술 태그" }); else toast("태그 목록을 불러오지 못했어요"); }
   function logEdit() {
     const s = L, progs = D.programs[s.theme] || [], saved = D.logs.some((x) => x.id === s.id);
     main().innerHTML = `<div class="hd"><div><a href="#log" class="b ghost sm" style="margin-bottom:10px">${ic("back")}일지 목록</a><p class="k">${saved ? "Edit Session" : "New Session"}</p><h1>${esc(s.no || nextNo(s.theme))} ${esc(s.ko || "새 일지")}</h1><p>${tchip(s.theme)} ${esc(s.date)} · 작전판 그림은 훈련마다 자동 저장</p></div>
@@ -1232,7 +1307,7 @@
           <div class="form3"><label class="fld"><span>번호</span><input class="inp mono" data-k="no" value="${esc(s.no || nextNo(s.theme))}" /></label><label class="fld"><span>날짜</span><input class="inp mono" type="date" data-k="date" value="${esc(s.date)}" /></label><label class="fld"><span>인원</span><input class="inp mono" data-k="num" value="${esc(s.num)}" /></label>
             <label class="fld w2" style="grid-column:1/-1"><span>주제 (영어)</span><input class="inp" data-k="en" value="${esc(s.en)}" /></label><label class="fld" style="grid-column:1/-1"><span>주제 (한글)</span><input class="inp" data-k="ko" value="${esc(s.ko)}" /></label></div>
           <table class="mini" style="margin-top:12px"><tr><th style="width:40px">NO</th><th>세션</th><th style="width:64px">MIN</th><th style="width:30px"></th></tr>${s.items.map((it, i) => `<tr><td class="num">${i + 1}</td><td><input data-it="${i}" data-f="0" value="${esc(it[0])}" /></td><td><input class="num" data-it="${i}" data-f="1" value="${esc(it[1])}" /></td><td><button data-rm="${i}" style="background:none;border:0;color:var(--mu)" aria-label="줄 지우기">✕</button></td></tr>`).join("")}</table>
-          <button class="b sm" id="addIt" style="margin-top:8px">+ 줄</button></div></div>
+          <button class="b sm" id="addIt" style="margin-top:8px">+ 줄</button><div class="gk-sum" id="sesSum">${gkSumHtml(s)}</div></div></div>
         <div class="panel span2"><div class="ph"><h3>훈련 그림 · 순서 <small>TACTICAL PAD</small></h3><span class="sub">출력하면 한 장에 훈련 2개</span></div><div class="pb">
           <div class="dtabs">${s.drills.map((d, i) => `<button data-d="${i}" class="${i === dsel ? "on" : ""}">훈련${i + 1}${d.t ? " · " + esc(d.t.slice(0, 20)) : ""}</button>`).join("")}<button class="add" id="addDrill">+ 훈련</button></div>
           <div class="pad-host" id="padHost"></div>
@@ -1241,11 +1316,12 @@
             <div class="fld"><span>이 그림을</span><button class="b sm" id="toDr" type="button">내 훈련으로 저장</button></div>
             <label class="fld"><span>지난 일지 그림</span><select class="inp" id="loadPrev"><option value="">고르기</option>${D.logs.flatMap((l) => (l.drills || []).map((d, i) => (d.state ? `<option value="${l.id}|${i}">${esc(l.no)} 훈련${i + 1} ${esc(d.t || "")}</option>` : ""))).join("")}</select></label>
             <label class="fld w2"><span>순서 (한 줄에 하나)</span><textarea class="inp" data-dk="steps" rows="4">${esc((s.drills[dsel].steps || []).join("\n"))}</textarea></label><label class="fld w2"><span>주의 (빨간 글씨)</span><input class="inp" data-dk="warn" value="${esc(s.drills[dsel].warn)}" /></label>
+            ${gkDrillHtml(s.drills[dsel])}
             ${s.drills.length > 1 ? `<div class="w2"><button class="b sm ghost danger" id="rmDrill">훈련${dsel + 1} 빼기</button></div>` : ""}</div></div></div>
         <div class="panel span2"><div class="ph"><h3>끝나고 평가 · 참여 <small>REVIEW</small></h3></div><div class="pb">
           <div class="form3">${[["inten", "강도 Intensity"], ["recep", "수용성 Receptiveness"], ["self", "자기성찰 Self-Reflection"]].map(([k, l]) => `<label class="fld"><span>${l}</span><div class="rng"><input type="range" min="0" max="10" data-k="${k}" value="${s[k]}" /><b data-o="${k}">${s[k]}</b></div></label>`).join("")}</div>
           <div class="form3" style="margin-top:12px"><label class="fld"><span>총 시간 (분)</span><input class="inp mono" data-k="total" value="${esc(s.total)}" /></label><label class="fld"><span>소속</span><input class="inp" data-k="team" list="lTeams" value="${esc(s.team || "")}" /><datalist id="lTeams">${teams().map((t) => `<option value="${esc(t)}">`).join("")}</datalist></label></div>
-          <div class="fld" style="margin-top:12px"><span>참여 선수 · 선수별 한 줄 (선수 화면 타임라인에 붙음)</span>${D.players.map((p) => `<div class="row"><button class="chips-one" data-att="${p.id}" style="display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px 0 4px;border-radius:999px;border:1px solid ${s.attend.includes(p.id) ? "var(--acc)" : "var(--ln2)"};background:${s.attend.includes(p.id) ? "var(--acc-d)" : "var(--p2)"};color:${s.attend.includes(p.id) ? "#fff" : "var(--mu)"};font-weight:700;white-space:nowrap">${avaHtml(p)}${esc(p.n)}</button><input class="inp" data-note="${p.id}" placeholder="잘한 점 / 고칠 점" value="${esc((s.notes || {})[p.id] || "")}" /></div>`).join("")}</div>
+          <div class="fld" style="margin-top:12px"><span>참여 선수 · 선수별 한 줄 (선수 화면 타임라인에 붙음)</span>${D.players.map((p) => `<div class="row"><button class="chips-one" data-att="${p.id}" style="display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px 0 4px;border-radius:999px;border:1px solid ${s.attend.includes(p.id) ? "var(--acc)" : "var(--ln2)"};background:${s.attend.includes(p.id) ? "var(--acc-d)" : "var(--p2)"};color:${s.attend.includes(p.id) ? "#fff" : "var(--mu)"};font-weight:700;white-space:nowrap">${avaHtml(p)}${esc(p.n)}</button><input class="inp" data-note="${p.id}" placeholder="잘한 점 / 고칠 점" value="${esc((s.notes || {})[p.id] || "")}" />${s.attend.includes(p.id) ? gkPlHtml(s, p.id) : ""}</div>`).join("")}<p class="sub gk-plnote">참여 선수마다 RPE(0~10 · 세션 전체 기준) · 다이빙 · 점프를 적으면 선수 화면 [부하]에 쌓여요. 시간이 다르면 분도 적어요.</p></div>
           <label class="fld" style="margin-top:12px"><span>코치 메모</span><textarea class="inp" data-k="memo">${esc(s.memo)}</textarea></label></div></div>
       </div>
       <h2 class="sech">Preview <b>뽑으면 이렇게 · 키노트 양식</b></h2><div class="slides" id="prev"></div>`;
@@ -1267,7 +1343,9 @@
     $$("[data-it]").forEach((i) => i.addEventListener("input", () => { s.items[+i.dataset.it][+i.dataset.f] = i.dataset.f === "1" ? +i.value || 0 : i.value; draft(); drawPrev(); }));
     $$("[data-rm]").forEach((b) => b.onclick = () => { s.items.splice(+b.dataset.rm, 1); snapCur().then(logEdit); });
     $("#addIt").onclick = () => { s.items.push(["", 10]); snapCur().then(logEdit); };
-    $$("[data-dk]").forEach((i) => i.addEventListener("input", () => { const d = s.drills[dsel], k = i.dataset.dk; d[k] = k === "steps" ? i.value.split("\n").map((x) => x.trim()).filter(Boolean) : k === "m" ? +i.value || 0 : i.value; draft(); drawPrev(); }));
+    $$("[data-dk]").forEach((i) => i.addEventListener("input", () => { const d = s.drills[dsel], k = i.dataset.dk; d[k] = k === "steps" ? i.value.split("\n").map((x) => x.trim()).filter(Boolean) : k === "m" ? +i.value || 0 : GK_NUMK.includes(k) ? i.value.replace(/\D/g, "") : i.value; if (GK_NUMK.includes(k) && i.value !== d[k]) i.value = d[k]; gkRefresh(s); draft(); drawPrev(); }));
+    const dtg = $("#drTags"); if (dtg) dtg.onclick = () => gkTagPick(s.drills[dsel].tags || [], (v) => { s.drills[dsel].tags = v; draft(); snapCur().then(logEdit); });
+    $$("[data-pl]").forEach((i) => i.addEventListener("input", () => { const pid = i.dataset.pl, k = i.dataset.plk; s.pl ||= {}; s.pl[pid] = { ...(s.pl[pid] || {}), [k]: i.value.replace(/\D/g, "") }; draft(); }));
     $$("[data-d]").forEach((b) => b.onclick = async () => { await snapCur(); dsel = +b.dataset.d; logEdit(); $("#padHost").scrollIntoView({ block: "center" }); });
     $("#addDrill").onclick = async () => { await snapCur(); s.drills.push({ t: "", m: 20, steps: [], warn: "", state: null }); dsel = s.drills.length - 1; logEdit(); };
     const rmD = $("#rmDrill"); if (rmD) rmD.onclick = () => { s.drills.splice(dsel, 1); dsel = Math.max(0, dsel - 1); draft(); logEdit(); };
@@ -1398,8 +1476,13 @@
       b.innerHTML = `<div class="cal">${h}</div>`;
     } else if (cview === "week") {
       const s = new Date(ref); s.setDate(s.getDate() - s.getDay()); let h = "";
-      for (let i = 0; i < 7; i++) { const d = new Date(s); d.setDate(s.getDate() + i); const ds = ymd(d); h += `<div class="wd ${ds === today() ? "today" : ""}" data-day="${ds}"><h4><span>${WD[i]}</span><b>${d.getDate()}</b></h4>${logEvs(ds)}${dayEvs(ds).map(evHtml).join("")}</div>`; }
-      b.innerHTML = `<div class="week">${h}</div>`;
+      // MD (12/29): 경기 일정 · 경기 기록 날짜로 MD+1 ~ MD-1 자동 · 날 성격 · 강도 기본값(키퍼랩 제안) · 이번 주 계획 합계(일지 훈련)
+      const G = window.GK, games = [...D.events.filter((e) => e.type === "game").map((e) => e.date), ...D.matches.map((m) => m.date)];
+      let wMin = 0, wDive = 0, wS = 0, wHas = false;
+      for (let i = 0; i < 7; i++) { const d = new Date(s); d.setDate(s.getDate() + i); const ds = ymd(d); const md = G ? G.mdOf(ds, games) : "", df = G && G.MD_DEF[md];
+        D.logs.filter((l) => l.date === ds).forEach((l) => { const c = G ? G.sessionCalc(l) : null; if (c) { wMin += c.min; wDive += c.dive; wS += c.srpe || 0; wHas = true; } });
+        h += `<div class="wd ${ds === today() ? "today" : ""} ${md === "MD" ? "gk-mdday" : ""}" data-day="${ds}"><h4><span>${WD[i]}</span><b>${d.getDate()}</b>${md ? `<em class="gk-md">${md}</em>` : ""}</h4>${df && md !== "MD" ? `<p class="gk-dtype"><i class="gk-int gk-int-${df[1] === "높음" ? "h" : df[1] === "중간" ? "m" : "l"}"></i>${df[0]} · ${df[1]}</p>` : ""}${logEvs(ds)}${dayEvs(ds).map(evHtml).join("")}</div>`; }
+      b.innerHTML = `<div class="week">${h}</div><div class="gk-wsum"><span>이번 주 일지 계획</span><b>${wMin}분</b><b>예상 다이빙 ${wDive}</b><b>계획 sRPE ${wHas && wS ? Math.round(wS) : "—"}</b><span class="sub">${esc(G ? G.MD_NOTE : "")}</span></div>`;
     } else {
       const from = today(), list = D.events.filter((e) => e.date >= from && (!cfil || e.ctx === cfil)).sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || ""))).slice(0, 60);
       b.innerHTML = list.length ? `<div class="panel agenda">${list.map((e) => `<div class="ag" data-evl="${e.id}"><span class="num">${fmtD(e.date)} ${wdOf(e.date)}</span><span class="num sub">${e.time || "종일"}</span><span><span class="pill"><i style="--c:${ET(e.type)[2]}"></i>${ET(e.type)[1]}</span> ${e.ctx ? `<span class="pill"><i class="cx" style="background:${ctxColor(e.ctx)}"></i>${esc(e.ctx)}</span> ` : ""}<b>${esc(e.title)}</b>${e.place ? ` <span class="sub">· ${esc(e.place)}</span>` : ""}${e.series ? ' <span class="sub">↻ 매주</span>' : ""}</span><span class="sub">${e.pids && e.pids.length ? e.pids.map((id) => PL(id) ? esc(PL(id).n) : "").join(", ") : ""}</span></div>`).join("")}</div>` : `<div class="empty"><b>다가오는 일정이 없어요</b></div>`;
