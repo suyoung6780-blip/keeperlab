@@ -13,7 +13,7 @@
   const kinds = (key, val, list) => `<div class="ui-kinds" data-kc="${esc(key)}">${list.map(([k, n, c]) => `<button type="button" data-v="${k}" class="${val === k ? "on" : ""}" style="--c:${c}">${esc(n)}</button>`).join("")}</div>`;
   function bind(root, onSet) {
     root.querySelectorAll("[data-step]").forEach((s) => s.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => {
-      const cur = s.querySelector("b").textContent, n = cur === "—" ? (+b.dataset.d > 0 ? +s.dataset.min : null) : Math.min(+s.dataset.max, Math.max(+s.dataset.min, +cur + +b.dataset.d * +s.dataset.inc));
+      const cur = s.querySelector("b").textContent, n = cur === "—" ? (+b.dataset.d > 0 ? Math.max(+s.dataset.min, +s.dataset.min > 0 ? +s.dataset.min : +s.dataset.inc) : null) : Math.min(+s.dataset.max, Math.max(+s.dataset.min, +cur + +b.dataset.d * +s.dataset.inc));
       if (n == null) return; s.querySelector("b").textContent = n; onSet(s.dataset.step, String(n), s);
     })));
     root.querySelectorAll("[data-rpe]").forEach((g) => g.querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => { const on = !b.classList.contains("on"); g.querySelectorAll("[data-v]").forEach((x) => x.classList.toggle("on", on && x === b)); onSet(g.dataset.rpe, on ? b.dataset.v : "", g); })));

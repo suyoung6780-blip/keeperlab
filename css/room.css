@@ -882,3 +882,24 @@ body.vwide .main { padding-top: 14px; }
 .gk-pl { display: grid; gap: 6px; flex: 1 1 100%; padding: 8px 0 4px 44px; }
 .gk-plst { display: flex; flex-wrap: wrap; gap: 6px; }
 .gk-pl .ui-rpe { max-width: 520px; }
+/* MD 계획 보기 (12/29) */
+.gk-mdcal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.gk-mdcal .h { font-size: 12px; color: var(--mu); text-align: center; padding: 4px 0; font-weight: 700; }
+.gk-mdc { position: relative; min-height: 92px; display: grid; align-content: start; gap: 3px; padding: 8px 8px 8px 12px; border-radius: 10px; border: 1px solid var(--ln); background: var(--p2); color: var(--tx, #e8ebee); text-align: left; cursor: pointer; overflow: hidden; }
+.gk-mdc::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--ic); }
+.gk-mdc:hover { border-color: var(--ln2); }
+.gk-mdc.out { opacity: .38; } .gk-mdc.today { box-shadow: inset 0 0 0 2px var(--acc); }
+.gk-mdc.game { background: rgba(255, 207, 31, .1); border-color: rgba(255, 207, 31, .45); }
+.gk-mdc .n { font-size: 12px; color: var(--mu); font-weight: 700; }
+.gk-mdc b { font: 800 16px var(--mono, monospace); letter-spacing: -.01em; }
+.gk-mdc small { font-size: 11.5px; color: var(--mu); }
+.gk-mdl { font-style: normal; font-size: 10.5px; color: #8fd8ff; margin-top: 2px; }
+.gk-mdleg { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 12px 0 4px; font-size: 12.5px; }
+.gk-mdleg i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.c .n .gk-md { margin-left: 6px; font-size: 10px; padding: 1px 4px; border-radius: 3px; }
+.gk-md.gk-i-l { color: #4fc3f7; } .gk-md.gk-i-m { color: #ffcf1f; } .gk-md.gk-i-h { color: #ff7a45; }
+h3 .gk-md { font: 700 13px var(--mono, monospace); margin-left: 8px; }
+.gk-pk { margin-top: 12px; } .gk-pk p { margin: 0 0 6px; font-size: 12px; color: var(--mu); font-weight: 700; }
+.gk-ints { display: flex; gap: 8px; } .gk-ints button { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--c) 50%, #333); background: color-mix(in srgb, var(--c) 10%, transparent); color: var(--c); font-weight: 800; cursor: pointer; }
+.gk-ints button.on { background: var(--c); color: #111; }
+@media (max-width: 760px) { .gk-mdc { min-height: 70px; padding: 6px 4px 6px 8px; } .gk-mdc b { font-size: 12.5px; } .gk-mdc small, .gk-mdl { display: none; } }

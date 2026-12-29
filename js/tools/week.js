@@ -38,8 +38,7 @@
     const prev = ds.filter((x) => x < date).pop(), next = ds.find((x) => x > date);
     const a = prev ? diff(prev, date) : null, b = next ? diff(date, next) : null;
     if (a != null && a <= 3 && (b == null || b > a)) return `MD+${a}`;
-    if (b != null && b <= 7) return `MD-${b}`;
-    if (a != null && a <= 7) return `MD+${a}`;
+    if (b != null && b <= 5) return `MD-${b}`; // 설계서: MD+1~+3 · MD-5~-1 만
     return "경기 없는 주";
   }
   // 날 성격 · 강도 기본값 (키퍼랩 제안)
@@ -61,74 +60,73 @@
       <rect x="0" y="14" width="${W}" height="22" rx="4" fill="${print ? "#f3f3f3" : "#151515"}" />${blocks}${ms}${curX}</svg>`;
   }
 
+  // 12/29 회의: 한 달 달력에서 날짜를 누르면 경기 · 날 성격 · 강도 · RPE · 분 · 다이빙을 버튼으로
   function open(host, data, onSave) {
     let p = norm(data && data.start ? data : null);
-    host.classList.add("kt-tool");
-    let wk = monday(p.start && today() >= p.start && today() <= p.end ? today() : p.start || today()), showRes = false, B = null;
+    host.classList.add("kt-tool", "wk2");
+    const UI = KT.ui; let mon = (today() >= p.start && today() <= p.end ? today() : p.start).slice(0, 7), more = false, B = null;
     const sel = (attr, k, opts, v) => `<select data-${attr}="${k}">${opts.map(([a, b]) => `<option value="${a}" ${String(v ?? "") === String(a) ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`;
     const draw = () => {
-      const days = [...Array(7)].map((_, i) => add(wk, i)), bl = blockOf(p, wk), T = weekTotals(p, wk);
-      host.innerHTML = `<div class="mn-card"><div class="mn-grid">
-          <label class="mn-fld span2"><span>시즌 이름 *</span><input data-k="name" maxlength="40" value="${esc(p.name)}" placeholder="예) 2027 시즌 · U15" /></label>
-          <label class="mn-fld"><span>시작 *</span><input type="date" data-k="start" value="${esc(p.start)}" /></label>
-          <label class="mn-fld"><span>끝 *</span><input type="date" data-k="end" value="${esc(p.end)}" /></label>
-          <label class="mn-fld"><span>그룹 이름표</span><input data-k="label" maxlength="20" value="${esc(p.label)}" placeholder="예) U15 GK (실명 X)" /></label>
-        </div>${seasonSvg(p, wk)}<p class="pl-legend">${POST.slice(1).map(([, n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("")}<span><i style="background:#ffcf1f;border-radius:50%"></i>공식 경기</span><span><i style="background:#8b8b8b;border-radius:50%"></i>연습 경기</span></p></div>
-
-        <div class="mn-card"><div class="wk-h"><h4>경기 날짜 <small>${p.matches.length}경기 · MD 자동</small></h4><button type="button" class="mn-btn ghost sm" data-addm>+ 경기</button></div>
-          <div class="wk-list">${p.matches.map((m, i) => `<div class="wk-row" data-m="${i}"><input type="date" data-mf="date" value="${esc(m.date)}" /><input data-mf="opp" maxlength="30" value="${esc(m.opp)}" placeholder="상대" /><input data-mf="comp" maxlength="30" value="${esc(m.comp)}" placeholder="대회" />${sel("mf", "type", MTYPE, m.type || "OFF")}<button type="button" class="mn-ic" data-rmm aria-label="빼기">✕</button></div>`).join("") || `<p class="mn-small">경기 없음</p>`}</div></div>
-
-        <div class="mn-card"><div class="wk-h"><h4>블록 (몇 주 단위 주제) <small>길이 · 가벼운 주: 코치가 정함</small></h4><button type="button" class="mn-btn ghost sm" data-addb>+ 블록</button></div>
-          <div class="wk-blocks">${p.blocks.map((b, i) => `<div class="wk-blk" data-b="${i}" style="--pc:${PC(b.post)[2]}"><input class="wk-bname" data-bf="name" maxlength="30" value="${esc(b.name)}" /><label><span>시작 주</span><input type="date" data-bf="start" value="${esc(b.start)}" /></label><label><span>주</span><input data-bf="weeks" inputmode="numeric" maxlength="1" value="${esc(b.weeks)}" /></label><label><span>PoST 중심</span>${sel("bf", "post", POST.map(([a, n]) => [a, n]), b.post)}</label><label><span>가벼운 주</span>${sel("bf", "deload", [["", "없음"], ["LAST", "마지막 주"]], b.deload)}</label><button type="button" class="mn-ic" data-rmb aria-label="빼기">✕</button>
-            <div class="wk-btags">${TG.chips(b.tags)}<button type="button" class="mn-btn ghost sm" data-btag>${b.tags.length ? "주제 고치기" : "+ 주제"}</button><input class="wk-goal" data-bf="goal" maxlength="200" value="${esc(b.goal)}" placeholder="블록 목표" /></div></div>`).join("")}</div></div>
-
-        <div class="mn-card"><div class="wk-nav"><button type="button" class="mn-btn ghost sm" data-wk="-1">‹ 지난주</button><div><b>${fmtD(wk)} ~ ${fmtD(add(wk, 6))}</b><small>${bl ? `${esc(bl.name)}${bl.post ? " · " + PC(bl.post)[1] : ""}${bl.deload && add(monday(bl.start), 7 * ((num(bl.weeks) || 1) - 1)) === wk ? " · 가벼운 주" : ""}` : "블록 밖"}</small></div><button type="button" class="mn-btn ghost sm" data-wk="1">다음 주 ›</button></div>
-          <div class="wk-days">${days.map((d, i) => { const x = dayOf(p, d), m = p.matches.find((y) => y.date === d), out = d < p.start || d > p.end;
-            return `<div class="wk-day ${x.md === "MD" ? "match" : ""} ${out ? "out" : ""}" data-d="${d}" style="--ic:${INTC[x.int] || "#333"}">
-              <div class="wk-dh"><b>${WD[i]} ${+d.slice(8)}</b><em>${esc(x.md)}</em></div>${m ? `<p class="wk-m">vs ${esc(m.opp || "상대")}${m.comp ? ` · ${esc(m.comp)}` : ""}</p>` : ""}
-              <label><span>날 성격</span>${sel("df", "dayType", DTYPE, x.dayType)}</label>
-              <label><span>목표 강도</span>${sel("df", "int", INT, x.int)}</label>
-              <div class="wk-3"><label><span>RPE</span><input data-df="rpeT" inputmode="numeric" maxlength="2" value="${esc(x.rpeT ?? "")}" /></label><label><span>분</span><input data-df="minP" inputmode="numeric" maxlength="3" value="${esc(x.minP ?? "")}" /></label><label><span>다이빙</span><input data-df="diveP" inputmode="numeric" maxlength="3" value="${esc(x.diveP ?? "")}" /></label></div>
-              <label><span>세션 #번호</span><input data-df="ses" maxlength="20" value="${esc(x.ses ?? "")}" placeholder="예) 12" /></label>
-              ${x.ses ? `<div class="wk-ses">${String(x.ses).split(/[ ,]+/).filter(Boolean).map((n) => `<a href="#/tactics/t/${esc(n.replace(/\D/g, ""))}">#${esc(n.replace(/\D/g, ""))}</a>`).join("")}${KT.hooks && KT.hooks.getPlan ? `<button type="button" class="wk-fill" data-fill title="연결한 세션의 시간 · 다이빙 · RPE로 채우기">채우기</button>` : ""}</div>` : ""}
-              <input class="wk-note" data-df="note" maxlength="200" value="${esc(x.note ?? "")}" placeholder="메모" /></div>`; }).join("")}</div>
-          <div class="wk-tot"><span>이번 주 계획</span><b>${T.min}분</b><b>다이빙 ${T.dive}회</b><b>sRPE ${Math.round(T.srpe)} AU</b><button type="button" class="mn-btn ghost sm" data-res>${showRes ? "연구 예시 닫기" : "연구 예시 보기"}</button></div>
-          ${showRes ? resHtml(p, days) : ""}
-          <p class="mn-small">기본값: 키퍼랩 제안 · MD-1 낮음만 연구 4편 공통 · 고친 날은 직접 정한 값 유지</p></div>`;
-      B = bar(host, () => p, onSave, print, (d) => (!d.name.trim() ? "시즌 이름을 넣어 주세요" : !d.start || !d.end ? "시작 · 끝 날짜를 넣어 주세요" : d.end < d.start ? "끝이 시작보다 빨라요" : diff(d.start, d.end) > 460 ? "시즌은 15개월까지예요" : ""));
+      const f = D(mon + "-01"), st = monday(mon + "-01"), weeks = [];
+      let cells = WD.map((w) => `<div class="wk2-h">${w}</div>`).join("");
+      for (let i = 0; i < 42; i++) { const d = add(st, i), x = dayOf(p, d), m = p.matches.find((y) => y.date === d), out = d.slice(0, 7) !== mon, off = d < p.start || d > p.end;
+        if (i % 7 === 0) weeks.push(d);
+        cells += `<button type="button" class="wk2-c ${out ? "out" : ""} ${off ? "off" : ""} ${x.md === "MD" ? "game" : ""} ${d === today() ? "today" : ""}" data-day="${d}" style="--ic:${INTC[x.int] || "transparent"}"><span class="n">${+d.slice(8)}</span><b>${x.md === "MD" ? "⚽" : esc(x.md === "경기 없는 주" ? "" : x.md)}</b><small>${m ? esc(m.opp || "경기") : esc((DTYPE.find((t) => t[0] === x.dayType) || [, ""])[1])}</small>${x.minP || x.diveP ? `<i>${x.minP ? x.minP + "분" : ""}${x.diveP ? ` · 다이빙 ${x.diveP}` : ""}</i>` : ""}${x.ses ? `<em>#${esc(String(x.ses).split(/[ ,]+/)[0])}</em>` : ""}</button>`; }
+      host.innerHTML = `<div class="mn-card wk2-top"><input class="pl-title" data-k="name" maxlength="40" value="${esc(p.name)}" placeholder="시즌 이름 (예: 2027 시즌 · U15)" />
+          <div class="pl-hrow"><input type="date" data-k="start" value="${esc(p.start)}" /><span class="mn-small">~</span><input type="date" data-k="end" value="${esc(p.end)}" /><span class="mn-small">경기 ${p.matches.length}</span><button type="button" class="tp-btn" data-more>${more ? "접기 ▴" : "블록 · 이름표 ▾"}</button></div>
+          ${seasonSvg(p, monday(today()))}
+          ${more ? `<div class="wk2-more"><label class="mn-fld"><span>그룹 이름표</span><input data-k="label" maxlength="20" value="${esc(p.label)}" placeholder="U15 GK" /></label>
+            <div class="wk-blocks">${p.blocks.map((b, i) => `<div class="wk-blk" data-b="${i}" style="--pc:${PC(b.post)[2]}"><input class="wk-bname" data-bf="name" maxlength="30" value="${esc(b.name)}" /><label><span>시작 주</span><input type="date" data-bf="start" value="${esc(b.start)}" /></label><label><span>주</span><input data-bf="weeks" inputmode="numeric" maxlength="1" value="${esc(b.weeks)}" /></label><label><span>PoST</span>${sel("bf", "post", POST.map(([a, n]) => [a, n]), b.post)}</label><label><span>가벼운 주</span>${sel("bf", "deload", [["", "없음"], ["LAST", "마지막 주"]], b.deload)}</label><button type="button" class="mn-ic" data-rmb aria-label="빼기">✕</button>
+              <div class="wk-btags">${TG.chips(b.tags)}<button type="button" class="mn-btn ghost sm" data-btag>${b.tags.length ? "주제" : "+ 주제"}</button></div></div>`).join("")}</div><button type="button" class="mn-btn ghost sm" data-addb>+ 블록</button></div>` : ""}</div>
+        <div class="mn-card"><div class="wk2-nav"><button type="button" class="tp-btn" data-mon="-1">‹</button><b>${f.getFullYear()}년 ${f.getMonth() + 1}월</b><button type="button" class="tp-btn" data-mon="1">›</button><span class="wk2-leg"><span><i style="background:${INTC.L}"></i>낮음</span><span><i style="background:${INTC.M}"></i>중간</span><span><i style="background:${INTC.H}"></i>높음</span></span><button type="button" class="tp-btn" data-res>연구 예시</button></div>
+          <div class="wk2-cal">${cells}</div>
+          <div class="wk2-weeks">${weeks.map((w) => { const T = weekTotals(p, w); return `<div><small>${fmtD(w).slice(5)} 주</small><b>${T.min}<i>분</i></b><b>${T.dive}<i>다이빙</i></b><b>${Math.round(T.srpe)}<i>sRPE</i></b></div>`; }).join("")}</div>
+          <p class="mn-small">날짜를 누르면 경기 · 성격 · 강도를 바꿔요 · MD는 경기 날짜로 자동 · 기본값은 키퍼랩 제안</p></div>`;
+      B = bar(host, () => p, onSave, print, (d) => (!d.name.trim() ? "시즌 이름을 넣어 주세요" : !d.start || !d.end ? "기간을 넣어 주세요" : d.end < d.start ? "끝이 시작보다 빨라요" : diff(d.start, d.end) > 460 ? "시즌은 15개월까지예요" : ""));
       bind();
     };
+    function dayPick(d) {
+      const x = dayOf(p, d), m = p.matches.find((y) => y.date === d);
+      const mm = modal(`<h3>${fmtD(d)} ${WD[(D(d).getDay() + 6) % 7]} <span class="wk2-md" style="color:${INTC[x.int] || "#ccc"}">${x.md === "경기 없는 주" ? "MD —" : x.md}</span></h3>
+        <div class="wk2-pk"><p>경기</p>${m ? `<div class="pl-hrow"><input data-m="opp" maxlength="30" value="${esc(m.opp || "")}" placeholder="상대" /><input data-m="comp" maxlength="30" value="${esc(m.comp || "")}" placeholder="대회" /><button type="button" class="tp-btn danger" data-unmatch>경기 빼기</button></div>` : `<button type="button" class="mn-btn" data-match>⚽ 이날 경기 넣기</button>`}</div>
+        ${x.md !== "MD" ? `<div class="wk2-pk"><p>날 성격</p>${UI.kinds("dayType", x.dayType, DTYPE.filter((t) => t[0] && t[0] !== "MATCH").map(([k, n]) => [k, n, "#9aa0a6"]))}</div>
+        <div class="wk2-pk"><p>강도</p>${UI.kinds("int", x.int, [["L", "낮음", INTC.L], ["M", "중간", INTC.M], ["H", "높음", INTC.H]])}</div>
+        <div class="wk2-pk"><p>목표 RPE</p>${UI.rpe("rpeT", x.rpeT ?? "", { sm: true })}</div>
+        <div class="wk2-pk pl-hrow">${UI.step("minP", x.minP ?? "", { label: "분", min: 0, max: 240, inc: 10 })}${UI.step("diveP", x.diveP ?? "", { label: "다이빙", min: 0, max: 150, inc: 5 })}<input class="wk2-ses" data-ses maxlength="20" value="${esc(x.ses ?? "")}" placeholder="세션 #번호" />${KT.hooks && KT.hooks.getPlan ? `<button type="button" class="tp-btn" data-fill>세션으로 채우기</button>` : ""}</div>` : ""}
+        <div class="mn-row end">${p.days[d] ? `<button type="button" class="mn-btn ghost" data-reset>기본값으로</button>` : ""}<button type="button" class="mn-btn" data-ok>확인</button></div>`);
+      const el = mm.el, setD = (k, v) => { p.days[d] = { ...(p.days[d] || {}), [k]: v }; };
+      UI.bind(el, (k, v) => setD(k, v));
+      const ses = el.querySelector("[data-ses]"); if (ses) ses.oninput = () => setD("ses", ses.value);
+      el.querySelectorAll("[data-m]").forEach((i) => (i.oninput = () => { m[i.dataset.m] = i.value; }));
+      const mt = el.querySelector("[data-match]"); if (mt) mt.onclick = () => { p.matches.push({ date: d, opp: "", comp: "", type: "OFF" }); p.matches.sort((a, b) => a.date.localeCompare(b.date)); mm.close(); draw(); dayPick(d); };
+      const um = el.querySelector("[data-unmatch]"); if (um) um.onclick = () => { p.matches = p.matches.filter((y) => y.date !== d); mm.close(); draw(); };
+      const rs = el.querySelector("[data-reset]"); if (rs) rs.onclick = () => { delete p.days[d]; mm.close(); draw(); };
+      const fl = el.querySelector("[data-fill]"); if (fl) fl.onclick = async () => { const ns = String((p.days[d] || {}).ses || "").split(/[ ,]+/).map((y) => +y.replace(/\D/g, "")).filter(Boolean); let min = 0, dive = 0, rs2 = 0, ok = 0;
+        for (const n of ns) { try { const pl = await KT.hooks.getPlan(n); if (pl && KT.plan) { const c = KT.plan.calc(KT.plan.norm(pl)); min += c.min; dive += c.dive; rs2 += c.srpe || 0; ok++; } } catch (e) { /* 못 연 세션 */ } }
+        if (!ok) return toast("세션을 열 수 없어요 · 이 기기에서 만든 번호인지 확인해 주세요"); setD("minP", String(min)); setD("diveP", String(dive)); if (min && rs2) setD("rpeT", String(Math.round(rs2 / min))); mm.close(); draw(); toast(`세션 ${ok}개로 채웠어요`); };
+      el.querySelector("[data-ok]").onclick = () => { mm.close(); draw(); };
+    }
+    function bind() {
+      const re = () => { const y = window.scrollY; draw(); window.scrollTo(0, y); };
+      $$("[data-k]", host).forEach((el) => (el.onchange = el.oninput = (e) => { p[el.dataset.k] = el.value; if (el.type === "date" && e.type === "change") re(); else B.upd(); }));
+      $("[data-more]", host).onclick = () => { more = !more; re(); };
+      $$("[data-mon]", host).forEach((b) => (b.onclick = () => { const d = D(mon + "-01"); d.setMonth(d.getMonth() + +b.dataset.mon); mon = ymd(d).slice(0, 7); re(); }));
+      $$("[data-day]", host).forEach((c) => (c.onclick = () => dayPick(c.dataset.day)));
+      $("[data-res]", host).onclick = () => { const wk = monday(today() >= p.start && today() <= p.end ? today() : mon + "-01"), days = [...Array(7)].map((_, i) => add(wk, i)); modal(`<h3>연구 예시 · ${fmtD(wk)} 주</h3>${resHtml(p, days)}`, true); };
+      if (more) {
+        const ab = $("[data-addb]", host); if (ab) ab.onclick = () => { const last = p.blocks[p.blocks.length - 1]; const st = last && last.start ? add(monday(last.start), 7 * (num(last.weeks) || 1)) : monday(today()); p.blocks.push({ name: `블록 ${p.blocks.length + 1}`, start: st, weeks: 4, tags: [], post: "", deload: "", goal: "" }); re(); };
+        $$("[data-b]", host).forEach((row) => { const i = +row.dataset.b;
+          row.querySelectorAll("[data-bf]").forEach((el) => (el.onchange = el.oninput = (e) => { let v = el.value; if (el.dataset.bf === "weeks") { v = v.replace(/\D/g, ""); if (+v > 8) v = "8"; } p.blocks[i][el.dataset.bf] = v; if (e.type === "change" && ["start", "weeks", "post", "deload"].includes(el.dataset.bf)) re(); else B.upd(); }));
+          row.querySelector("[data-rmb]").onclick = () => { p.blocks.splice(i, 1); re(); };
+          row.querySelector("[data-btag]").onclick = () => TG.picker(p.blocks[i].tags, (v) => { p.blocks[i].tags = v.slice(0, 4); re(); }, { title: `${p.blocks[i].name} 주제`, max: 4 }); });
+      }
+    }
     function resHtml(p, days) {
       const mine = days.map((d) => { const x = dayOf(p, d); return { md: x.md, r: num(x.rpeT), dv: num(x.diveP) }; });
       const chart = (R, val) => `<div class="wk-rc"><p>${esc(R.n)}</p><div class="wk-bars">${mine.map((x) => { const rv = R.v ? R.v[x.md] : null, mv = val(x);
         return `<div><span class="g" style="height:${rv != null ? (rv / R.max) * 100 : 0}%" title="${rv != null ? `연구 ${rv}${R.unit}` : ""}"></span><span class="o" style="height:${mv != null ? (mv / R.max) * 100 : 0}%" title="${mv != null ? `우리 계획 ${mv}` : ""}"></span><small>${esc(x.md.replace("경기 없는 주", "-"))}</small></div>`; }).join("")}</div></div>`;
-      return `<div class="wk-res"><p class="mn-small">${esc(NOTE)}</p>
-        ${chart(RES[0], (x) => x.r)}${chart(RES[1], (x) => x.dv)}
-        <div class="wk-rc"><p>${esc(RES[2].n)} — 우리 칸 없음 (참고만)</p><div class="wk-bars">${mine.map((x) => { const rv = RES[2].v[x.md]; return `<div><span class="g" style="height:${rv != null ? (rv / RES[2].max) * 100 : 0}%" title="${rv != null ? rv + "m" : ""}"></span><small>${esc(x.md.replace("경기 없는 주", "-"))}</small></div>`; }).join("")}</div></div>
-        <div class="wk-rc"><p>${esc(RES[3].n)}</p><div class="wk-txt">${mine.map((x) => `<div><small>${esc(x.md.replace("경기 없는 주", "-"))}</small><b>${esc(RES[3].txt[x.md] || "")}</b></div>`).join("")}</div></div>
-        <p class="pl-legend"><span><i style="background:#555"></i>연구 예시</span><span><i style="background:#ff7a45"></i>우리 계획</span><span class="mn-small">연구는 프로 GK 1~4명 · 한 팀 기록이라 그대로 따라 할 정답이 아니에요. 센 방법(장비 · RPE)도 달라요.</span></p></div>`;
-    }
-    function bind() {
-      const re = () => { const y = window.scrollY; draw(); window.scrollTo(0, y); };
-      $$("[data-k]", host).forEach((el) => (el.onchange = el.oninput = () => { p[el.dataset.k] = el.value; if (el.type === "date") re(); else B.upd(); }));
-      $("[data-addm]", host).onclick = () => { p.matches.push({ date: add(wk, 5), opp: "", comp: "", type: "OFF" }); re(); };
-      $$("[data-m]", host).forEach((row) => { const i = +row.dataset.m;
-        row.querySelectorAll("[data-mf]").forEach((el) => (el.onchange = el.oninput = (e) => { p.matches[i][el.dataset.mf] = el.value; if (el.type === "date" || el.tagName === "SELECT") { if (e.type === "change") { p.matches.sort((a, b) => (a.date || "").localeCompare(b.date || "")); re(); } } else B.upd(); }));
-        row.querySelector("[data-rmm]").onclick = () => { p.matches.splice(i, 1); re(); }; });
-      $("[data-addb]", host).onclick = () => { const last = p.blocks[p.blocks.length - 1]; const st = last && last.start ? add(monday(last.start), 7 * (num(last.weeks) || 1)) : wk; p.blocks.push({ name: `블록 ${p.blocks.length + 1}`, start: st, weeks: 4, tags: [], post: "", deload: "", goal: "" }); re(); };
-      $$("[data-b]", host).forEach((row) => { const i = +row.dataset.b;
-        row.querySelectorAll("[data-bf]").forEach((el) => (el.onchange = el.oninput = (e) => { let v = el.value; if (el.dataset.bf === "weeks") { v = v.replace(/\D/g, ""); if (+v > 8) v = "8"; } p.blocks[i][el.dataset.bf] = v; if (e.type === "change" && ["start", "weeks", "post", "deload"].includes(el.dataset.bf)) re(); else B.upd(); }));
-        row.querySelector("[data-rmb]").onclick = () => { p.blocks.splice(i, 1); re(); };
-        row.querySelector("[data-btag]").onclick = () => TG.picker(p.blocks[i].tags, (v) => { p.blocks[i].tags = v.slice(0, 4); re(); }, { title: `${p.blocks[i].name} 주제`, max: 4 }); });
-      $$("[data-wk]", host).forEach((b) => (b.onclick = () => { wk = add(wk, 7 * +b.dataset.wk); re(); }));
-      $$("[data-d]", host).forEach((card) => { const d = card.dataset.d;
-        card.querySelectorAll("[data-df]").forEach((el) => (el.onchange = el.oninput = (e) => { const k = el.dataset.df; let v = el.value; if (["rpeT", "minP", "diveP"].includes(k)) { v = v.replace(/\D/g, ""); if (k === "rpeT" && +v > 10) v = "10"; }
-          p.days[d] = { ...(p.days[d] || {}), [k]: v }; if (el.tagName === "SELECT" || (k === "ses" && e.type === "change")) re(); else { const T = weekTotals(p, wk); const t = $(".wk-tot", host); if (t) t.querySelectorAll("b").forEach((b, j) => (b.textContent = [`${T.min}분`, `다이빙 ${T.dive}회`, `sRPE ${Math.round(T.srpe)} AU`][j])); B.upd(); } }));
-        const f = card.querySelector("[data-fill]"); if (f) f.onclick = async () => { const ns = String((p.days[d] || {}).ses || "").split(/[ ,]+/).map((x) => +x.replace(/\D/g, "")).filter(Boolean); let min = 0, dive = 0, rs = 0, ok = 0;
-          for (const n of ns) { try { const pl = await KT.hooks.getPlan(n); if (pl && KT.plan) { const c = KT.plan.calc(KT.plan.norm(pl)); min += c.min; dive += c.dive; rs += c.srpe || 0; ok++; } } catch (e) { /* 못 연 세션 */ } }
-          if (!ok) return toast("연결한 세션을 열 수 없어요 · 이 기기에서 만든 세션 번호인지 확인해 주세요");
-          p.days[d] = { ...(p.days[d] || {}), minP: String(min), diveP: String(dive), rpeT: min && rs ? String(Math.round(rs / min)) : (p.days[d] || {}).rpeT }; re(); toast(`세션 ${ok}개로 채웠어요`); }; });
-      $("[data-res]", host).onclick = () => { showRes = !showRes; re(); };
+      return `<div class="wk-res">${chart(RES[0], (x) => x.r)}${chart(RES[1], (x) => x.dv)}<div class="wk-rc"><p>${esc(RES[3].n)}</p><div class="wk-txt">${mine.map((x) => `<div><small>${esc(x.md.replace("경기 없는 주", "-"))}</small><b>${esc(RES[3].txt[x.md] || "")}</b></div>`).join("")}</div></div>
+        <p class="pl-legend"><span><i style="background:#555"></i>연구 예시</span><span><i style="background:#ff7a45"></i>우리 계획</span></p><p class="mn-small">${esc(NOTE)}</p></div>`;
     }
     draw();
     return { get: () => clone(p) };

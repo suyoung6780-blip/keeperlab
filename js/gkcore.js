@@ -31,8 +31,7 @@
     const prev = ds.filter((x) => x < date).pop(), next = ds.find((x) => x > date);
     const a = prev ? diff(prev, date) : null, b = next ? diff(date, next) : null;
     if (a != null && a <= 3 && (b == null || b > a)) return `MD+${a}`;
-    if (b != null && b <= 7) return `MD-${b}`;
-    if (a != null && a <= 7) return `MD+${a}`;
+    if (b != null && b <= 5) return `MD-${b}`; // MD+1~+3 · MD-5~-1 만
     return "";
   }
   const MD_DEF = { MD: ["경기", ""], "MD+1": ["회복", "낮음"], "MD+2": ["회복", "낮음"], "MD+3": ["배우는 날", "중간"], "MD-5": ["배우는 날", "중간"], "MD-4": ["배우는 날", "높음"], "MD-3": ["배우는 날", "높음"], "MD-2": ["경기 준비", "중간"], "MD-1": ["경기 준비", "낮음"] };

@@ -1456,12 +1456,38 @@
      일정: 월 · 주 · 목록 · 반복 · 끌어서 옮기기
      ========================================================= */
   let cview = "month", cref = today(), cfil = "";
+  // ---------- MD 관리 (12/29): 경기 날짜로 MD 자동 · 날 성격 · 강도는 기본값(키퍼랩 제안) 또는 코치가 누른 값 (D.mdPlan) ----------
+  const GK_INTC = { l: "#4fc3f7", m: "#ffcf1f", h: "#ff7a45" }, GK_INTN = { l: "낮음", m: "중간", h: "높음" }, GK_TYPES = ["회복", "배우는 날", "경기 준비", "쉼"];
+  const gkGames = () => [...D.events.filter((e) => e.type === "game").map((e) => e.date), ...D.matches.map((m) => m.date)];
+  function gkMdDay(ds) {
+    const G = window.GK; if (!G) return {}; const md = G.mdOf(ds, gkGames()), def = G.MD_DEF[md] || ["", ""], o = (D.mdPlan || {})[ds] || {};
+    const intK = { "낮음": "l", "중간": "m", "높음": "h" }[def[1]] || "";
+    const ge = D.events.find((e) => e.date === ds && e.type === "game"), gm = D.matches.find((m) => m.date === ds);
+    return { md, type: o.type ?? (md === "MD" ? "경기" : def[0]), int: o.int ?? (md === "MD" ? "h" : intK), custom: !!(o.type || o.int), opp: gm ? gm.opp : ge ? ge.title : "" };
+  }
+  function gkMdPick(ds) {
+    const x = gkMdDay(ds), ge = D.events.find((e) => e.date === ds && e.type === "game");
+    modal(`<h3>${fmtD(ds)} ${wdOf(ds)} <span class="gk-md gk-i-${x.int}">${x.md || "MD —"}</span></h3>
+      <p class="sub">경기 · 날 성격 · 강도를 누르면 바로 저장돼요</p>
+      <div class="gk-pk"><p>경기</p><button type="button" class="b ${ge ? "pri" : ""}" data-pg>${ge ? "⚽ 경기 있음 (누르면 빼기)" : "⚽ 이날 경기 넣기"}</button></div>
+      <div class="gk-pk"><p>날 성격</p><div class="seg">${GK_TYPES.map((t) => `<button data-pt="${t}" class="${x.type === t ? "on" : ""}">${t}</button>`).join("")}</div></div>
+      <div class="gk-pk"><p>강도</p><div class="gk-ints">${["l", "m", "h"].map((k) => `<button data-pi="${k}" class="${x.int === k ? "on" : ""}" style="--c:${GK_INTC[k]}">${GK_INTN[k]}</button>`).join("")}</div></div>
+      <div class="acts" style="justify-content:space-between;margin-top:14px">${x.custom ? `<button class="b ghost sm" data-pr>기본값으로</button>` : "<span></span>"}<span><a class="b" href="#log/new?date=${ds}" data-x2>${ic("plus")}이날 일지</a> <button class="b pri" data-x>닫기</button></span></div>`, (c, close) => {
+      const done = () => { save(); close(); V.cal(); };
+      const setO = (k, v) => { D.mdPlan ||= {}; D.mdPlan[ds] = { ...(D.mdPlan[ds] || {}), [k]: v }; done(); };
+      $("[data-pg]", c).onclick = () => { if (ge) D.events = D.events.filter((e) => e !== ge); else D.events.push({ id: uid(), date: ds, time: "", type: "game", title: "경기" }); done(); toast(ge ? "경기를 뺐어요" : "경기를 넣었어요 · MD가 다시 계산돼요"); };
+      $$("[data-pt]", c).forEach((b) => b.onclick = () => setO("type", b.dataset.pt));
+      $$("[data-pi]", c).forEach((b) => b.onclick = () => setO("int", b.dataset.pi));
+      const pr = $("[data-pr]", c); if (pr) pr.onclick = () => { delete D.mdPlan[ds]; done(); };
+      $("[data-x]", c).onclick = close; $("[data-x2]", c).onclick = close;
+    });
+  }
   V.cal = (arg) => {
     if (arg === "plan") cview = "plan";
     const ref = new Date(cref + "T00:00");
     const title = cview === "week" ? (() => { const s = new Date(ref); s.setDate(s.getDate() - s.getDay()); const e = new Date(s); e.setDate(e.getDate() + 6); return `${s.getMonth() + 1}.${s.getDate()} – ${e.getMonth() + 1}.${e.getDate()}`; })() : `${ref.getFullYear()}년 ${ref.getMonth() + 1}월`;
     main().innerHTML = hd("Schedule", title, "날짜를 누르면 추가 · 일정을 끌어서 다른 날로 옮겨요 · 매주 반복도 한 번에",
-      `<div class="seg" id="cv"><button data-v="month" class="${cview === "month" ? "on" : ""}">월</button><button data-v="week" class="${cview === "week" ? "on" : ""}">주</button><button data-v="list" class="${cview === "list" ? "on" : ""}">목록</button><button data-v="plan" class="${cview === "plan" ? "on" : ""}">한달 일정표</button></div><button class="b icon" id="cP" aria-label="이전">‹</button><button class="b" id="cT">오늘</button><button class="b icon" id="cN" aria-label="다음">›</button><button class="b pri" id="cA">${ic("plus")}일정</button>`) + `<div class="ptools"><div class="seg" id="cF"><button data-c="" class="${!cfil ? "on" : ""}">전체</button>${ctxList().map((c) => `<button data-c="${esc(c)}" class="${cfil === c ? "on" : ""}"><i class="cx" style="background:${ctxColor(c)}"></i>${esc(c)}</button>`).join("")}</div></div><div id="cbody"></div>
+      `<div class="seg" id="cv"><button data-v="month" class="${cview === "month" ? "on" : ""}">월</button><button data-v="week" class="${cview === "week" ? "on" : ""}">주</button><button data-v="list" class="${cview === "list" ? "on" : ""}">목록</button><button data-v="md" class="${cview === "md" ? "on" : ""}">MD 계획</button><button data-v="plan" class="${cview === "plan" ? "on" : ""}">한달 일정표</button></div><button class="b icon" id="cP" aria-label="이전">‹</button><button class="b" id="cT">오늘</button><button class="b icon" id="cN" aria-label="다음">›</button><button class="b pri" id="cA">${ic("plus")}일정</button>`) + `<div class="ptools"><div class="seg" id="cF"><button data-c="" class="${!cfil ? "on" : ""}">전체</button>${ctxList().map((c) => `<button data-c="${esc(c)}" class="${cfil === c ? "on" : ""}"><i class="cx" style="background:${ctxColor(c)}"></i>${esc(c)}</button>`).join("")}</div></div><div id="cbody"></div>
       <div class="acts" style="margin-top:12px">${ETYPES.map(([k, n, c]) => `<span class="pill"><i style="--c:${c}"></i>${n}</span>`).join("")}<span class="sub" style="margin-left:8px">네모 = 구분</span></div>`;
     $$("#cF button").forEach((b) => b.onclick = () => { cfil = b.dataset.c; V.cal(); });
     $$("#cv button").forEach((b) => b.onclick = () => { cview = b.dataset.v; history.replaceState(null, "", "#cal" + (cview === "plan" ? "/plan" : "")); V.cal(); });
@@ -1473,17 +1499,29 @@
     const dayEvs = (ds) => D.events.filter((e) => e.date === ds && (!cfil || e.ctx === cfil)).sort((a, b) => (a.time || "").localeCompare(b.time || ""));
     const b = $("#cbody");
     if (cview === "plan") { mm = cref.slice(0, 7); return planView(b); }
+    if (cview === "md") {
+      // MD 계획 (12/29): 한 달을 MD로 보기 · 날짜 누르면 날 성격 · 강도 · 경기를 버튼으로
+      const first = new Date(ref.getFullYear(), ref.getMonth(), 1), start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
+      let h = ["월", "화", "수", "목", "금", "토", "일"].map((d) => `<div class="h">${d}</div>`).join(""), wk = [];
+      for (let i = 0; i < 42; i++) { const d = new Date(start); d.setDate(start.getDate() + i); const ds = ymd(d), x = gkMdDay(ds), lg = D.logs.filter((l) => l.date === ds), G = window.GK;
+        const ld = lg.reduce((a, l) => { const c = G ? G.sessionCalc(l) : { min: 0, dive: 0 }; return { min: a.min + c.min, dive: a.dive + c.dive }; }, { min: 0, dive: 0 });
+        h += `<button type="button" class="gk-mdc ${d.getMonth() !== ref.getMonth() ? "out" : ""} ${ds === today() ? "today" : ""} ${x.md === "MD" ? "game" : ""}" data-mdday="${ds}" style="--ic:${GK_INTC[x.int] || "transparent"}"><span class="n">${d.getDate()}</span><b>${x.md === "MD" ? "⚽ 경기" : x.md || ""}</b><small>${x.md === "MD" ? esc(x.opp || "") : esc(x.type || "")}</small>${lg.length ? `<i class="gk-mdl">${lg.length}일지 · ${ld.min}분${ld.dive ? ` · 다이빙 ${ld.dive}` : ""}</i>` : ""}</button>`;
+        if (i % 7 === 6) { const ws = ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 6)); wk.push(ws); } }
+      b.innerHTML = `<div class="gk-mdcal">${h}</div><div class="gk-mdleg"><span><i style="background:${GK_INTC.l}"></i>낮음</span><span><i style="background:${GK_INTC.m}"></i>중간</span><span><i style="background:${GK_INTC.h}"></i>높음</span><span class="sub">날짜를 누르면 경기 · 날 성격 · 강도를 바꿔요 · 경기 날짜로 MD 자동</span></div><p class="sub">${esc(window.GK ? GK.MD_NOTE : "")}</p>`;
+      $$("[data-mdday]", b).forEach((c) => c.onclick = () => gkMdPick(c.dataset.mdday));
+      return;
+    }
     if (cview === "month") {
       const first = new Date(ref.getFullYear(), ref.getMonth(), 1), start = new Date(first); start.setDate(1 - first.getDay());
       let h = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].map((d) => `<div class="h">${d}</div>`).join("");
-      for (let i = 0; i < 42; i++) { const d = new Date(start); d.setDate(start.getDate() + i); const ds = ymd(d); h += `<div class="c ${d.getMonth() !== ref.getMonth() ? "out" : ""} ${ds === today() ? "today" : ""}" data-day="${ds}"><span class="n">${d.getDate()}</span>${logEvs(ds)}${dayEvs(ds).map(evHtml).join("")}</div>`; }
+      for (let i = 0; i < 42; i++) { const d = new Date(start); d.setDate(start.getDate() + i); const ds = ymd(d); const mdx = gkMdDay(ds); h += `<div class="c ${d.getMonth() !== ref.getMonth() ? "out" : ""} ${ds === today() ? "today" : ""}" data-day="${ds}"><span class="n">${d.getDate()}${mdx.md ? `<em class="gk-md gk-i-${mdx.int}">${mdx.md}</em>` : ""}</span>${logEvs(ds)}${dayEvs(ds).map(evHtml).join("")}</div>`; }
       b.innerHTML = `<div class="cal">${h}</div>`;
     } else if (cview === "week") {
       const s = new Date(ref); s.setDate(s.getDate() - s.getDay()); let h = "";
       // MD (12/29): 경기 일정 · 경기 기록 날짜로 MD+1 ~ MD-1 자동 · 날 성격 · 강도 기본값(키퍼랩 제안) · 이번 주 계획 합계(일지 훈련)
       const G = window.GK, games = [...D.events.filter((e) => e.type === "game").map((e) => e.date), ...D.matches.map((m) => m.date)];
       let wMin = 0, wDive = 0, wS = 0, wHas = false;
-      for (let i = 0; i < 7; i++) { const d = new Date(s); d.setDate(s.getDate() + i); const ds = ymd(d); const md = G ? G.mdOf(ds, games) : "", df = G && G.MD_DEF[md];
+      for (let i = 0; i < 7; i++) { const d = new Date(s); d.setDate(s.getDate() + i); const ds = ymd(d); const mx = gkMdDay(ds), md = mx.md || "", df = md && md !== "MD" ? [mx.type, GK_INTN[mx.int] || ""] : null;
         D.logs.filter((l) => l.date === ds).forEach((l) => { const c = G ? G.sessionCalc(l) : null; if (c) { wMin += c.min; wDive += c.dive; wS += c.srpe || 0; wHas = true; } });
         h += `<div class="wd ${ds === today() ? "today" : ""} ${md === "MD" ? "gk-mdday" : ""}" data-day="${ds}"><h4><span>${WD[i]}</span><b>${d.getDate()}</b>${md ? `<em class="gk-md">${md}</em>` : ""}</h4>${df && md !== "MD" ? `<p class="gk-dtype"><i class="gk-int gk-int-${df[1] === "높음" ? "h" : df[1] === "중간" ? "m" : "l"}"></i>${df[0]} · ${df[1]}</p>` : ""}${logEvs(ds)}${dayEvs(ds).map(evHtml).join("")}</div>`; }
       b.innerHTML = `<div class="week">${h}</div><div class="gk-wsum"><span>이번 주 일지 계획</span><b>${wMin}분</b><b>예상 다이빙 ${wDive}</b><b>계획 sRPE ${wHas && wS ? Math.round(wS) : "—"}</b><span class="sub">${esc(G ? G.MD_NOTE : "")}</span></div>`;
