@@ -2195,6 +2195,8 @@
     const ftb = document.createElement("div");
     ftb.className = "ftb"; ftb.hidden = true;
     stage.appendChild(ftb);
+    // 빈자리가 없으면 메뉴를 경기장 바로 아래에 붙임 (선수를 가리지 않게 · 휴대폰은 거의 늘 여기)
+    const ftbDock = document.createElement("div"); ftbDock.className = "ftb-dock"; stage.after(ftbDock);
 
     let state = normalize({});
     const world = createWorld(state.turf);
@@ -2761,9 +2763,7 @@
         if (canRotate(it.kind)) html += B("rotL", "⟲", "왼쪽으로 돌리기") + B("rotR", "⟳", "오른쪽으로 돌리기");
         if (person) html += B("mirror", "⇋", "좌우 반전") + B("kit", "색", "유니폼 색 바꾸기 (상의 · 반바지 · 양말)", `class="${kitOpen === (it.pid || it.id) ? "on" : ""}"`);
         html += B("front", "⤒ 앞으로", "겹칠 때 맨 앞으로") + B("back", "⤓ 뒤로", "겹칠 때 맨 뒤로");
-        // 움직임 표현 두 가지 (12/29 대표): 그림만 쓰면 [잔상 남기기] → 흐린 지금 자리 + 진한 다음 자리 · 영상으로 쓰면 [＋ 다음 위치] → 장면 순서
-        html += B("ghost", "잔상 남기기", "그림용: 지금 자리를 흐리게 남기고, 복사본을 다음 자리로 옮겨요 (도구 · 공도 됨)");
-        if (canSequence(it.kind)) html += B("copy", "＋ 다음 위치", "영상용: 같은 선수를 복사해서 다음 순서로 (재생하면 움직임)");
+        // 12/29 대표: [다음 위치] · [잔상 남기기] 빼고 진하기(%)만 — 움직임은 [+ 장면]으로
         const opv = Math.round((it.op == null ? 1 : it.op) * 100);
         html += `<span class="ftb-br"></span><span class="ftb-name ftb-part">진하기</span>` + [100, 70, 40, 20].map((v) => B("opv", v + "%", `진하기 ${v}%`, `data-v="${v}" class="tg ${opv === v ? "on" : ""}"`)).join("")
           + `<label class="ftb-range" title="진하기 직접"><input type="range" min="10" max="100" step="5" value="${opv}" data-oprange="1" aria-label="진하기 %" /><span>${opv}%</span></label>`;
@@ -2824,13 +2824,36 @@
       if (sel.t === "mark") { const m = state.marks[sel.i]; const [x, y] = P2(m.x, m.z); return [x, y - (m.kind === "text" ? unit() * 46 : unit() * 14)]; }
       if (sel.t === "zone") { const pts = zonePts(state.zones[sel.i]).map(([x, z]) => P2(x, z, 0.01)); return [pts.reduce((s, p) => s + p[0], 0) / pts.length, Math.min(...pts.map((p) => p[1]))]; }
     }
+    // 메뉴 자리 (12/29 대표 "선수들이 가려지잖아"): 선수 · 공 · 도구 · 아래 안내 줄과 가장 덜 겹치는 자리를 골라요
+    //  후보 = 고른 것의 위 · 아래 · 오른쪽 · 왼쪽 · 경기장 네 귀퉁이 · 위 가운데 · 아래 가운데 — 고른 것과 겹치면 크게 감점
     function placeToolbar() {
       if (ftb.hidden) return;
       const a = anchorOf(); if (!a) return;
-      const w = ftb.offsetWidth, h = ftb.offsetHeight;
-      const x = Math.min(W - w / 2 - 6, Math.max(w / 2 + 6, a[0]));
-      const y = Math.max(h + 6, a[1] - 10);
-      ftb.style.left = x + "px"; ftb.style.top = y + "px";
+      if (ftb.parentNode !== stage) { stage.appendChild(ftb); ftb.classList.remove("docked"); } // 떠 있는 크기로 먼저 재기
+      ftb.style.transform = "none";
+      const w = ftb.offsetWidth, h = ftb.offsetHeight, M = 8;
+      // 화면 위 자리: 사람은 발 ~ 머리(2.1m) · 공 · 도구는 작은 상자 (그린 것과 같은 카메라로 계산)
+      const boxOf = (it) => {
+        const f = P2(it.x, it.z, 0);
+        if (isPerson(it.kind)) { const t = P2(it.x, it.z, 2.1), hh = Math.max(20, f[1] - t[1]), hw = hh * 0.32; return [f[0] - hw, t[1] - 6, f[0] + hw, f[1] + 6]; }
+        const r = Math.max(10, unit() * 14); return [f[0] - r, f[1] - r, f[0] + r, f[1] + r];
+      };
+      const sb = (sel.t === "item" && boxOf(sel.it)) || [a[0] - 24, a[1] - 24, a[0] + 24, a[1] + 24];
+      const others = state.items.filter((it) => !(sel.t === "item" && it === sel.it)).map(boxOf).filter(Boolean);
+      if (hint && hint.offsetParent) { const r = hint.getBoundingClientRect(), sr = stage.getBoundingClientRect(); others.push([r.left - sr.left, r.top - sr.top, r.right - sr.left, r.bottom - sr.top]); }
+      const cx = (sb[0] + sb[2]) / 2, cy = (sb[1] + sb[3]) / 2;
+      const cands = [[cx - w / 2, sb[1] - h - M], [cx - w / 2, sb[3] + M], [sb[2] + M, cy - h / 2], [sb[0] - w - M, cy - h / 2],
+        [M, M], [W - w - M, M], [W / 2 - w / 2, M], [M, H - h - M], [W - w - M, H - h - M], [W / 2 - w / 2, H - h - M]];
+      const ov = (x, y, b) => Math.max(0, Math.min(x + w, b[2]) - Math.max(x, b[0])) * Math.max(0, Math.min(y + h, b[3]) - Math.max(y, b[1]));
+      let best = null;
+      cands.forEach(([x0, y0], i) => {
+        const x = Math.min(W - w - M, Math.max(M, x0)), y = Math.min(H - h - M, Math.max(M, y0));
+        const sc = ov(x, y, sb) * 1000 + others.reduce((t, b) => t + ov(x, y, b), 0) + Math.hypot(x + w / 2 - cx, y + h / 2 - cy) * 0.15 + i;
+        if (!best || sc < best[2]) best = [x, y, sc];
+      });
+      const clean = best[2] - Math.hypot(best[0] + w / 2 - cx, best[1] + h / 2 - cy) * 0.15 < 12; // 겹침 없음 (후보 순번 점수만)
+      if (!clean || W < 560) { ftbDock.appendChild(ftb); ftb.classList.add("docked"); ftb.style.left = ftb.style.top = ""; return; }
+      ftb.style.left = best[0] + "px"; ftb.style.top = best[1] + "px";
     }
     ftb.addEventListener("pointerdown", (e) => e.stopPropagation());
     ftb.addEventListener("change", (e) => {
@@ -2868,13 +2891,6 @@
         }
         else if (a === "op") update(it, { op: it.op == null || it.op > 0.8 ? 0.45 : it.op > 0.3 ? 0.2 : 1 });
         else if (a === "opv") update(it, { op: +v >= 100 ? 1 : +v / 100 });
-        else if (a === "ghost") { // 잔상: 지금 것은 40%로 흐리게 남기고 진한 복사본을 옆에 → 끌어서 다음 자리로
-          const c = JSON.parse(JSON.stringify(it));
-          it.op = 0.4; rebuildItem(it);
-          c.op = 1; c.id = uid(); delete c.pid; delete c.step; delete c.layer; [c.x, c.z] = clampXZ(c.x + 1.2, c.z + 0.6);
-          state.items.push(c); world.itemsG.add(makeItem(c)); select({ t: "item", it: c }); dirty();
-          if (hint) hint.textContent = "진한 쪽을 다음 자리로 끌어 옮기세요 · 흐린 쪽이 지금 자리예요"; return;
-        }
         else if (a === "ballH") update(it, { h: it.h > 0.3 ? 0 : 1.6 });
         else if (a === "act") {
           delete it.pt;
