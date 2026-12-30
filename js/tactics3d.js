@@ -2624,15 +2624,23 @@
       const take = (cur, v, info, best) => (Math.abs(v - cur) < thr && (!best || Math.abs(v - cur) < Math.abs(best.v - cur)) ? { v, ...info } : best);
       others.forEach((o) => { bx = take(x, o.x, { k: "al", o }, bx); bz = take(z, o.z, { k: "al", o }, bz); });
       // 같은 간격: 같은 줄(가로 · 세로)에 있는 두 선수 A · B 와 간격이 같아지는 자리
+      // 같은 간격 (12/30 넓힘): 같은 줄의 두 선수 A · B 에 대해 바깥(B + (B − A)) · 가운데((A + B) / 2) 모두
+      const row = thr * 1.6;
       for (let i = 0; i < others.length; i++) for (let j = 0; j < others.length; j++) {
         if (i === j) continue; const A = others[i], B = others[j];
-        if (Math.abs(A.z - B.z) < thr && Math.abs(z - A.z) < thr * 2) { const v = 2 * B.x - A.x; if (!bx || bx.k !== "al") bx = take(x, v, { k: "eq", a: A, b: B, ax: "x" }, bx); }
-        if (Math.abs(A.x - B.x) < thr && Math.abs(x - A.x) < thr * 2) { const v = 2 * B.z - A.z; if (!bz || bz.k !== "al") bz = take(z, v, { k: "eq", a: A, b: B, ax: "z" }, bz); }
+        if (Math.abs(A.z - B.z) < row && Math.abs(z - (A.z + B.z) / 2) < row * 1.5 && Math.abs(B.x - A.x) > 0.8) {
+          if (!bx || bx.k !== "al") bx = take(x, 2 * B.x - A.x, { k: "eq", pts: [A, B, null] }, bx);
+          if (i < j && (!bx || bx.k !== "al")) bx = take(x, (A.x + B.x) / 2, { k: "eq", pts: [A, null, B] }, bx);
+        }
+        if (Math.abs(A.x - B.x) < row && Math.abs(x - (A.x + B.x) / 2) < row * 1.5 && Math.abs(B.z - A.z) > 0.8) {
+          if (!bz || bz.k !== "al") bz = take(z, 2 * B.z - A.z, { k: "eq", pts: [A, B, null] }, bz);
+          if (i < j && (!bz || bz.k !== "al")) bz = take(z, (A.z + B.z) / 2, { k: "eq", pts: [A, null, B] }, bz);
+        }
       }
       if (bx) x = bx.v; if (bz) z = bz.v;
       if (bx && bx.k === "al") guides.push({ t: "line", a: [x, Math.min(z, bx.o.z) - 1.2], b: [x, Math.max(z, bx.o.z) + 1.2] });
       if (bz && bz.k === "al") guides.push({ t: "line", a: [Math.min(x, bz.o.x) - 1.2, z], b: [Math.max(x, bz.o.x) + 1.2, z] });
-      [bx, bz].forEach((q) => { if (q && q.k === "eq") guides.push({ t: "eq", pts: q.ax === "x" ? [[q.a.x, q.a.z], [q.b.x, q.b.z], [x, z]] : [[q.a.x, q.a.z], [q.b.x, q.b.z], [x, z]] }); });
+      [bx, bz].forEach((q) => { if (q && q.k === "eq") guides.push({ t: "eq", pts: q.pts.map((o) => (o ? [o.x, o.z] : [x, z])) }); });
       return clampXZ(x, z);
     }
     function drawGuides(g) {
@@ -2641,7 +2649,15 @@
       g.save(); g.lineWidth = 1.6; g.strokeStyle = "#ffd23f"; g.fillStyle = "#ffd23f"; g.shadowColor = "rgba(0,0,0,.5)"; g.shadowBlur = 3;
       guides.forEach((q) => {
         if (q.t === "line") { const a = P(q.a), b = P(q.b); g.setLineDash([6, 5]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]); }
-        else { const [A, B, C] = q.pts.map(P); [[A, B], [B, C]].forEach(([p, r]) => { g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(r[0], r[1]); g.stroke(); const mx = (p[0] + r[0]) / 2, my = (p[1] + r[1]) / 2; g.font = "700 12px system-ui"; g.textAlign = "center"; g.fillText("=", mx, my - 5); }); }
+        else { // 같은 간격: 두 칸에 실제 거리(m)
+          const W3 = q.pts, S = W3.map(P);
+          [[0, 1], [1, 2]].forEach(([i, j]) => { const p = S[i], r = S[j], m = Math.hypot(W3[j][0] - W3[i][0], W3[j][1] - W3[i][1]);
+            g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(r[0], r[1]); g.stroke();
+            [p, r].forEach(([cx, cy]) => { g.beginPath(); g.arc(cx, cy, 2.5, 0, 7); g.fill(); });
+            const lab = m.toFixed(1) + "m", mx = (p[0] + r[0]) / 2, my = (p[1] + r[1]) / 2 - 9;
+            g.font = "700 11px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; const tw = g.measureText(lab).width + 10;
+            g.shadowBlur = 0; g.fillStyle = "rgba(0,0,0,.72)"; g.fillRect(mx - tw / 2, my - 8, tw, 16); g.fillStyle = "#ffd23f"; g.fillText(lab, mx, my); g.shadowBlur = 3; });
+        }
       });
       g.restore();
     }
