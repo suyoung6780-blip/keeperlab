@@ -2638,6 +2638,13 @@
         }
       }
       if (bx) x = bx.v; if (bz) z = bz.v;
+      // 12/30 정확한 간격: 같은 줄에 붙었는데 간격 맞춤이 안 걸렸으면 → 가장 가까운 이웃과 거리를 0.5m 단위로 (예: 콘 5.0m 간격)
+      const meter = (ax, q) => { if (!q || q.k !== "al") return null; const other = ax === "x" ? "z" : "x", cur = ax === "x" ? x : z;
+        const row = others.filter((o) => Math.abs(o[other] - (ax === "x" ? z : x)) < thr * 1.6); if (!row.length) return null;
+        const nb = row.reduce((m, o) => (Math.abs(o[ax] - cur) < Math.abs(m[ax] - cur) ? o : m)); const dd = cur - nb[ax], r = Math.round(Math.abs(dd) * 2) / 2;
+        if (r >= 0.5 && Math.abs(Math.abs(dd) - r) * ppm < 7) return { v: nb[ax] + Math.sign(dd) * r, nb }; return { v: cur, nb }; };
+      if (!bx) { const m = meter("x", bz); if (m) { x = m.v; guides.push({ t: "dist", a: [m.nb.x, m.nb.z], b: [x, z] }); } }
+      if (!bz) { const m = meter("z", bx); if (m) { z = m.v; guides.push({ t: "dist", a: [m.nb.x, m.nb.z], b: [x, z] }); } }
       if (bx && bx.k === "al") guides.push({ t: "line", a: [x, Math.min(z, bx.o.z) - 1.2], b: [x, Math.max(z, bx.o.z) + 1.2] });
       if (bz && bz.k === "al") guides.push({ t: "line", a: [Math.min(x, bz.o.x) - 1.2, z], b: [Math.max(x, bz.o.x) + 1.2, z] });
       [bx, bz].forEach((q) => { if (q && q.k === "eq") guides.push({ t: "eq", pts: q.pts.map((o) => (o ? [o.x, o.z] : [x, z])) }); });
@@ -2649,6 +2656,10 @@
       g.save(); g.lineWidth = 1.6; g.strokeStyle = "#ffd23f"; g.fillStyle = "#ffd23f"; g.shadowColor = "rgba(0,0,0,.5)"; g.shadowBlur = 3;
       guides.forEach((q) => {
         if (q.t === "line") { const a = P(q.a), b = P(q.b); g.setLineDash([6, 5]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]); }
+        else if (q.t === "dist") { const A = P(q.a), B = P(q.b), m = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]);
+          g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke(); [A, B].forEach(([cx, cy]) => { g.beginPath(); g.arc(cx, cy, 2.5, 0, 7); g.fill(); });
+          const lab = m.toFixed(1) + "m", mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2 - 9; g.font = "700 11px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; const tw = g.measureText(lab).width + 10;
+          g.shadowBlur = 0; g.fillStyle = "rgba(0,0,0,.72)"; g.fillRect(mx - tw / 2, my - 8, tw, 16); g.fillStyle = "#ffd23f"; g.fillText(lab, mx, my); g.shadowBlur = 3; }
         else { // 같은 간격: 두 칸에 실제 거리(m)
           const W3 = q.pts, S = W3.map(P);
           [[0, 1], [1, 2]].forEach(([i, j]) => { const p = S[i], r = S[j], m = Math.hypot(W3[j][0] - W3[i][0], W3[j][1] - W3[i][1]);
