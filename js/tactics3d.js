@@ -3007,7 +3007,8 @@
         if (!best || sc < best[2]) best = [x, y, sc];
       });
       const clean = best[2] - Math.hypot(best[0] + w / 2 - cx, best[1] + h / 2 - cy) * 0.15 < 12; // 겹침 없음 (후보 순번 점수만)
-      if (!clean || W < 560) { ftbDock.appendChild(ftb); ftb.classList.add("docked"); ftb.style.left = ftb.style.top = ""; return; }
+      // 12/30 대표: 선수가 많아도 메뉴는 경기장 위에 떠 있게 (가장 덜 가리는 자리) — 아래 붙이기는 좁은 화면(휴대폰)만
+      if (W < 560) { ftbDock.appendChild(ftb); ftb.classList.add("docked"); ftb.style.left = ftb.style.top = ""; return; }
       ftb.style.left = best[0] + "px"; ftb.style.top = best[1] + "px";
     }
     ftb.addEventListener("pointerdown", (e) => e.stopPropagation());

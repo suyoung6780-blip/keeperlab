@@ -54,7 +54,7 @@
   const SOCIAL = {
     kakao: "https://pf.kakao.com/_yPxaxiX/chat",
     instagram: "https://www.instagram.com/keeper1ab/",
-    youtube: "",    // 예) https://youtube.com/@keeperlab
+    youtube: "https://www.youtube.com/@KEEPER_LAB", // 12/30 대표 채널 (키퍼랩 | KEEPER LAB)
   };
   $$("[data-social]").forEach((a) => {
     const url = SOCIAL[a.dataset.social];
